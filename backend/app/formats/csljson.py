@@ -94,3 +94,24 @@ def parse(text: str) -> list[dict]:
             raise Invalid(f"line {line}: record {index}{label}: {problem}")
         out.append(record)
     return out
+
+
+def _sorted(value):
+    if isinstance(value, dict):
+        return {k: _sorted(value[k]) for k in sorted(value)}
+    if isinstance(value, list):
+        return [_sorted(v) for v in value]
+    return value
+
+
+def _ordered(item: dict) -> dict:
+    head = {k: item[k] for k in ("id", "type") if k in item}
+    rest = _sorted({k: v for k, v in item.items() if k not in head})
+    return {**head, **rest}
+
+
+def dump(items: list[dict]) -> str:
+    for index, item in enumerate(items, 1):
+        if not isinstance(item, dict):
+            raise Invalid(f"item {index}: must be an object")
+    return json.dumps([_ordered(item) for item in items], ensure_ascii=False, indent=2) + "\n"
