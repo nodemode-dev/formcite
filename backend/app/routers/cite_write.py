@@ -140,12 +140,13 @@ class ImportBody(BaseModel):
     text: str
     format: str
     on_duplicate: str = "skip"
+    keywords_as_tags: bool = False
 
 
 @router.post("/import", status_code=201)
 def import_records(body: ImportBody, caller: Caller = Depends(writer)) -> dict:
     return _write(caller, "POST /api/cite/v1/import", lambda r: (list(r["added"]), []),
-                  transfer.run_import_text, body.text, body.format, body.on_duplicate)
+                  transfer.run_import_text, body.text, body.format, body.on_duplicate, body.keywords_as_tags)
 
 
 class TagNames(BaseModel):
