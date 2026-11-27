@@ -464,6 +464,24 @@ Cleans without dropping information: unknown keys pass through untouched, only e
 
 Meant to run after normalize(). Raises `Invalid` (422) with one plain sentence naming the field. Checks shape only: known type, text fields as text, names with at least one part, dates as one or two `[year, month, day]` groups (months 13 to 21 are CSL seasons), DOI starting `10.`. A record with no title passes: the store accepts it and import formats can produce one.
 
+### app/record/normalize.py · number fields as text
+- refers-to: app/record/normalize.py :: normalize, the NUMBER_FIELDS branch and _date
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`volume`, `issue`, `edition` and the other number fields are stored as text (`12` becomes `"12"`), since CSL allows both and FormTxt holds text, so a record compares equal after a round trip. An empty date string is dropped instead of kept as an empty `raw`.
+
+---
+
+## app/record/formtxt.py {#app-record-formtxt}
+
+### app/record/formtxt.py · to_sources, from_sources
+- refers-to: app/record/formtxt.py :: to_sources, from_sources, TO_SOURCE_TYPE, FROM_SOURCE_TYPE, TEXT_MAP
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Maps to the `Source` object FormTxt keeps in a document's `sources` array (FormTxt `frontend/src/editor/ext/refs/cite.ts`: `Source`, `blankSource`, `cleanSource`). Every key of that shape is always written, blank as `""`, matching `blankSource`. Both directions run normalize(), so the second round trip is stable. The source id is the item id; a record without one is refused, since FormTxt drops a source with an empty id. For a thesis, FormTxt's `number` holds the degree text, so it maps to CSL `genre`; for every other type it maps to `number`. The full lossy list is in docs/RECORD.md.
+
 ---
 
 ## app/routers/__init__.py {#app-routers-init}
