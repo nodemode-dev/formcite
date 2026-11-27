@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0
+
+References now come in, go out and get cited. You can import and export in the common formats, catch and merge duplicates, and format citations and bibliographies, all from the command line and over the engine's routes. The window still does not show the library.
+
+### New
+- Import references from BibTeX, RIS and CSL-JSON files: `./formcite cli import FILE`. The format is worked out from the file, and a broken file is refused with the line at fault.
+- Export to the same formats: `./formcite cli export --format ris --out FILE`, for the whole library, a collection, a tag or chosen references.
+- Every import is kept as a batch, so one import can be listed and undone together.
+- Duplicates are caught on import, by DOI, or else by title, year and first author, ignoring capitals, accents and punctuation. `./formcite cli duplicates list` shows the ones already in a library and `duplicates merge` folds them into one, keeping tags, notes, files and collections.
+- Format a citation and a reference list: `./formcite cli format --style apa --ids ID`. FormTxt's four style names (apa, mla, chicago, ieee) are accepted, and `./formcite cli styles --all` lists the rest.
+- Use your own style: `--style-file PATH` takes an independent CSL style file.
+- Citations can point at a page, chapter, section, figure and the like, and can be written in any of the 63 languages the engine bundles (`./formcite cli locales`).
+- References can be exchanged with a FormTxt document's sources list with `--format formtxt`.
+- Imported references are cleaned on the way in: names, dates, DOIs, page ranges and stray spaces.
+
+### Changed
+- An unknown language code is now refused instead of quietly falling back to English.
+- BibTeX export keeps a reference's own citation key when it has one that is unique.
+
+### Fixed
+- Importing a file under the wrong format name reported success with nothing added. It is now refused.
+
+### Known issues
+- The window still opens on an empty library.
+- The citation style engine is still not built by `./formcite_oc_install`; build it once with `./setup/build_style`.
+- Formatting over the engine's routes needs the window's key, like any change, so another program cannot ask for a citation yet.
+- Prefixes and suffixes on a citation are not supported by the style engine. Leaving out the author gives a bare year.
+- A few styles have flaws that come from the style engine and are recorded in `docs/STYLE_ENGINE.md` and `docs/FORMATTING.md`, among them "(2022,)" for an APA web page with only a year.
+- Each format drops some details on a round trip; each format's page under `docs/` lists them.
+- The desktop app in `src-tauri/` has not been compiled and its start-up is not connected to the engine yet.
+
+### Under the hood
+- The style regression set now covers twelve cases: nine styles, two other languages and a custom style file.
+- `docs/README.md` indexes the documents.
+
 ## 0.3.0
 
 The library arrives. You can keep references, files and notes in a library and work with it from the command line; the window does not show the library yet.

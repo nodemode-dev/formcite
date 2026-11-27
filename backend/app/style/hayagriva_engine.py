@@ -56,3 +56,18 @@ class HayagrivaEngine:
         module = self._require()
         out = module.render(style, locale, json.dumps(items), json.dumps(citations))
         return json.loads(out)
+
+    def locales(self) -> list[str]:
+        module = self._load()
+        return list(module.bundled_locales()) if module else []
+
+    def render_with_style(
+        self,
+        style_xml: str,
+        items: list[dict[str, Any]],
+        citations: list[dict[str, Any]],
+        locale: str = "en-US",
+    ) -> dict[str, Any]:
+        module = self._require()
+        out = module.render_with_style(style_xml, locale, json.dumps(items), json.dumps(citations))
+        return json.loads(out)

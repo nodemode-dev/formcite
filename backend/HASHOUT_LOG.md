@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.3.0
-Last updated: 2026-11-26 (US Eastern) · library store, style engine, library commands and the command line
+Current build version: v0.4.0
+Last updated: 2026-11-26 (US Eastern) · the record, the formats, import and export, duplicates, formatting and the wider style engine
 
 ---
 
@@ -25,6 +25,9 @@ backend/
 └── app/
     ├── __init__.py            __version__
     ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
+    ├── cli_duplicates.py      ./formcite cli duplicates list and merge
+    ├── cli_format.py          cli verbs format, styles over services/formatting.py
+    ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
     │   ├── __init__.py        package marker
@@ -33,24 +36,49 @@ backend/
     │   ├── runtime.py         log files, engine lock claim and release
     │   ├── startup.py         process checks, lock rules, shell watch
     │   └── window_key.py      window key, launch code exchange, write guard
+    ├── formats/
+    │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
+    │   ├── bibtex.py          BibTeX format: NAME, EXTENSIONS, parse, dump, unique keys
+    │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
+    │   ├── bibtex_map.py      BibTeX entry types and fields to CSL-JSON and back, citation keys
+    │   ├── bibtex_names.py    BibTeX name lists to CSL names (First, von, Last, Jr) and back
+    │   ├── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
+    │   ├── csljson.py         CSL-JSON format: shape checks with line numbers, stable writer
+    │   ├── ris.py             RIS format: NAME, EXTENSIONS, parse, dump
+    │   ├── ris_reader.py      RIS records TY to ER, continuation lines, line errors, render
+    │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
+    │   ├── ris_types.py       RIS reference types to CSL types and back
+    │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
+    ├── record/
+    │   ├── __init__.py        package marker
+    │   ├── fields.py          CSL field table, kinds, item types
+    │   ├── normalize.py       normalize(), validate() for one CSL record
+    │   └── formtxt.py         to_sources(), from_sources(): FormTxt sources shape
     ├── routers/
     │   ├── __init__.py        package marker
+    │   ├── duplicates.py      duplicates group: /api/library/duplicates... over services/duplicates.py
+    │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── registry.py        command-group registry, the one place groups are registered
-    │   └── system.py          system group: health, window key, ping
+    │   ├── system.py          system group: health, window key, ping
+    │   └── transfer.py        transfer group: /api/library import, export, formats, batches
     ├── services/
+    │   ├── duplicates.py      duplicate match, groups and merge over stored match keys
     │   ├── __init__.py        package marker
-    │   └── library.py         command layer: one connection per library, composes the store
+    │   ├── formatting.py      citations, bibliographies, style list through get_engine()
+    │   ├── library.py         command layer: one connection per library, composes the store
+    │   └── transfer.py        import batches, duplicate skip, export through the format registry
     ├── style/
     │   ├── __init__.py        get_engine(), the one shared style engine
     │   ├── engine.py          StyleEngine protocol, StyleEngineUnavailable
     │   ├── hayagriva_engine.py  backend over the formcite_style Rust module, lazy import
     │   └── regression/
     │       ├── __init__.py    package marker
-    │       ├── references.json  18 invented CSL-JSON references
-    │       ├── citations.json   11 citations: single, locator, multi-source
-    │       ├── expected/      one rendered JSON per style, from the pinned engine
-    │       └── run.py         PASS or FAIL per style, --update, --diff
+    │       ├── references.json  20 invented CSL-JSON references
+    │       ├── citations.json   19 citations: single, locators, multi-source, suppress-author
+    │       ├── custom/        independent .csl files rendered through render_with_style
+    │       ├── expected/      one rendered JSON per case, from the pinned engine
+    │       └── run.py         PASS or FAIL per case, --update, --diff, --expected DIR
     └── store/
         ├── __init__.py        package marker
         ├── attachments.py     attachment rows: record, get, list, remove
@@ -62,7 +90,9 @@ backend/
         ├── items.py           items from CSL-JSON, creators, list, trash, purge
         ├── libraries.py       library registry at <data>/libraries.json, one current
         ├── migrations/
-        │   └── 0001_library.sql  schema version 1, every table and the FTS5 index
+        │   ├── 0001_library.sql  schema version 1, every table and the FTS5 index
+        │   └── 0002_match_keys.sql  match_keys side table for duplicate detection
+        ├── matchkeys.py       DOI and title keys, folding, lazy refresh of match_keys
         ├── notes.py           Markdown notes per item
         ├── relations.py       item to item links: cites, related
         ├── search.py          FTS5 index upkeep and full-text search
@@ -81,6 +111,9 @@ backend/
 - [.env.example](#env-example)
 - [app/__init__.py](#app-init)
 - [app/cli.py](#app-cli)
+- [app/cli_duplicates.py](#app-cli-duplicates)
+- [app/cli_format.py](#app-cli-format)
+- [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
 - [app/core/config.py](#app-core-config)
@@ -88,11 +121,28 @@ backend/
 - [app/core/runtime.py](#app-core-runtime)
 - [app/core/startup.py](#app-core-startup)
 - [app/core/window_key.py](#app-core-window-key)
+- [app/formats/__init__.py](#app-formats-init)
+- [app/formats/bibtex.py](#app-formats-bibtex)
+- [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
+- [app/formats/bibtex_map.py](#app-formats-bibtex-map)
+- [app/formats/bibtex_names.py](#app-formats-bibtex-names)
+- [app/formats/bibtex_text.py](#app-formats-bibtex-text)
+- [app/formats/csljson.py](#app-formats-csljson)
+- [app/formats/ris.py and ris_*.py](#app-formats-ris)
+- [app/record/fields.py](#app-record-fields)
+- [app/record/normalize.py](#app-record-normalize)
+- [app/record/formtxt.py](#app-record-formtxt)
 - [app/routers/__init__.py](#app-routers-init)
+- [app/routers/duplicates.py](#app-routers-duplicates)
+- [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
+- [app/routers/transfer.py](#app-routers-transfer)
+- [app/services/duplicates.py](#app-services-duplicates)
+- [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
+- [app/services/transfer.py](#app-services-transfer)
 - [app/store/attachments.py](#app-store-attachments)
 - [app/store/batches.py](#app-store-batches)
 - [app/store/collections.py](#app-store-collections)
@@ -101,7 +151,9 @@ backend/
 - [app/store/files.py](#app-store-files)
 - [app/store/items.py](#app-store-items)
 - [app/store/libraries.py](#app-store-libraries)
+- [app/store/matchkeys.py](#app-store-matchkeys)
 - [app/store/migrations/0001_library.sql](#app-store-migrations)
+- [app/store/migrations/0002_match_keys.sql](#app-store-migrations-0002)
 - [app/store/notes.py](#app-store-notes)
 - [app/store/relations.py](#app-store-relations)
 - [app/store/search.py](#app-store-search)
@@ -199,6 +251,38 @@ Single version site for the engine; `config.VERSION` and `/api/health` read it.
 - logged: v0.3.0 · 2026-11-27
 
 Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from `backend/`), in-process against the current library; no engine needed. Groups: `library list|new|use`, `item add|show|list|edit|trash|restore|purge|attach`, `collection new|list|add|remove`, `tag add|remove|list`, `note add|list`, `search`. Each verb stores `run` (a service call) and `say` (the stderr sentence) with `set_defaults`. Success: JSON on stdout, one sentence on stderr, exit 0. Store, file and library errors: one sentence on stderr, exit 1; argparse usage errors exit 2. Because the launcher changes directory, `item attach` resolves a relative PATH against `FORMCITE_CALLER_DIR`, which the root `formcite` exports. `close_all` runs in `finally` so the WAL is checkpointed on exit.
+
+---
+
+## app/cli_duplicates.py {#app-cli-duplicates}
+
+### app/cli_duplicates.py · list and merge
+- refers-to: app/cli_duplicates.py :: register, _listed, _merged
+- refers-to: app/cli.py :: parser (one entry, `cli_duplicates.register`, in the builder tuple)
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`duplicates list` prints `{groups, count}` as JSON and, on stderr, one line per group with each item's id, title and year. `duplicates merge KEEP OTHER...` prints the merge answer (with the kept item in full) and a sentence counting what moved. Errors follow `cli.main`: unknown id or refusal, one sentence and exit 1.
+
+---
+
+## app/cli_format.py {#app-cli-format}
+
+### app/cli_format.py · format and styles
+- refers-to: app/cli_format.py :: register, _format_run, _format_say, _styles_run
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Hooked into `cli.py` by one `__import__("app.cli_format", ...).register(sub)` line in `parser`. `format --style NAME --ids ID... [--locale L] [--html]` renders the ids as one citation group and their bibliography in one library session (`formatting.format_both`). Stdout keeps the command line's JSON contract (`citation` and `bibliography[{id, entry}]`, text or HTML by `--html`); the stderr sentence is the readable form: style line, `Citation:` line, then one indented line per entry. `styles` lists `COMMON`, `--all` every engine name. Unknown style, missing id and engine not built reach `cli.main` as `Invalid` or `NotFound`: one sentence, exit 1.
+
+## app/cli_transfer.py {#app-cli-transfer}
+
+### app/cli_transfer.py · import, export, formats
+- refers-to: app/cli_transfer.py :: register, _export, _from_caller
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Hooked into `cli.py` by one `__import__("app.cli_transfer", ...).register(sub)` line in `parser`. File paths resolve against `FORMCITE_CALLER_DIR` (set by the `./formcite` launcher) like `item attach`. `import` prints the service answer as JSON. `export` without `--out` cannot go through `cli.main`, which JSON-dumps every result: it writes the raw text to stdout, the sentence to stderr, closes the library connections and leaves with `SystemExit(0)`. With `--out` it writes the file and returns `{path, format, bytes}` like any other verb.
 
 ---
 
@@ -302,11 +386,175 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 
 ---
 
+## app/formats/__init__.py {#app-formats-init}
+
+### app/formats/__init__.py · registry and detection
+- refers-to: app/formats/__init__.py :: FORMATS, _load, get, describe, detect, sniff
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`FORMATS` maps each known name (`csljson`, `bibtex`, `ris`) to its module, or `None` until first use. `_load` imports `app.formats.<name>` lazily and returns `None` only when that exact module is missing or does not yet have callable `parse` and `dump` (a module still being written is not cached), so a format that is not written yet answers `Invalid("format not available: NAME")` from `get` while a broken format module still raises its real error. `detect` tries the file extension against each available module's `EXTENSIONS`, then `sniff` on the first 4096 characters: `[` or `{` is CSL-JSON, `@` is BibTeX, `TY  -` is RIS. Each format module provides `NAME`, `EXTENSIONS`, `parse(text) -> list[dict]` and `dump(items) -> str`.
+
+---
+
+## app/formats/bibtex.py {#app-formats-bibtex}
+
+### app/formats/bibtex.py · parse, dump, _keys
+- refers-to: app/formats/bibtex.py :: parse, dump, _keys, _suffix
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+The module the registry loads. `parse` drops a byte-order mark and returns one CSL-JSON dict per entry. `dump` ignores the CSL `citation-key` and writes a fresh key per item from `bibtex_map.base_key`; when two or more items share a stem, every one of them gets a letter suffix (a, b, ... z, aa) in list order, so a key depends only on the list, never on what was imported. Values are always braced, field names padded to one width, a blank line between entries.
+
+## app/formats/bibtex_lex.py {#app-formats-bibtex-lex}
+
+### app/formats/bibtex_lex.py · read, _Reader
+- refers-to: app/formats/bibtex_lex.py :: _Reader.entries, value, string_def
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as btxdoc allows comments outside entries. `@comment` skips one balanced block, `@preamble` is read and dropped, `@string` defines a macro usable after it. Values are braces, quotes (a `"` inside must sit in braces), bare digits or a macro, joined with `#`. Month macros `jan` to `dec` expand to their own three letters so the mapper can turn them into numbers. Values keep inner braces and LaTeX; bibtex_text.py cleans them. Entry types and field names are lowercased. Any syntax fault raises `Invalid` with the line counted from the start of the text.
+
+## app/formats/bibtex_map.py {#app-formats-bibtex-map}
+
+### app/formats/bibtex_map.py · entry_to_csl, csl_to_fields, base_key
+- refers-to: app/formats/bibtex_map.py :: TYPES_IN, TYPES_OUT, entry_to_csl, csl_to_fields, base_key
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase; ß, æ, ø and ł are spelled out first because NFKD does not decompose them.
+
+### app/formats/bibtex_map.py · _month
+- refers-to: app/formats/bibtex_map.py :: _month, _date_fields
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+btxdoc puts the day in the month field (`month = jul # "~4,"`, `"1~" # jan`). The reader takes the first word whose first three letters name a month, or a lone number 1 to 12, plus a day number when a month word is present. A month it cannot read is dropped rather than refused, since btxdoc treats the field as free text. The writer emits the bare macro, and `macro # "~D"` when there is a day.
+
+## app/formats/bibtex_names.py {#app-formats-bibtex-names}
+
+### app/formats/bibtex_names.py · parse_name, dump_name
+- refers-to: app/formats/bibtex_names.py :: parse_name, _is_von, _von_last, dump_name
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Follows btxdoc's name rules: names split on `and` at brace level 0; forms "First von Last", "von Last, First", "von Last, Jr, First"; a token is von when its first letter at brace level 0 is lower case (for a leading `{\cmd x}` special character, the letter after the command decides); the last token is always Last. One fully braced token becomes CSL `literal` (a corporate name). `others` is dropped. von goes to `non-dropping-particle`, Jr to `suffix`. The writer always uses the comma form and braces a family name with a space so it is never split into First tokens.
+
+## app/formats/bibtex_text.py {#app-formats-bibtex-text}
+
+### app/formats/bibtex_text.py · to_unicode, to_latex
+- refers-to: app/formats/bibtex_text.py :: to_unicode, to_latex
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`to_unicode` order matters: escaped `\{ \}` become private-use placeholders first so the final brace strip (protective braces, as btxdoc describes for case protection) keeps them; style commands such as `\emph` lose their name and keep their argument; `\ss`, `\o`, `\i` and friends become letters; accent commands (symbol and letter forms, braced or bare) become a base letter plus a combining mark, NFC-composed, with `\i` and `\j` turned back into i and j first. `--` and `---` become the en and em dash, TeX quotes become curly quotes, `~` a space. Other commands and math stay as typed. `to_latex` escapes only `\ & % $ # _ { }` and keeps every other Unicode character as is.
+
+---
+
+## app/formats/csljson.py {#app-formats-csljson}
+
+### app/formats/csljson.py · parse, dump
+- refers-to: app/formats/csljson.py :: _split, _check, parse, dump
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Shape rules come from the CSL project's `csl-data.json` schema (see `docs/FORMAT_CSLJSON.md`). A top-level list is walked with `JSONDecoder.raw_decode` one element at a time so every record error can name the line the record starts on. `id` is not required on read, although the schema requires it, because the store assigns ids. Unknown fields are kept as they are. The writer puts `id` and `type` first and sorts every other key, two-space indent, UTF-8 without escapes.
+
+## app/formats/ris.py and ris_*.py {#app-formats-ris}
+
+### app/formats/ris_reader.py · records, render
+- refers-to: app/formats/ris_reader.py :: records, render
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+A tag line is two characters (a capital letter, then a capital or digit), two spaces, a hyphen, then a space and the value. A line that is not a tag line inside a record continues the last field, joined with one space. Blank lines are skipped. A byte-order mark and CR or CRLF line ends are accepted. Errors name the line: text before `TY`, a second `TY` before `ER`, `ER` without `TY`, a record with no `ER`.
+
+### app/formats/ris_tags.py · to_csl, from_csl
+- refers-to: app/formats/ris_tags.py :: to_csl, from_csl (the order of the put calls is the write order)
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The first value of a single-valued tag wins; later repeats are dropped. `DA` fills `issued` only when `PY` or `Y1` gave nothing. `JO`, `JA`, `J1`, `J2` become `container-title-short`, and also `container-title` when no full name came. `SN` goes to ISSN for 8 characters, ISBN for 10 or 13, else by type. Keywords join with ", " into CSL `keyword`; notes join with a newline. The writer uses `JF` for the container of journal types and `T2` for the rest. The full mapping and the lossy list live in `docs/FORMAT_RIS.md`.
+
+### app/formats/ris_values.py · parse_date, format_date
+- refers-to: app/formats/ris_values.py :: parse_date, format_date
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
+
+## app/record/fields.py {#app-record-fields}
+
+### app/record/fields.py · FIELDS, ITEM_TYPES
+- refers-to: app/record/fields.py :: FIELDS, fields_for
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One row per CSL-JSON variable FormCite understands: (variable, kind, item types or ALL). Kinds drive normalize.py: name lists, dates as date-parts, numbers (page, volume, issue, edition) and plain text. The type column says where an editor form should offer the field; it never rejects a field on another type, since CSL-JSON allows any variable on any type. ITEM_TYPES is the CSL 1.0.2 type list.
+
+---
+
+## app/record/normalize.py {#app-record-normalize}
+
+### app/record/normalize.py · normalize
+- refers-to: app/record/normalize.py :: normalize and its helpers
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Cleans without dropping information: unknown keys pass through untouched, only empty strings, empty lists and nulls go. A name given as text becomes `family`/`given` when it holds a comma, else `literal` (an organisation is never split). Dates: an ISO `YYYY`, `YYYY-MM` or `YYYY-MM-DD` string or `raw` becomes `date-parts`; any other raw text is kept as `raw`. DOI loses `https://doi.org/`, `dx.doi.org` or `doi:` and is lowercased (DOIs match case-insensitively). Page ranges use a plain hyphen with no spaces; comma-separated ranges are kept. `abstract` and `note` keep their line breaks; other text collapses runs of whitespace.
+
+### app/record/normalize.py · validate
+- refers-to: app/record/normalize.py :: validate, _check_names, _check_date
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Meant to run after normalize(). Raises `Invalid` (422) with one plain sentence naming the field. Checks shape only: known type, text fields as text, names with at least one part, dates as one or two `[year, month, day]` groups (months 13 to 21 are CSL seasons), DOI starting `10.`. A record with no title passes: the store accepts it and import formats can produce one.
+
+### app/record/normalize.py · number fields as text
+- refers-to: app/record/normalize.py :: normalize, the NUMBER_FIELDS branch and _date
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`volume`, `issue`, `edition` and the other number fields are stored as text (`12` becomes `"12"`), since CSL allows both and FormTxt holds text, so a record compares equal after a round trip. An empty date string is dropped instead of kept as an empty `raw`.
+
+---
+
+## app/record/formtxt.py {#app-record-formtxt}
+
+### app/record/formtxt.py · to_sources, from_sources
+- refers-to: app/record/formtxt.py :: to_sources, from_sources, TO_SOURCE_TYPE, FROM_SOURCE_TYPE, TEXT_MAP
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Maps to the `Source` object FormTxt keeps in a document's `sources` array (FormTxt `frontend/src/editor/ext/refs/cite.ts`: `Source`, `blankSource`, `cleanSource`). Every key of that shape is always written, blank as `""`, matching `blankSource`. Both directions run normalize(), so the second round trip is stable. The source id is the item id; a record without one is refused, since FormTxt drops a source with an empty id. For a thesis, FormTxt's `number` holds the degree text, so it maps to CSL `genre`; for every other type it maps to `number`. The full lossy list is in docs/RECORD.md.
+
+---
+
 ## app/routers/__init__.py {#app-routers-init}
 
 Empty package marker, verbatim from FormTxt.
 
 ---
+
+## app/routers/duplicates.py {#app-routers-duplicates}
+
+### app/routers/duplicates.py · routes and the window key
+- refers-to: app/routers/duplicates.py :: router
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Its own group (`duplicates`) with prefix `/api/library/duplicates`, so `routers/library.py` stays untouched. `GET /api/library/duplicates` lists the groups; `POST /check` `{csl}` answers `{matches}`; `POST /merge` `{keep, others}` answers what moved. Both POSTs pass `WindowKeyGuard` only with `x-formcite-window-key` (check changes nothing but is a POST, so it needs the key too). Errors go through `routers/library.py` `_run`: unknown ids 404, refusals 422.
+
+---
+
+## app/routers/format.py {#app-routers-format}
+
+### app/routers/format.py · routes and the window key
+- refers-to: app/routers/format.py :: router, _run
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Prefix `/api/format`. `GET /status`, `GET /styles`; `POST /cite`, `/bibliography`, `/preview` take a JSON body and change nothing. `WindowKeyGuard` in `core/window_key.py` passes only GET, HEAD and OPTIONS (and `/api/window/key`) without the key; it does not know which POSTs are reads, so these three POSTs need `x-formcite-window-key` like any write and answer 403 without it. Followed as is; a read-only POST list would be a change to `core/`, outside this slice. `_run` maps `NotFound` to 404 and `Invalid` (unknown style, no ids, engine not built) to 422. `/status` never fails: it reports `available: false` with the reason.
 
 ## app/routers/library.py {#app-routers-library}
 
@@ -348,6 +596,65 @@ One module per command group under `app/routers/`, each exposing `GROUP` (its na
 
 ---
 
+## app/routers/transfer.py {#app-routers-transfer}
+
+### app/routers/transfer.py · routes and content types
+- refers-to: app/routers/transfer.py :: import_records, export_records, MEDIA_TYPES, _run
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Group `transfer`, prefix `/api/library`, over `services/transfer.py`. `POST /import` takes exactly one of `text` or `path`; text without `format` is sniffed by its first bytes, a path by extension then content. Writes (`POST /import`, `DELETE /batches/{id}`) pass `WindowKeyGuard` in `main.py`, so they answer 403 without the `x-formcite-window-key` header. `GET /export` answers the rendered text with `MEDIA_TYPES` per format (`text/plain` for a name not in the table) and a `content-disposition` file name; `ids` is a comma-separated list. Errors map as in `routers/library.py`: `NotFound` 404, `Invalid` (including "format not available") 422.
+
+---
+
+## app/services/duplicates.py {#app-services-duplicates}
+
+### app/services/duplicates.py · find_for
+- refers-to: app/services/duplicates.py :: find_for, _live
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The incoming CSL-JSON goes through `items.from_csl` so its title, year, DOI and first creator are read exactly as the store reads them, then `matchkeys.keys` makes its two keys. `matchkeys.refresh` brings the side table up to date before the lookup. A DOI match wins and is returned alone. Without one, the title key (title, year, first author) is tried, and a candidate whose own DOI differs from a DOI the incoming record carries is left out: two different DOIs are two different works. Trashed items never match. Ids come back oldest first. The import slice calls this function.
+
+### app/services/duplicates.py · groups
+- refers-to: app/services/duplicates.py :: groups, _buckets
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`_buckets` asks SQLite only for keys shared by two or more live items (`GROUP BY ... HAVING COUNT(*) > 1` on the indexed key), so a library with no duplicates costs two index scans. A union-find joins every DOI bucket, then every title bucket; a title bucket holding two or more different DOIs joins only its members without a DOI, so two works with different DOIs are never grouped through a shared title. Each group is listed once, oldest item first (`created_at`, then `rowid` for items made in the same second), and groups are ordered by their oldest item.
+
+### app/services/duplicates.py · merge
+- refers-to: app/services/duplicates.py :: merge, _check, _fill, _move_tags, _move_collections, _move_rows, _move_relations
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One outer `tx`, so the store functions it calls (`items.update`, `items.trash`) nest as savepoints and any refusal rolls the whole merge back. `_check` refuses an empty list, the kept id among the others, a kept item in the trash, and unknown ids (404). `_fill` copies every CSL field the kept item lacks (absent, empty string, empty list or object) from the others in the order given, first one wins, and reports which item each came from. Tags and collection memberships are copied with `INSERT OR IGNORE` and removed from the others, so the answer lists only the ones that are new on the kept item. Notes and attachments change owner in place, so the files on disk do not move. A relation touching a merged item is re-pointed at the kept item; one that would end up inside the group (the kept item to itself, or between merged items) is dropped, and the answer lists only relations that were added. The others go to the trash, not purged, so a wrong merge can be undone by restoring them and moving things back by hand.
+
+### app/services/duplicates.py · session wrappers
+- refers-to: app/services/duplicates.py :: duplicates_list, duplicates_check, duplicates_merge, _summaries
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The route and command-line entry points. They borrow `library._session` (the current library's shared connection under the module lock) and `library._detail` rather than open a second connection, because `services/library.py` belongs to another slice and adding public names there was out of scope; if those helpers are ever renamed, these three functions follow. Groups and matches come back as short summaries (`SUMMARY`), and a merge answer carries the kept item in full.
+
+---
+
+## app/services/formatting.py {#app-services-formatting}
+
+### app/services/formatting.py · one engine, plain errors
+- refers-to: app/services/formatting.py :: _ready, resolve, _render
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Only `app.style.get_engine()` is called; `formcite_style` is never imported here. `_ready` turns an unavailable engine into `Invalid` carrying the engine's own sentence. `resolve` accepts any engine style name, then FormTxt's four short names through `FORMTXT` (only `chicago` differs: it maps to `chicago-author-date`). The native module raises `ValueError` for an unknown style and for a citation naming an unknown id; `_render` turns that and `StyleEngineUnavailable` into `Invalid`. An unknown locale is refused too: since the style slice of v0.4.0 the native module raises `ValueError` for a locale it does not bundle, and `_render` turns it into `Invalid`.
+
+### app/services/formatting.py · cite, bibliography, preview
+- refers-to: app/services/formatting.py :: cite, bibliography, preview, _group, _bib, format_*
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`cite` renders the ids as one citation group (one in-text citation); `locators` maps an id to `"12"` or `{"locator","label"}`, and a key that is not among the ids is `Invalid`. Ids are de-duplicated in order; a missing id is `NotFound` naming it. `bibliography` passes no citations so the engine lists every item in the style's order; the answer has `entries` (id, text, html), the joined `text`, and `html` wrapped in `csl-bib-body` and `csl-entry` divs. `preview` takes raw CSL-JSON, fills a missing id as `preview-N`, refuses repeated ids, and returns both the citation and the bibliography without touching the library. `cite`, `bibliography` take a connection (the Phase 3 contract); `format_cite`, `format_bibliography`, `format_both` open it through `library._session` so the router and the command line share the library lock. `COMMON` is the short list put first by `styles()`; names the engine lacks are dropped.
+
 ## app/services/library.py {#app-services-library}
 
 ### app/services/library.py · connections and locking
@@ -370,6 +677,24 @@ The one command layer both `routers/library.py` and `cli.py` call; it imports ne
 - logged: v0.3.0 · 2026-11-27
 
 `attachment_add` runs `files.store` and `attachments.record` inside one `db.tx`; if recording fails the stored file is released again. `files.store` dedups by hash, so two rows can point at one stored file: `_release_files` deletes a stored file only when `attachments.by_sha256` shows no other copy or move row for that hash (link rows never own a stored file and are skipped). A `move` whose record then fails has already removed the source; the copy stays in the files folder only if another row shares it.
+
+---
+
+## app/services/transfer.py {#app-services-transfer}
+
+### app/services/transfer.py · import_text, import_file
+- refers-to: app/services/transfer.py :: import_text, import_file, _optional
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One outer `db.tx` holds the batch row and every record; each record runs in its own nested `db.tx` (a savepoint), so a record the store refuses with `Invalid` rolls back alone and lands in `failed`, while a crash rolls back the whole import. `app.record.normalize.normalize` and `app.services.duplicates.find_for` are looked up at call time through `_optional`: a missing module means no normalising and no duplicate check (`duplicates_checked: false` in the answer); a module that exists but fails to import still raises. Records added earlier in the same import are visible to `find_for` on the same connection, so a file with the same work twice adds it once under `skip`. `import_file` reads UTF-8 (a BOM is dropped), detects the format when none is given and labels the batch with the file name.
+
+### app/services/transfer.py · export, batch_trash
+- refers-to: app/services/transfer.py :: export, _all_ids, batch_trash
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`export` with ids keeps the given order and refuses an unknown id (404); without ids it pages through `items.list_items` (oldest first, trash left out) by collection or tag, or the whole library. `batch_trash` moves every live item of the batch to the trash, then deletes the batch row; the schema's `ON DELETE SET NULL` clears `batch_id` on those items, so restore still works item by item. The `run_*`, `format_list`, `batch_list` and `batch_delete` wrappers take the library lock through `services/library._session`, the same connection the library commands use.
 
 ---
 
@@ -482,6 +807,24 @@ Pattern from formDAM `libraries.py` (registry JSON, a current library, forget ne
 
 ---
 
+## app/store/matchkeys.py {#app-store-matchkeys}
+
+### app/store/matchkeys.py · stored keys, filled lazily
+- refers-to: app/store/matchkeys.py :: refresh, SOURCE_SQL, source
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Keys are stored, not computed on read: with 2,000 items a computed lookup would fold every title in Python on every import line, while a stored key is one indexed equality. They live in a side table rather than new `items` columns because `items.py` (another slice) writes `items`, and the folding rules are Python (Unicode decomposition, casefold) that a migration's SQL cannot run, since `db.migrate` only executes SQL files. So the migration creates the empty table and `refresh` fills it: each row records `source`, the item's title, year, DOI and first creator joined with U+001F, and `refresh` recomputes only rows whose stored `source` differs from the same expression built in SQL (`SOURCE_SQL`) from the item columns, or that are missing. That comparison runs in SQLite over plain columns and never parses `items.csl`. Existing libraries are filled on the first duplicate call after the migration; later edits through any path are picked up by the same comparison, so no hook in `items.py` is needed. Purged items drop their row by `ON DELETE CASCADE`.
+
+### app/store/matchkeys.py · folding rules
+- refers-to: app/store/matchkeys.py :: fold, doi_key, title_words, title_key, ARTICLES
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`fold`: drop markup tags, NFKD, drop combining marks, casefold, every run of non-letters and non-digits becomes one space. `doi_key`: strip `https://doi.org/`, `http://dx.doi.org/`, `doi.org/` and `doi:` (repeatedly), lowercase, and keep it only if it starts `10.` and has a slash. `title_key`: folded title less one leading article from `ARTICLES` (only when more words follow), then `|year|folded first creator`; no key without a title or a year. The first creator is `items.first_creator`: the first author's family name, or the literal name, or the first creator of any role when there is no author.
+
+---
+
 ## app/store/migrations/0001_library.sql {#app-store-migrations}
 
 ### app/store/migrations/0001_library.sql · schema version 1
@@ -490,6 +833,17 @@ Pattern from formDAM `libraries.py` (registry JSON, a current library, forget ne
 - logged: v0.3.0 · 2026-11-26
 
 Every table, index and the `items_fts` FTS5 table, described column by column in `docs/SCHEMA.md`. Child tables cascade on item delete. A later change is a new numbered file; never edit an applied one. The file must not contain `BEGIN` or `COMMIT`: `db.migrate` wraps it.
+
+---
+
+## app/store/migrations/0002_match_keys.sql {#app-store-migrations-0002}
+
+### app/store/migrations/0002_match_keys.sql · schema version 2
+- refers-to: app/store/migrations/0002_match_keys.sql :: match_keys
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One row per item: `doi_key`, `title_key`, `source`. Partial indexes on each key skip the empty ones. The table starts empty; `matchkeys.refresh` fills it (see that section for why the SQL cannot).
 
 ---
 
@@ -555,6 +909,20 @@ Tag names are unique without regard to case (`COLLATE NOCASE`); the first spelli
 
 `formcite_style` is imported on first use, once, and an ImportError becomes "unavailable" so the engine boots on machines without the Rust build (CI). Nothing registers the style engine yet. The Rust side (`native/formcite-style/src/lib.rs`) renders every reference as a hidden citation after the real ones, so the bibliography lists all items passed in; only the first `len(citations)` rendered citations are returned. Pin, interface and bump steps: `docs/STYLE_ENGINE.md`.
 
+### native/formcite-style/src/lib.rs · render_independent, render_with_style, bundled_locales
+- refers-to: native/formcite-style/src/lib.rs :: render_independent (shared by render and render_with_style), CiteRef
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`render` and `render_with_style` share one body. A style given as text goes through `citationberg::Style::from_xml`; a parse error or a `Style::Dependent` is refused with a plain `ValueError`, and the result's `style` field carries the style's own `<title>`. Hayagriva looks a locale up with fallbacks and never says when it fell back, so the module refuses a locale whose code is not exactly the `xml:lang` of a bundled locale file (`unknown locale: X`); `bundled_locales` lists those codes. `suppress-author` maps to `CitePurpose::Year`, which renders the year alone without the style's citation affixes. `CitationItem` in 0.10.1 has no per-item prefix or suffix field, so a `prefix` or `suffix` key is refused instead of dropped.
+
+### app/style/hayagriva_engine.py · locales, render_with_style
+- refers-to: app/style/hayagriva_engine.py :: locales, render_with_style; app/style/engine.py :: StyleEngine
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Added to the protocol, nothing renamed. `locales()` is empty when the module is not built, like `styles()`. `render_with_style` raises `StyleEngineUnavailable` when unbuilt and the module's `ValueError` for a bad style file, unknown locale or refused item key.
+
 ## app/style/regression/run.py {#app-style-regression-run}
 
 ### app/style/regression/run.py · main
@@ -563,3 +931,47 @@ Tag names are unique without regard to case (`COLLATE NOCASE`); the first spelli
 - logged: v0.3.0 · 2026-11-26
 
 The owner asked for this regression set in words. Styles: `apa`, `modern-language-association`, `chicago-author-date`, `ieee` (the four FormTxt has), en-US. Expected files are byte compared after `json.dumps(indent=2)`; they record what Hayagriva 0.10.1 renders, quirks included (see `docs/STYLE_ENGINE.md`).
+
+### app/style/regression/run.py · _cases
+- refers-to: app/style/regression/run.py :: STYLES, LOCALE_CASES, _cases, --expected
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Cases: every name in `STYLES` in en-US (five added: `harvard-cite-them-right`, `nature`, `american-medical-association`, `nlm-citation-sequence`, `chicago-notes`), each `LOCALE_CASES` pair saved as `<style>.<locale>.json`, and every `custom/*.csl` through `render_with_style` saved as `custom-<stem>.json`. `--expected DIR` compares against another folder, so a changed copy under /tmp shows the non-zero exit without touching the recorded files. The two references and eight citations added only appended lines to the four older expected files. A failure line names the expected file it compared against, whichever folder `--expected` points at.
+
+## Phase 3 follow-ups by the orchestrator {#phase-3-follow-ups}
+
+### app/services/library.py · session, detail
+- refers-to: app/services/library.py :: session, detail
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+Public names for `_session` and `_detail`, bc the transfer, duplicates and formatting services share the command layer's one lock and one connection. The private names stay for the layer's own calls.
+
+### app/services/formatting.py · locales, format_with_style, COMMON
+- refers-to: app/services/formatting.py :: locales, format_with_style, COMMON
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+`locales` answers the engine's bundled codes. `format_with_style` reads the records inside the library session and renders outside it through `render_with_style`; the engine's `ValueError` for a file that does not parse or a dependent style becomes `Invalid`. `COMMON` lists `nlm-citation-sequence`, the name Hayagriva 0.10.0 gave `vancouver`. Route `POST /api/format/own-style`, verb `format --style-file`, which resolves a relative path against `FORMCITE_CALLER_DIR` as `item attach` does.
+
+### app/formats/formtxt.py · parse, dump
+- refers-to: app/formats/formtxt.py :: NAME, EXTENSIONS, parse, dump
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A skin over `app.record.formtxt`. `EXTENSIONS` is empty on purpose: a `.json` file is CSL-JSON, so this format is only ever chosen by name.
+
+### app/formats/bibtex.py · _own_key
+- refers-to: app/formats/bibtex.py :: KEY_OK, _own_key, _keys
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A record's own `citation-key` is used as its base when it matches `KEY_OK` and no other record in the export has the same one; the old suffix logic then runs unchanged, so a kept key that collides with a made one still gets a suffix.
+
+### app/services/transfer.py · import_text
+- refers-to: app/services/transfer.py :: import_text
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A non-empty text that parses to zero records is `Invalid`. This also refuses an empty JSON list, which is accepted as the cost of catching a wrong format name.

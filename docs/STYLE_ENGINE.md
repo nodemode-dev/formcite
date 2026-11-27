@@ -1,6 +1,6 @@
 # Style engine
 
-FormCite formats citations and bibliographies through one style-engine interface. The only backend today is Hayagriva, the Rust citation library from the Typst project, compiled into a Python extension module named `formcite_style`. Nothing in the engine registers the style engine yet: no router calls it, and the engine boots whether or not the module is built.
+FormCite formats citations and bibliographies through one style-engine interface. The only backend today is Hayagriva, the Rust citation library from the Typst project, compiled into a Python extension module named `formcite_style`. Callers reach it only through `app.style.get_engine()`, and the engine boots whether or not the module is built.
 
 ## Status of the dependency (checked 2026-11-26, US Eastern)
 
@@ -33,10 +33,22 @@ Why 0.10.1: it is the newest release, it already carries the 0.10.0 style rename
 | `version()` | backend version string, e.g. `hayagriva 0.10.1`, or `None` |
 | `styles()` | style names the backend accepts (93 names in 0.10.1, aliases included) |
 | `render(style, items, citations, locale="en-US")` | returns a dict, see below |
+| `locales()` | locale codes the backend bundles (63 in 0.10.1, such as `en-US`, `en-GB`, `de-DE`, `fr-FR`, `pt-BR`, `zh-CN`); empty when not built |
+| `render_with_style(style_xml, items, citations, locale="en-US")` | like `render`, with an independent CSL style given as the text of a `.csl` file; the answer's `style` is the file's `<title>` |
+
+Errors from the built module are `ValueError` with a plain sentence: `unknown style: X`, `unknown locale: X` (the code must be exactly one of `locales()`; Hayagriva itself falls back silently to other terms, so FormCite refuses instead), `citation names unknown id: X`, `unknown locator label: X`, `the style file does not parse as CSL: ...`, `the style file is a dependent style, which only points at another style; give its parent style instead`, and `a prefix or suffix on a citation item is not supported by the style engine: X`.
 
 `get_engine()` in `backend/app/style/__init__.py` returns the one shared engine. `HayagrivaEngine` imports `formcite_style` on first use, never at import time. When the module is missing, `available()` is false, `styles()` is empty, and `render` raises `StyleEngineUnavailable` with the sentence: "The citation style engine is not built on this machine; run ./setup/build_style to build it."
 
-Input: `items` is a list of CSL-JSON items (each with an `id`). `citations` is a list of `{"items": [{"id": ..., "locator": "207", "label": "page"}]}`; `locator` and `label` are optional, `label` defaults to `page` and takes CSL locator names (`chapter`, `section`, and so on).
+Input: `items` is a list of CSL-JSON items (each with an `id`). `citations` is a list of `{"items": [{"id": ..., "locator": "207", "label": "page"}]}`; `locator` and `label` are optional, `label` defaults to `page` and takes the CSL locator names: `act`, `appendix`, `article-locator`, `book`, `canon`, `chapter`, `column`, `elocation`, `equation`, `figure`, `folio`, `issue`, `line`, `note`, `opus`, `page`, `paragraph`, `part`, `rule`, `scene`, `section`, `sub-verbo` (or `sub verbo`), `supplement`, `table`, `timestamp`, `title`, `title-locator`, `verse`, `volume` (each checked against the built module; `version` is refused). The regression set exercises page, chapter, section, figure, paragraph, line, volume and note. An item may also carry `"suppress-author": true`.
+
+## What the engine cannot do
+
+- Per-item `prefix` and `suffix` (such as "see" before a cite): Hayagriva 0.10.1's `CitationItem` has no such field, so FormCite refuses the key rather than drop the words.
+- A full suppress-author: the only nearby option in 0.10.1 is `CitePurpose::Year`, which renders the year alone. It drops the style's parentheses, the year suffix (`2020`, not `2020a`) and the locator, and in numeric styles it prints the year instead of the number. The regression set records this.
+- Dependent styles given as a file: only independent styles render; a dependent file is refused with the sentence above.
+- A locale not bundled in the crate: there is no way to pass a locale file in; an unknown code is refused.
+- Note numbers: citations are rendered without note numbers, so `near-note` tests in note styles are always false. Later cites of the same work do take the style's short form (see `expected/chicago-notes.json`); `ibid.` does not appear in the recorded output.
 
 Output:
 
@@ -60,15 +72,26 @@ Measured on the build machine: a cold release build took 144 s, and the installe
 
 ## Regression set
 
-`backend/app/style/regression/` holds `references.json` (18 invented references), `citations.json` (11 citations: single cites, page and chapter locators, multi-source cites) and `expected/<style>.json` for `apa`, `modern-language-association`, `chicago-author-date` and `ieee`, written once from the pinned engine. From `backend/`:
+`backend/app/style/regression/` holds `references.json` (20 invented references, one in French, one a volume of a multi-volume book), `citations.json` (19 citations: single cites, page, chapter, section, figure, paragraph, line, volume and note locators, multi-source cites, suppress-author with and without a locator), `custom/` (own independent CSL files, today `formcite-plain-author-date.csl`, written for FormCite) and `expected/`, written from the pinned engine:
+
+| Case | Expected file |
+|---|---|
+| `apa`, `modern-language-association`, `chicago-author-date`, `ieee`, `harvard-cite-them-right`, `nature`, `american-medical-association`, `nlm-citation-sequence`, `chicago-notes`, all in en-US | `<style>.json` |
+| `apa` in `de-DE`, `chicago-author-date` in `fr-FR` | `<style>.<locale>.json` |
+| each `custom/<name>.csl` through `render_with_style`, en-US | `custom-<name>.json` |
+
+From `backend/`:
 
 ```
 venv/bin/python -m app.style.regression.run            one PASS or FAIL line per style, non-zero exit on any FAIL
 venv/bin/python -m app.style.regression.run --diff     also print a unified diff for each FAIL
 venv/bin/python -m app.style.regression.run --update   rewrite the expected files from the current engine
+venv/bin/python -m app.style.regression.run --expected DIR   compare against another folder of expected files
 ```
 
-The expected files record what 0.10.1 renders, not what each style manual requires. Known differences from the manuals in the recorded output: an APA web page with a year-only date renders `(2022,)`; a report number `OLP-2023-07` renders as `(Nos. OLP-2023–7)`; the APA year suffixes `2020a` and `2020b` follow citation order rather than title order. A later version that fixes these will show up as a FAIL and should be reviewed and accepted.
+Checked on 2026-11-27: with all twelve cases passing the runner exits 0; with one line of a copy of `expected/apa.json` under /tmp changed, `--expected` on that copy prints `FAIL apa: 2 changed lines` and exits 1.
+
+The expected files record what 0.10.1 renders, not what each style manual requires. Known differences from the manuals in the recorded output: an APA web page with a year-only date renders `(2022,)`; a report number `OLP-2023-07` renders as `(Nos. OLP-2023–7)`; the APA year suffixes `2020a` and `2020b` follow citation order rather than title order. Recorded in the cases added later: `nlm-citation-sequence` leaves the authors out of every bibliography entry except chapters, renders the edited book as `, editorNakamura-Reyes H.` and writes `2022 Sep ;14(3)` with a stray space; `chicago-author-date` in fr-FR writes `Arnevale Reading Society,.` for a web page; suppress-author renders a bare year, as described above. A later version that fixes these will show up as a FAIL and should be reviewed and accepted.
 
 ## Bumping the version
 
@@ -76,7 +99,7 @@ The expected files record what 0.10.1 renders, not what each style manual requir
 2. Change the `=` pin in `native/formcite-style/Cargo.toml` and `HAYAGRIVA_VERSION` in `src/lib.rs`, then run `cargo update -p hayagriva` in `native/formcite-style` and commit the new `Cargo.lock`.
 3. Run `./setup/build_style`, then the regression set. Every style that changed reports FAIL.
 4. Review every diff with `--diff`. Accept each change on purpose; if a style name in `run.py` or in stored user settings was renamed, map it.
-5. Run with `--update`, re-run to see four PASS lines, re-check the licence list below, and update this file.
+5. Run with `--update`, re-run to see a PASS line for every case, re-check the licence list below, and update this file.
 
 ## Licences
 

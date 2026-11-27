@@ -1,0 +1,185 @@
+{
+  "bibliography": [
+    {
+      "html": "1. Quillfeather OM. <span style=\"font-style: italic;\">The Lantern Archives: Memory and Method in Small Libraries</span>. Harrowgate Academic Press; 2019.",
+      "id": "book-quillfeather",
+      "text": "1. Quillfeather OM. The Lantern Archives: Memory and Method in Small Libraries. Harrowgate Academic Press; 2019."
+    },
+    {
+      "html": "2. Marchetti I, Dunmore T. Citation Drift in Long-Lived Reference Collections. <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>. 2022;14(3):201-224. doi:<a href=\"https://doi.org/10.5555/jfis.2022.0143\">10.5555/jfis.2022.0143</a>",
+      "id": "article-marchetti",
+      "text": "2. Marchetti I, Dunmore T. Citation Drift in Long-Lived Reference Collections. Journal of Fictional Information Science. 2022;14(3):201-224. doi:10.5555/jfis.2022.0143"
+    },
+    {
+      "html": "3. Vantorre L. Indexing the Unwritten. In: <span style=\"font-style: italic;\">Handbook of Imaginary Records</span>. Fenwick House; 2021:112-139.",
+      "id": "chapter-vantorre",
+      "text": "3. Vantorre L. Indexing the Unwritten. In: Handbook of Imaginary Records. Fenwick House; 2021:112-139."
+    },
+    {
+      "html": "4. Ashgrove B, Lindqvist S. Deduplicating Records Across Three Invented Catalogues. In: <span style=\"font-style: italic;\">Proceedings of the Symposium on Made-up Metadata</span>. Society for Notional Computing; 2020:45-52.",
+      "id": "paper-ashgrove",
+      "text": "4. Ashgrove B, Lindqvist S. Deduplicating Records Across Three Invented Catalogues. In: Proceedings of the Symposium on Made-up Metadata. Society for Notional Computing; 2020:45-52."
+    },
+    {
+      "html": "5. Renwick C. <span style=\"font-style: italic;\">Marginalia as Evidence: A Study of Annotated Copies</span>. Doctoral dissertation. University of Westmarch; 2018.",
+      "id": "thesis-renwick",
+      "text": "5. Renwick C. Marginalia as Evidence: A Study of Annotated Copies. Doctoral dissertation. University of Westmarch; 2018."
+    },
+    {
+      "html": "6. Halloran D. <span style=\"font-style: italic;\">Shelving Order and Its Discontents</span>. Gullwing Books; 2020.",
+      "id": "book-halloran-a",
+      "text": "6. Halloran D. Shelving Order and Its Discontents. Gullwing Books; 2020."
+    },
+    {
+      "html": "7. Halloran D. Call Numbers That Never Were. <span style=\"font-style: italic;\">Quarterly of Invented Cataloguing</span>. 2020;7(1):9-30. doi:<a href=\"https://doi.org/10.5555/qic.2020.0701\">10.5555/qic.2020.0701</a>",
+      "id": "article-halloran-b",
+      "text": "7. Halloran D. Call Numbers That Never Were. Quarterly of Invented Cataloguing. 2020;7(1):9-30. doi:10.5555/qic.2020.0701"
+    },
+    {
+      "html": "8. Abernethy C, Baptiste R, Castellane M, et al. A Multi-Site Trial of Quiet Study Spaces. <span style=\"font-style: italic;\">Review of Notional Reading Research</span>. 2021;31:1-18. doi:<a href=\"https://doi.org/10.5555/rnrr.2021.031\">10.5555/rnrr.2021.031</a>",
+      "id": "article-eight",
+      "text": "8. Abernethy C, Baptiste R, Castellane M, et al. A Multi-Site Trial of Quiet Study Spaces. Review of Notional Reading Research. 2021;31:1-18. doi:10.5555/rnrr.2021.031"
+    },
+    {
+      "html": "9. Council of Fictional Archivists. <span style=\"font-style: italic;\">Guidelines for Describing Imaginary Collections</span>. Council of Fictional Archivists; 2017.",
+      "id": "report-org",
+      "text": "9. Council of Fictional Archivists. Guidelines for Describing Imaginary Collections. Council of Fictional Archivists; 2017."
+    },
+    {
+      "html": "10. Thornbury E. <span style=\"font-style: italic;\">Annual Survey of Reading Room Use</span>. Office of Library Planning, Duchy of Arnevale; 2023.",
+      "id": "report-thornbury",
+      "text": "10. Thornbury E. Annual Survey of Reading Room Use. Office of Library Planning, Duchy of Arnevale; 2023."
+    },
+    {
+      "html": "11. Kestrel J. A Field Guide to Bibliographic Fields. Kestrel Notes. February 11, 2024. Accessed January 15, 2025. <a href=\"https://example.org/kestrel/field-guide\">https://example.org/kestrel/field-guide</a>",
+      "id": "web-kestrel",
+      "text": "11. Kestrel J. A Field Guide to Bibliographic Fields. Kestrel Notes. February 11, 2024. Accessed January 15, 2025. https://example.org/kestrel/field-guide"
+    },
+    {
+      "html": "12. Pemberton R. Town Library Finds Lost Ledger Behind a Wall. <span style=\"font-style: italic;\">The Brindlemoor Courier</span>. November 2, 2023:A3.",
+      "id": "news-pemberton",
+      "text": "12. Pemberton R. Town Library Finds Lost Ledger Behind a Wall. The Brindlemoor Courier. November 2, 2023:A3."
+    },
+    {
+      "html": "13. , ed.Nakamura-Reyes H. <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span>. 2nd ed. Fenwick House; 2016.",
+      "id": "book-edited-nakamura",
+      "text": "13. , ed.Nakamura-Reyes H. Readers Without Books: Essays on Absent Texts. 2nd ed. Fenwick House; 2016."
+    },
+    {
+      "html": "14. Osei K. On the Half-Life of a Footnote. <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>. 2020;12(4):377-395.",
+      "id": "article-osei",
+      "text": "14. Osei K. On the Half-Life of a Footnote. Journal of Fictional Information Science. 2020;12(4):377-395."
+    },
+    {
+      "html": "15. Arnevale Reading Society. Style Notes for Contributors. Arnevale Reading Society. 2022. Accessed March 2, 2025. <a href=\"https://example.org/ars/style-notes\">https://example.org/ars/style-notes</a>",
+      "id": "web-org-guide",
+      "text": "15. Arnevale Reading Society. Style Notes for Contributors. Arnevale Reading Society. 2022. Accessed March 2, 2025. https://example.org/ars/style-notes"
+    },
+    {
+      "html": "16. Mbeki-Frost A. <span style=\"font-style: italic;\">Loan Slips and the Social Life of a Village Library</span>. Master's thesis. Calder Bay Institute; 2024.",
+      "id": "thesis-mbeki",
+      "text": "16. Mbeki-Frost A. Loan Slips and the Social Life of a Village Library. Master's thesis. Calder Bay Institute; 2024."
+    },
+    {
+      "html": "17. Lindqvist S. Catalogues as Maps. In: <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span>. Fenwick House; 2016:55-71.",
+      "id": "chapter-lindqvist",
+      "text": "17. Lindqvist S. Catalogues as Maps. In: Readers Without Books: Essays on Absent Texts. Fenwick House; 2016:55-71."
+    },
+    {
+      "html": "18. Reading Room Reopens After Flood. <span style=\"font-style: italic;\">Port Ellery Evening Post</span>. August 19, 2021.",
+      "id": "news-unsigned",
+      "text": "18. Reading Room Reopens After Flood. Port Ellery Evening Post. August 19, 2021."
+    },
+    {
+      "html": "19. Ferreira I, Albrecht J. <span style=\"font-style: italic;\">A Natural History of Index Cards</span>. Vol 2. Harrowgate Academic Press; 2015.",
+      "id": "book-ferreira-vol",
+      "text": "19. Ferreira I, Albrecht J. A Natural History of Index Cards. Vol 2. Harrowgate Academic Press; 2015."
+    },
+    {
+      "html": "20. Fontaine É. Lecture lente et fiches perdues. <span style=\"font-style: italic;\">Cahiers de bibliothéconomie imaginaire</span>. 2019;5(2):88-104.",
+      "id": "article-fontaine",
+      "text": "20. Fontaine É. Lecture lente et fiches perdues. Cahiers de bibliothéconomie imaginaire. 2019;5(2):88-104."
+    }
+  ],
+  "citations": [
+    {
+      "html": "<span style=\"vertical-align: super;\">1</span>",
+      "text": "1"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">2</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">p</span><span style=\"vertical-align: super;\">207</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "2(p207)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">3</span><span style=\"vertical-align: super;\">–</span><span style=\"vertical-align: super;\">5</span>",
+      "text": "3–5"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">6</span>",
+      "text": "6"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">7</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">pp</span><span style=\"vertical-align: super;\">12–14</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "7(pp12–14)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">8</span>",
+      "text": "8"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">9</span>",
+      "text": "9"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">10</span><span style=\"vertical-align: super;\">–</span><span style=\"vertical-align: super;\">12</span>",
+      "text": "10–12"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">13</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">chap</span><span style=\"vertical-align: super;\">3</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "13(chap3)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">14</span><span style=\"vertical-align: super;\">,</span><span style=\"vertical-align: super;\">15</span>",
+      "text": "14,15"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">16</span><span style=\"vertical-align: super;\">–</span><span style=\"vertical-align: super;\">18</span>",
+      "text": "16–18"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">19</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">sec</span><span style=\"vertical-align: super;\">4.2</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "19(sec4.2)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">19</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">fig</span><span style=\"vertical-align: super;\">3</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "19(fig3)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">1</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">para</span><span style=\"vertical-align: super;\">17</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "1(para17)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">19</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">l</span><span style=\"vertical-align: super;\">12</span><span style=\"vertical-align: super;\">)</span><span style=\"vertical-align: super;\">,</span><span style=\"vertical-align: super;\">20</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">p</span><span style=\"vertical-align: super;\">90</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "19(l12),20(p90)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">1</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">vol</span><span style=\"vertical-align: super;\">2</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "1(vol2)"
+    },
+    {
+      "html": "<span style=\"vertical-align: super;\">20</span><span style=\"vertical-align: super;\">(</span><span style=\"vertical-align: super;\">n</span><span style=\"vertical-align: super;\">4</span><span style=\"vertical-align: super;\">)</span>",
+      "text": "20(n4)"
+    },
+    {
+      "html": "2022",
+      "text": "2022"
+    },
+    {
+      "html": "2020",
+      "text": "2020"
+    }
+  ],
+  "engine": "hayagriva 0.10.1",
+  "locale": "en-US",
+  "style": "american-medical-association"
+}

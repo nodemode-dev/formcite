@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+from app import cli_duplicates
 from app.services import library as svc
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
@@ -137,8 +138,10 @@ def parser() -> argparse.ArgumentParser:
         description="Work on the current FormCite library without the engine. Prints JSON on stdout and a sentence on stderr.",
     )
     sub = top.add_subparsers(dest="group", required=True, metavar="GROUP")
-    for build in (_library, _item, _collection, _tag, _note, _search):
+    for build in (_library, _item, _collection, _tag, _note, _search, cli_duplicates.register):
         build(sub)
+    __import__("app.cli_format", fromlist=["register"]).register(sub)
+    __import__("app.cli_transfer", fromlist=["register"]).register(sub)
     return top
 
 

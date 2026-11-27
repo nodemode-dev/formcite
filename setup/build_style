@@ -13,4 +13,4 @@ done
 python -c "import maturin" 2>/dev/null || pip install "maturin>=1.15,<2"
 cd "$FORMCITE_ROOT/native/formcite-style"
 maturin develop --locked "${profile[@]}"
-python -c "import formcite_style as s; print('[formcite] style engine', s.engine_version(), 'ready:', len(s.styles()), 'bundled style names')"
+python -c "import formcite_style as s; print('[formcite] style engine', s.engine_version(), 'ready:', len(s.styles()), 'bundled style names,', len(s.bundled_locales()), 'bundled locales')"
