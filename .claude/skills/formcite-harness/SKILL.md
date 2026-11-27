@@ -36,6 +36,9 @@ FormCite has an MCP server (`./formcite mcp` on stdio, and `POST /mcp` on the en
 | `backend/app/mcp/` | the tool table (`read_only` on each), the protocol handler, the stdio transport and the HTTP transport rules. See `docs/MCP.md` and `docs/MCP_HTTP.md` |
 | `setup/agents.py` | `./formcite agents install` and `check` |
 | `frontend/src/ui/connections.ts` | the Connections view where a person approves, denies and revokes |
+| `frontend/src/engine/library.ts` | the one place the window's panes talk through: scope, search text, sort, selection, shown view, and notices that an item changed, was added, removed or restored |
+| `frontend/src/ui/side.ts`, `itemlist.ts`, `detail.ts`, `add.ts`, `trash.ts`, `duplicates.ts`, `preferences.ts` | one module per pane or view, each built once by `app.ts` and then patched in place; logic in `frontend/src/engine/` under the same name, calls in `frontend/src/io/`. See `docs/WINDOW.md` |
+| `backend/app/routers/window.py` | the lean rows route the list reads and the route that opens an attachment |
 | `docs/README.md` | the index of the documents |
 | `backend/app/style/` | the one citation style engine interface and its regression set. Notes in `docs/STYLE_ENGINE.md` |
 | `native/formcite-style/` | the Rust crate behind the style engine, with Hayagriva pinned exactly |
