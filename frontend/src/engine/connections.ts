@@ -25,8 +25,10 @@ export interface ConnectedApp {
 export interface ConnectionsTransport {
   requests(): Promise<PendingRequest[]>;
   apps(): Promise<ConnectedApp[]>;
+  waiting(): Promise<PendingRequest[]>;
   approve(id: string, scope: Grant): Promise<void>;
   deny(id: string): Promise<void>;
+  withdraw(id: string): Promise<void>;
   revoke(id: string): Promise<void>;
 }
 
@@ -41,6 +43,9 @@ export interface ConnectionsEvents {
   'request:update': PendingRequest;
   'request:remove': string;
   'request:arrived': PendingRequest[];
+  'waiting:add': PendingRequest;
+  'waiting:update': PendingRequest;
+  'waiting:remove': string;
   'app:add': ConnectedApp;
   'app:update': ConnectedApp;
   'app:remove': string;
@@ -61,6 +66,7 @@ export class Connections {
   readonly events = new Emitter<ConnectionsEvents>();
   private readonly requests = new Map<string, PendingRequest>();
   private readonly apps = new Map<string, ConnectedApp>();
+  private readonly waiting = new Map<string, PendingRequest>();
   private readonly busy = new Set<string>();
   private status: ConnectionsStatus = { loaded: false, loading: false, error: '' };
   private transport: ConnectionsTransport | null = null;
@@ -81,9 +87,10 @@ export class Connections {
     const t = this.transport;
     if (!t) return Promise.resolve();
     this.setStatus({ ...this.status, loading: true });
-    this.inflight = Promise.all([t.requests(), t.apps()])
-      .then(([reqs, apps]) => {
+    this.inflight = Promise.all([t.requests(), t.apps(), t.waiting()])
+      .then(([reqs, apps, waiting]) => {
         this.mergeRequests(reqs);
+        this.mergeWaiting(waiting);
         this.mergeApps(apps);
         this.setStatus({ loaded: true, loading: false, error: '' });
       })
@@ -100,6 +107,12 @@ export class Connections {
 
   deny(id: string): Promise<boolean> {
     return this.act(id, (t) => t.deny(id), () => this.dropRequest(id), false);
+  }
+
+  withdraw(id: string): Promise<boolean> {
+    return this.act(id, (t) => t.withdraw(id), () => {
+      if (this.waiting.delete(id)) this.events.emit('waiting:remove', id);
+    }, false);
   }
 
   revoke(id: string): Promise<boolean> {
@@ -120,7 +133,11 @@ export class Connections {
     try {
       await run(t);
       done();
-      if (reloadApps) this.mergeApps(await t.apps());
+      if (reloadApps) {
+        const [waiting, apps] = await Promise.all([t.waiting(), t.apps()]);
+        this.mergeWaiting(waiting);
+        this.mergeApps(apps);
+      }
       return true;
     } catch (err) {
       this.setStatus({ ...this.status, error: err instanceof Error ? err.message : String(err) });
@@ -163,6 +180,16 @@ export class Connections {
     if (this.requests.size !== before || arrived.length) this.events.emit('count', this.requests.size);
   }
 
+  private mergeWaiting(list: PendingRequest[]): void {
+    const seen = new Set(list.map((r) => r.id));
+    for (const id of [...this.waiting.keys()]) if (!seen.has(id)) { this.waiting.delete(id); this.events.emit('waiting:remove', id); }
+    for (const r of list) {
+      const old = this.waiting.get(r.id);
+      if (!old) { this.waiting.set(r.id, r); this.events.emit('waiting:add', r); }
+      else if (!sameRequest(old, r)) { this.waiting.set(r.id, r); this.events.emit('waiting:update', r); }
+    }
+  }
+
   private mergeApps(list: ConnectedApp[]): void {
     const seen = new Set(list.map((a) => a.id));
     for (const id of [...this.apps.keys()]) if (!seen.has(id)) { this.apps.delete(id); this.events.emit('app:remove', id); }
@@ -191,5 +218,6 @@ export function registerConnectionCommands(commands: CommandRegistry, c: Connect
     },
   });
   commands.register({ id: 'connections.deny', title: 'Deny a connection request', run: (args) => { void c.deny(idOf(args)); } });
+  commands.register({ id: 'connections.withdraw', title: 'Withdraw an approval', run: (args) => { void c.withdraw(idOf(args)); } });
   commands.register({ id: 'connections.revoke', title: 'Remove an app\'s access', run: (args) => { void c.revoke(idOf(args)); } });
 }

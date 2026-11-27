@@ -27,6 +27,7 @@ interface Pane {
   collMsg: HTMLElement;
   tags: HTMLUListElement;
   tagMsg: HTMLElement;
+  collapsed: Set<string>;
 }
 
 const EDIT_PARTS = `<input class="fc-side-edit" type="text" tabindex="-1" maxlength="200" aria-label="Name" spellcheck="false">
@@ -35,11 +36,15 @@ const EDIT_PARTS = `<input class="fc-side-edit" type="text" tabindex="-1" maxlen
       <button type="button" class="fc-side-act" data-act="delete" title="Delete" aria-label="Delete">${sideIcon('remove')}</button>
     </span>`;
 
+const SUB_ACT = `<button type="button" class="fc-side-act" data-act="sub" title="New subcollection" aria-label="New subcollection">${sideIcon('plus')}</button>`;
+
 function rowShell(kind: string, iconName: string): HTMLLIElement {
   const editable = kind === 'collection' || kind === 'tag';
-  return el<HTMLLIElement>(`<li class="fc-side-row" data-kind="${kind}">
-    <button type="button" class="fc-side-entry">${sideIcon(iconName)}<span class="fc-side-name"></span><span class="fc-side-count"></span></button>
-    ${editable ? EDIT_PARTS : ''}
+  const parts = kind === 'collection' ? EDIT_PARTS.replace('<span class="fc-side-actions">', `<span class="fc-side-actions is-three">${SUB_ACT}`) : EDIT_PARTS;
+  const tree = kind === 'collection';
+  return el<HTMLLIElement>(`<li class="fc-side-row" data-kind="${kind}"${tree ? ' role="none"' : ''}>
+    <button type="button" class="fc-side-entry"${tree ? ' role="treeitem" tabindex="-1" aria-selected="false"' : ''}>${sideIcon(iconName)}<span class="fc-side-name"></span><span class="fc-side-count"></span></button>
+    ${editable ? parts : ''}
   </li>`);
 }
 
@@ -61,7 +66,77 @@ function updateCollection(node: HTMLElement, entry: TreeEntry, pane: Pane): void
   setStyleVar(node, '--fc-side-depth', String(entry.depth));
   node.dataset.scope = scopeKey({ kind: 'collection', id: entry.id });
   node.dataset.name = entry.name;
+  node.dataset.parent = entry.parentId ?? '';
+  const btn = node.querySelector<HTMLElement>('.fc-side-entry');
+  if (btn && btn.getAttribute('aria-level') !== String(entry.depth + 1)) btn.setAttribute('aria-level', String(entry.depth + 1));
   setClass(node, 'is-active', node.dataset.scope === scopeKey(pane.engine.library.scope));
+}
+
+function treeRows(pane: Pane): HTMLElement[] {
+  return Array.from(pane.tree.children) as HTMLElement[];
+}
+
+function applyTree(pane: Pane): void {
+  const rows = treeRows(pane);
+  const parents = new Set(rows.map((r) => r.dataset.parent ?? ''));
+  const hidden = new Set<string>();
+  let roving: HTMLElement | null = null;
+  let first: HTMLElement | null = null;
+  for (const row of rows) {
+    const key = row.dataset.key ?? '';
+    const parent = row.dataset.parent ?? '';
+    const isHidden = parent !== '' && (hidden.has(parent) || pane.collapsed.has(parent));
+    if (isHidden) hidden.add(key);
+    setClass(row, 'is-folded', isHidden);
+    const btn = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (!btn) continue;
+    const expanded = parents.has(key) ? String(!pane.collapsed.has(key)) : null;
+    if (expanded === null) btn.removeAttribute('aria-expanded');
+    else if (btn.getAttribute('aria-expanded') !== expanded) btn.setAttribute('aria-expanded', expanded);
+    if (!isHidden && !first) first = btn;
+    if (!isHidden && btn.tabIndex === 0) roving = btn;
+    if (btn.getAttribute('aria-selected') !== String(row.classList.contains('is-active'))) btn.setAttribute('aria-selected', String(row.classList.contains('is-active')));
+  }
+  const keep = roving ?? first;
+  for (const row of rows) {
+    const btn = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (btn) btn.tabIndex = btn === keep ? 0 : -1;
+  }
+}
+
+function moveFocus(pane: Pane, btn: HTMLElement): void {
+  for (const row of treeRows(pane)) {
+    const b = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (b) b.tabIndex = b === btn ? 0 : -1;
+  }
+  btn.focus();
+}
+
+function treeKey(pane: Pane, ev: KeyboardEvent): void {
+  const btn = (ev.target as HTMLElement).closest<HTMLElement>('.fc-side-entry');
+  const row = btn?.closest<HTMLElement>('.fc-side-row');
+  if (!btn || !row || row.parentElement !== pane.tree) return;
+  const visible = treeRows(pane).filter((r) => !r.classList.contains('is-folded'));
+  const at = visible.indexOf(row);
+  const key = row.dataset.key ?? '';
+  const entryOf = (r: HTMLElement | undefined): HTMLElement | null => r?.querySelector<HTMLElement>('.fc-side-entry') ?? null;
+  let next: HTMLElement | null = null;
+  if (ev.key === 'ArrowDown') next = entryOf(visible[at + 1]);
+  else if (ev.key === 'ArrowUp') next = entryOf(visible[at - 1]);
+  else if (ev.key === 'Home') next = entryOf(visible[0]);
+  else if (ev.key === 'End') next = entryOf(visible[visible.length - 1]);
+  else if (ev.key === 'ArrowRight') {
+    if (btn.getAttribute('aria-expanded') === 'false') { pane.collapsed.delete(key); applyTree(pane); }
+    else if (btn.getAttribute('aria-expanded') === 'true') next = entryOf(visible[at + 1]);
+    else return;
+  } else if (ev.key === 'ArrowLeft') {
+    if (btn.getAttribute('aria-expanded') === 'true') { pane.collapsed.add(key); applyTree(pane); }
+    else if (row.dataset.parent) next = entryOf(visible.find((r) => r.dataset.key === row.dataset.parent));
+    else return;
+  } else if (ev.key === 'Enter' || ev.key === ' ') { pick(pane, row); }
+  else return;
+  ev.preventDefault();
+  if (next) moveFocus(pane, next);
 }
 
 async function loadCollections(pane: Pane): Promise<void> {
@@ -73,6 +148,7 @@ async function loadCollections(pane: Pane): Promise<void> {
       create: (e) => { const n = rowShell('collection', 'folder'); updateCollection(n, e, pane); return n; },
       update: (n, e) => updateCollection(n, e, pane),
     });
+    applyTree(pane);
     setText(pane.collMsg, entries.length ? '' : 'No collections yet.');
     setClass(pane.collMsg, 'is-error', false);
   } catch (err) {
@@ -192,9 +268,11 @@ async function commitCreate(pane: Pane, row: HTMLElement): Promise<void> {
   if (!input || !row.classList.contains('is-editing')) return;
   const name = cleanName(input.value);
   endEdit(row);
+  const parent = row.dataset.parent || null;
+  delete row.dataset.parent;
   if (!name) return;
   try {
-    const made = await sideApi.createCollection(name);
+    const made = await sideApi.createCollection(name, parent);
     pane.engine.library.collectionsChanged();
     pane.engine.library.setScope({ kind: 'collection', id: made.id, label: made.name });
   } catch (err) {
@@ -207,6 +285,19 @@ function commitEdit(pane: Pane, row: HTMLElement): Promise<void> {
 }
 
 const armed = new WeakMap<HTMLElement, number>();
+
+function focusNeighbor(pane: Pane, row: HTMLElement): void {
+  const list = row.parentElement;
+  const visible = list ? (Array.from(list.children) as HTMLElement[]).filter((r) => r === row || !r.classList.contains('is-folded')) : [];
+  const at = visible.indexOf(row);
+  const depth = (r: HTMLElement): number => Number(r.style.getPropertyValue('--fc-side-depth') || 0);
+  const target = visible.slice(at + 1).find((r) => depth(r) <= depth(row)) ?? visible[at - 1];
+  const btn = target?.querySelector<HTMLElement>('.fc-side-entry')
+    ?? (list === pane.tree ? q(pane.tree.parentElement ?? pane.tree, '.fc-side-add') : pane.fixed.querySelector<HTMLElement>('.fc-side-entry'));
+  if (!btn) return;
+  if (list === pane.tree && target) moveFocus(pane, btn);
+  else btn.focus();
+}
 
 async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
   const btn = row.querySelector<HTMLElement>('[data-act="delete"]');
@@ -226,6 +317,14 @@ async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
   if (btn) btn.title = 'Delete';
   const id = row.dataset.key ?? '';
   const lib = pane.engine.library;
+  const gone = new Set([id]);
+  const hide = (Array.from(row.parentElement?.children ?? []) as HTMLElement[]).filter((r) => {
+    if (r === row) return true;
+    if (r.dataset.parent && gone.has(r.dataset.parent)) { gone.add(r.dataset.key ?? ''); return true; }
+    return false;
+  });
+  if (row.contains(document.activeElement)) focusNeighbor(pane, row);
+  for (const r of hide) setClass(r, 'is-folded', true);
   try {
     if (row.dataset.kind === 'collection') await sideApi.deleteCollection(id);
     else await sideApi.deleteTag(id);
@@ -233,6 +332,8 @@ async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
     if (row.dataset.kind === 'collection') lib.collectionsChanged();
     else lib.tagsChanged();
   } catch (err) {
+    for (const r of hide) setClass(r, 'is-folded', false);
+    if (row.parentElement === pane.tree) applyTree(pane);
     showError(pane, row, err);
   }
 }
@@ -255,7 +356,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   collMsg.classList.add('fc-side-msg');
   setText(collMsg, '');
   const fixed = el<HTMLUListElement>('<ul class="fc-side-list" role="list"></ul>');
-  const tree = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tree" role="list" aria-label="Collections"></ul>');
+  const tree = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tree" role="tree" aria-label="Collections"></ul>');
   const all = rowShell('all', 'all');
   setText(all.querySelector('.fc-side-name'), 'All items');
   all.dataset.scope = scopeKey(ALL);
@@ -276,20 +377,22 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
   tagMsg.before(tags);
 
-  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg };
+  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set() };
+  tree.addEventListener('keydown', (ev) => treeKey(pane, ev));
 
   host.addEventListener('click', (ev) => {
     const target = ev.target as HTMLElement;
     const act = target.closest<HTMLElement>('.fc-side-act');
     const actRow = act?.closest<HTMLElement>('.fc-side-row');
     if (act && actRow) {
-      if (act.dataset.act === 'rename') startEdit(actRow, actRow.dataset.name ?? '');
+      if (act.dataset.act === 'sub') { newRow.dataset.parent = actRow.dataset.key ?? ''; startEdit(newRow, ''); }
+      else if (act.dataset.act === 'rename') startEdit(actRow, actRow.dataset.name ?? '');
       else if (act.dataset.act === 'delete') void removeRow(pane, actRow);
       return;
     }
     const entry = target.closest('.fc-side-entry');
     if (!entry) return;
-    if (entry.classList.contains('fc-side-add')) { startEdit(newRow, ''); return; }
+    if (entry.classList.contains('fc-side-add')) { delete newRow.dataset.parent; startEdit(newRow, ''); return; }
     const row = entry.closest<HTMLElement>('.fc-side-row');
     if (row) pick(pane, row);
   });
@@ -302,7 +405,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     const input = (ev.target as HTMLElement).closest<HTMLInputElement>('.fc-side-edit');
     const row = input?.closest<HTMLElement>('.fc-side-row');
     if (!input || !row) return;
-    if (ev.key === 'Enter') { ev.preventDefault(); void commitEdit(pane, row); }
+    if (ev.key === 'Enter') { ev.preventDefault(); void commitEdit(pane, row); row.querySelector<HTMLElement>('.fc-side-entry')?.focus(); }
     else if (ev.key === 'Escape') { ev.preventDefault(); endEdit(row); row.querySelector<HTMLElement>('.fc-side-entry')?.focus(); }
   });
   host.addEventListener('focusout', (ev) => {
@@ -311,7 +414,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     if (row) void commitEdit(pane, row);
   });
 
-  engine.library.events.on('scope', (s) => markActive(pane, s));
+  engine.library.events.on('scope', (s) => { markActive(pane, s); applyTree(pane); });
   markActive(pane, engine.library.scope);
   const ev = engine.library.events;
   const refreshCollections = coalesce(() => loadCollections(pane));
@@ -326,7 +429,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   ev.on('items:restored', refreshAll);
   ev.on('item:changed', refreshAll);
 
-  void loadCollections(pane);
-  void loadTags(pane);
-  void loadTotals(pane);
+  host.classList.add('is-held');
+  void Promise.allSettled([loadCollections(pane), loadTags(pane), loadTotals(pane)])
+    .then(() => host.classList.remove('is-held'));
 }

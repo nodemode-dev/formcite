@@ -42,6 +42,9 @@
 .fc-side-msg { height: var(--fc-side-row-h); line-height: var(--fc-side-row-h); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fc-section > .fc-side-msg { padding-top: 0; }
 .fc-side-msg.is-error { color: var(--danger); }
+.fc-side-msg:empty { display: none; }
+.fc-side-row.is-folded { display: none; }
+.fc-side-pane.is-held .fc-section { visibility: hidden; }
 
 .fc-side-edit {
   position: absolute;
@@ -74,6 +77,7 @@
   opacity: 0;
   pointer-events: none;
 }
+.fc-side-actions.is-three { width: calc(var(--fc-side-actions-w) * 1.5); grid-template-columns: 1fr 1fr 1fr; }
 .fc-side-row:hover > .fc-side-actions,
 .fc-side-row:focus-within > .fc-side-actions,
 .fc-side-row.is-armed > .fc-side-actions { opacity: 1; pointer-events: auto; }

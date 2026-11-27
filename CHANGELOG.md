@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.8.0
+
+The library window is finished: everything in it now stays still while it loads and while you work.
+
+### New
+- Collections inside collections. Each collection has a "New subcollection" action, and the tree can be folded.
+- Move through the collection tree with the keyboard: up and down between rows, left and right to fold, unfold or step in and out, Enter to choose.
+- Drop a PDF on the window in a browser and it is identified and added with the file attached. Dropping the same file again does not attach it twice.
+- Notes can be added, edited in place and deleted in the item pane.
+- Connections shows an app you approved that has not collected its access yet, and you can withdraw that approval.
+
+### Changed
+- Adding, restoring or removing an item now changes only the rows that move in the list, where it used to read the page again.
+- A title can no longer be saved empty from the item pane.
+- Deleting a collection, restoring or deleting from the trash, and merging duplicates take effect at the click, and are put back if the engine refuses.
+- The readme says that the window and agent tools look things up too, and that Preferences holds the switches.
+
+### Fixed
+- The side pane no longer jumps one row when collections and tags first appear, or when a collection is created or deleted.
+- Preferences no longer shifts when the services and libraries fill in, or when a library is created or switched; a new library row used to appear empty.
+- The Trash button in the item pane no longer moves when it asks you to confirm.
+- After renaming or deleting a collection, keyboard focus stays in the tree.
+
+### Known issues
+- "Open in FormPDF" still opens the system viewer: FormPDF cannot yet take a file from another Form app.
+- Removing an item the list has not loaded yet still reads the list again.
+- Creators are still edited as one line of text.
+- The tag list was not measured with real tags in this release.
+- The desktop app has not been built yet; the window runs in a browser against the engine.
+
+### Under the hood
+- A new engine route says where a row falls in the current sort and filter, and a raw upload route takes a dropped PDF.
+
 ## 0.7.0
 
 The window shows your library for the first time. This is a first pass: it works end to end, and parts of it have not yet been checked as closely as the rest.

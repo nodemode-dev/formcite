@@ -3,6 +3,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
+from app.core import window_key
 from app.service import pairing, store
 from app.store.errors import Invalid, NotFound
 
@@ -32,6 +33,14 @@ class Ask(BaseModel):
 @router.post("")
 def ask(body: Ask) -> dict:
     return _run(pairing.ask, body.host, body.name, body.scope)
+
+
+@router.get("/approved/waiting")
+def approved_waiting(x_formcite_window_key: str | None = Header(default=None)) -> dict:
+    if not window_key.valid(x_formcite_window_key):
+        raise HTTPException(403, window_key.REFUSED)
+    rows = [r for r in _run(pairing.listing, True) if r["status"] == "approved"]
+    return {"requests": rows}
 
 
 @router.get("/{request_id}")

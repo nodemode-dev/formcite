@@ -93,6 +93,23 @@ def deny(request_id: str) -> dict[str, Any]:
     return _decide(request_id, "denied")
 
 
+def withdraw(request_id: str) -> dict[str, Any]:
+    now = int(time.time())
+    with store._locked():
+        data = store._read()
+        _expire(data, now)
+        req = next((r for r in data["requests"] if r["id"] == request_id), None)
+        if req is None:
+            store._write(data)
+            raise NotFound(f"pairing request {request_id}")
+        if req["status"] != "approved" or req.get("token_id"):
+            store._write(data)
+            raise Invalid(f"The pairing request {request_id} is {req['status']}, so its approval cannot be withdrawn.")
+        req["status"] = "denied"
+        store._write(data)
+    return public(req)
+
+
 SAY = {
     "pending": "Waiting for a person to approve or deny this request in FormCite.",
     "denied": "The person who uses FormCite denied this request.",

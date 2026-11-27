@@ -4,6 +4,7 @@
   --fc-pr-log-h: 22px;
   --fc-pr-lib-h: 48px;
   --fc-pr-line-h: 20px;
+  --fc-pr-text-line-h: 15px;
   --fc-pr-label-w: 200px;
   display: grid; align-content: start; row-gap: var(--space-6); max-width: 760px; padding: var(--space-4);
 }
@@ -39,11 +40,10 @@
 .fc-pr-empty:empty { display: none; }
 .fc-pr-service, .fc-pr-lib { display: grid; align-items: center; column-gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius); background: var(--surface-1); box-sizing: border-box; }
 .fc-pr-service { grid-template-columns: minmax(0, 1fr) auto; height: var(--fc-pr-service-h); }
-.fc-pr-service > .fc-pr-text { grid-template-rows: auto var(--fc-pr-line-h) var(--fc-pr-line-h); }
+.fc-pr-service > .fc-pr-text, .fc-pr-lib > .fc-pr-text { grid-auto-rows: var(--fc-pr-text-line-h); row-gap: 0; }
+.fc-pr-service > .fc-pr-text > *, .fc-pr-lib > .fc-pr-text > * { display: block; height: var(--fc-pr-text-line-h); line-height: var(--fc-pr-text-line-h); }
 .fc-pr-service > .fc-pr-text > .fc-pr-hint:nth-child(2) { font-family: var(--font-mono); font-size: var(--fs-11); }
-.fc-pr-service > .fc-pr-text > .fc-pr-hint { height: auto; }
 .fc-pr-lib { grid-template-columns: minmax(0, 1fr) 64px auto; height: var(--fc-pr-lib-h); }
-.fc-pr-lib > .fc-pr-text > .fc-pr-hint { height: auto; }
 .fc-pr-lib.is-current { border-color: var(--accent-color); }
 .fc-pr-badge { color: var(--accent-color); font-size: var(--fs-12); text-align: end; }
 .fc-pr-lib .fc-btn { min-width: 72px; }

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.7.0
+Current build version: v0.8.0
 Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
 
 ---
@@ -1649,3 +1649,15 @@ The item list's lean rows: one SQL statement per page, never `items.get` per row
 - logged: v0.7.0 · 2026-11-27
 
 FormTxt hands a PDF to FormPDF by POSTing `{"path"}` to `http://127.0.0.1:8198/api/pdf/open-path` (`formtxt/backend/app/services/versions_docs.py :: sign_handoff`). FormPDF's `WindowKeyGuard` refuses every POST without its own window key, and `/api/pdf/open-path` is not in its `OPEN` list, so that handoff is refused today; FormCite also may not open connections outside `app/net`, which is https only. So FormCite only reports whether a FormPDF install is present (`FORMCITE_FORMPDF_APP`, or `FormPDF.app` under `/Applications` or `~/Applications`) and always opens with the system viewer. The viewer is started from an argument list (`xdg-open`, `open`) or `os.startfile`, never a shell string, detached with `start_new_session` and no standard streams. The route sits behind `window_only` as well as the global guard, so a reader token can never open files.
+
+## app/routers/pair.py {#app-routers-pair-waiting}
+
+New in v0.7.0 (2026-11-27). `GET /api/cite/v1/pair/approved/waiting` lists approved pairing requests that have not been collected, from `pairing.listing(True)` filtered to `approved`. It lives under the service prefix, which the global guard lets through without a window key, so the route checks `window_key.valid` itself and answers 403 without it. It is declared before `/{request_id}` so it is not read as a request id. The token is still made when the app collects it. There is no withdraw route: `pairing._decide` only answers pending requests and `store` has no function to remove a request, both outside this slice.
+
+## app/routers/upload.py {#app-routers-upload-identify}
+
+New in v0.7.0 (2026-11-27). `POST /api/library/identify/upload?name=` reads the raw body with `Request.stream()`, so python-multipart is not needed. Neither guard looks at the content type: `WindowKeyGuard` only wants the key header on a non-read method and `LocalGuard` only checks host and origin, so the route is guarded exactly like `/identify`. `content-length` over `MAX_BYTES` (100 MB) is refused before reading, and the streamed count is checked again since the header can be absent or false. The first five bytes must be `%PDF-` or the answer is 415. The name is cut to its last path part and cleaned by `SAFE`, inside a fresh `mkdtemp` folder, so `..%2F..%2Fetc%2Fpasswd` becomes `passwd.pdf` there. `identify_file` runs in the thread pool through the path route's `_run`, so error mapping is shared; the file and folder are removed in `finally`. Dropping the same PDF twice no longer adds a second row: `identify._already` checks the matched item's attachments by sha256 before `_attach`, returns the existing row (with `path`) as `attached`, and the message says nothing was changed. It runs before any store, so `move` leaves the source file in place. Path route, upload route and CLI all go through `identify_file`, so they agree; the CLI was checked twice against the same data.
+
+## app/routers/window.py, app/services/window_rows.py {#app-window-row-position}
+
+New in v0.8.0 (2026-11-27). `GET /api/library/rows/{id}/position` takes the same `scope`, `id`, `q`, `sort` and `desc` as `GET /api/library/rows` and returns `{index, total}`. The index is `ROW_NUMBER() OVER (ORDER BY ...) - 1` built from the same `SORTS` expression, direction and `i.id` tie-break, under the same `_where`, so it can never disagree with the rows route. It is `-1` when the item exists but is outside the scope or filter (a trashed item is always `-1`), and the route answers 404 when no item has that id. Checked against `list_rows` on 2,002 items: year descending at offsets 700 to 702 and title with `q=river` at offsets 100 and 101 all matched.

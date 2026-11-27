@@ -6,6 +6,8 @@ FormCite can read a PDF you give it, find an identifier printed in it, look that
 
 - Command line: `./formcite cli identify FILE`. Options: `--no-add` looks up and adds nothing; `--move` moves the file into the library, `--link` leaves it where it is (the default copies it); `--add-duplicate` adds a new item even when the library already holds the work; `--scan` only lists the identifiers and never goes to the network.
 - Routes: `POST /api/library/identify` with `{path, attach?, add?, on_duplicate?}` (`attach` is `copy`, `move` or `link`); `POST /api/library/identify/scan` with `{path}` only lists the identifiers. Both need the window key like every other route.
+- Upload: `POST /api/library/identify/upload?name=FILE_NAME` with the raw PDF bytes as the body (not a form). It needs the window key too. The bytes must start with `%PDF-` (otherwise 415) and stay within 100 MB (otherwise 413). They are written to a temporary folder under a name cleaned from `name` (only its last part, letters, digits, dot, dash, underscore and space, ending in `.pdf`), identified with `attach` copy, `add` on and `on_duplicate` skip, and the temporary file is removed afterwards. The answer has the same shape as the path route; its `file` is the temporary path, which no longer exists.
+- Window: a PDF dropped on the window is sent to the upload route, since a browser never gives a path. Only when the desktop shell hands over a real path is the path route used. Progress and the answer appear in the line under the Import tab, which keeps its height, and in a short notice.
 
 ## What is read
 
@@ -33,7 +35,7 @@ Where it was found comes first: the metadata, then the first page, then later pa
 
 ## What is added
 
-The item, its import batch and the attachment are written together: a failed lookup or a failed write leaves neither an item nor a stored file. When the library already holds the work (the duplicate check by DOI, then by title, year and first author), the file is attached to that item and the answer says so. A moved file is removed from its old place only after everything is written.
+The item, its import batch and the attachment are written together: a failed lookup or a failed write leaves neither an item nor a stored file. When the library already holds the work (the duplicate check by DOI, then by title, year and first author), the file is attached to that item and the answer says so. When that item already holds an attachment with the same contents (same sha256), nothing is stored or recorded, `attached` is the existing attachment, and the answer says the file was already attached and nothing was changed; with `--move` the file then stays where it was. A moved file is removed from its old place only after everything is written.
 
 ## Limits
 

@@ -55,4 +55,7 @@ export const detailApi = {
   removeTags: (id: string, names: string[]) => delWith<{ item_id: string; tags: string[] }>(`/library/items/${enc(id)}/tags`, { names }),
   trash: (id: string) => api.post<unknown>(`/library/items/${enc(id)}/trash`, {}),
   openAttachment: (attachmentId: string) => api.post<OpenResult>(`/library/attachments/${enc(attachmentId)}/open`, {}),
+  noteAdd: (id: string, body: string) => api.post<Note>(`/library/items/${enc(id)}/notes`, { body }),
+  noteEdit: (noteId: string, body: string) => patch<Note>(`/library/notes/${enc(noteId)}`, { body }),
+  noteDelete: (noteId: string) => delWith<unknown>(`/library/notes/${enc(noteId)}`, {}),
 };
