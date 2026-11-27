@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 
 from app.core.local_guard import LOOPBACK
 
-REVISION = "2025-06-18"
+REVISION = "2025-11-25"
 UNSTATED_VERSION = "2025-03-26"
 VERSION_HEADER = "mcp-protocol-version"
 SESSION_HEADER = "mcp-session-id"
