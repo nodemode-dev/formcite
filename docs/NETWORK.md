@@ -4,7 +4,7 @@ FormCite works offline. From version 0.5.0 it can look a reference up by its ide
 
 ## The rules
 
-1. **Nothing in the background.** FormCite calls a service only when a person or an agent asked for exactly that lookup: a verb such as `./formcite cli add doi=...`, a route such as `POST /api/library/lookup`, or identifying a file someone dropped. There is no timer, no start-up check, no update check and no prefetch.
+1. **Nothing in the background.** FormCite calls a service only when a person or an agent asked for exactly that lookup: a verb such as `./formcite cli add doi=...`, a route such as `POST /api/library/lookup`, or identifying a PDF someone named (`POST /api/library/identify`, `/identify/scan`) or dropped on the window (`POST /api/library/identify/upload`). There is no timer, no start-up check, no update check and no prefetch: the engine's start-up only writes its own discovery file, and the window's only repeating calls go to the engine on this computer.
 2. **Every host is declared.** A service is registered with a name, one host, a purpose and the address of its own documentation. A fetch is refused unless the address is `https` and its host is exactly the registered host. A redirect is followed only to `https` on a host some registered service declares, at most three times, and never to a service you have switched off.
 3. **You hold the switches.** The whole network can be switched off, and so can each service. When a switch is off, the lookup fails with a plain sentence before any connection is opened, and nothing is added to the library.
 4. **Every call is logged** in a file in your data folder that you can read.
@@ -25,6 +25,8 @@ They live in `network.json` in the data folder, beside `libraries.json` (the dat
 | Network off or on | `./formcite cli network off`, `network on` | `PUT /api/network/enabled` `{"enabled": false}` |
 | One service off or on | `./formcite cli network disable NAME`, `network enable NAME` | `PUT /api/network/services/NAME` `{"enabled": false}` |
 | Read the log | `./formcite cli network log --limit 20` | `GET /api/network/log?limit=20` |
+
+The window shows the same list in Preferences under Network: the master switch, one switch per service with its purpose, the contact address and the recent calls. Its list comes from `GET /api/network/services`.
 
 Setting the environment variable `FORMCITE_OFFLINE=1` forces the network off for that process, whatever `network.json` says. It is read on every call and never written to the file.
 
