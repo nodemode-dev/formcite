@@ -114,7 +114,7 @@ FORMAT_TOOLS: list[dict] = [
             "ids": IDS,
             "style": STYLE,
             "locale": LOCALE,
-            "locators": {"type": "object", "description": "Map of item id to a locator such as \"p. 12\" or {\"label\": \"page\", \"locator\": \"12\"}."},
+            "locators": {"type": "object", "description": "Map of item id to a page locator such as \"12\" (the style adds its own label), or {\"label\": \"chapter\", \"locator\": \"3\"}."},
         }, ("ids", "style")),
         "read_only": True,
         "run": _cite,
