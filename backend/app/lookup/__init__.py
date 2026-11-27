@@ -1,6 +1,7 @@
 import importlib
 from types import ModuleType
 
+from app.lookup.guess import guess
 from app.store.errors import Invalid
 
 MODULES = ("doi", "arxiv", "isbn", "pubmed")
@@ -48,11 +49,6 @@ def get(kind: str) -> ModuleType:
     if module is None:
         raise Invalid(f"lookup by {key} is not available")
     return module
-
-
-def guess(text: str) -> tuple[str, str]:
-    from app.lookup.guess import guess as _guess
-    return _guess(text)
 
 
 def resolve(text: str, kind: str | None = None) -> dict:

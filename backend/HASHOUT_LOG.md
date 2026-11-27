@@ -550,6 +550,19 @@ RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a d
 
 Kind modules (`doi`, `arxiv`, `isbn`, `pubmed`) are imported on first use, as in `formats/__init__.py`. A module that has not landed, or lacks `clean` and `fetch`, leaves its slot `None` and `get` answers "lookup by KIND is not available". `pmid` is an alias of `pubmed`. `resolve(text, kind=None)` cleans with the kind module when the kind is given, else calls `guess`, then `fetch`; it answers `{record, source: {kind, value, services}}` so callers can say where a record came from. Nothing here opens a connection; only `fetch` in a kind module does, through `app.net`.
 
+### app/lookup/__init__.py · removed lazy guess wrapper
+- refers-to: app/lookup/__init__.py :: guess (top-level import)
+- kind: removed-code
+- logged: v0.5.0 · 2026-11-27
+
+```python
+def guess(text: str) -> tuple[str, str]:
+    from app.lookup.guess import guess as _guess
+    return _guess(text)
+```
+
+Importing the submodule `app.lookup.guess` binds the package attribute `guess` to the module, so the second call in one process (the engine) failed with "'module' object is not callable". The package now does `from app.lookup.guess import guess` at the top, which rebinds the name to the function once the submodule has loaded. Keep that import, and never add a package-level function whose name equals a submodule.
+
 ---
 
 ## app/lookup/guess.py {#app-lookup-guess}
