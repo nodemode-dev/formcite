@@ -51,6 +51,7 @@ backend/
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
     ├── lookup/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
+    │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
     │   ├── guess.py           guess(): the kind and value of a free string, no network
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
     ├── record/
@@ -134,6 +135,7 @@ backend/
 - [app/formats/csljson.py](#app-formats-csljson)
 - [app/formats/ris.py and ris_*.py](#app-formats-ris)
 - [app/lookup/__init__.py](#app-lookup-init)
+- [app/lookup/arxiv.py and arxiv_*.py](#app-lookup-arxiv)
 - [app/lookup/guess.py](#app-lookup-guess)
 - [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
 - [app/record/fields.py](#app-record-fields)
@@ -511,6 +513,26 @@ Kind modules (`doi`, `arxiv`, `isbn`, `pubmed`) are imported on first use, as in
 Order: a `kind=` or `kind:` prefix wins; then `PMID 123` forms; then a doi.org address or a string starting `10.`; then an arxiv.org address or the bare new-style id (`2301.00001`, old-style ids only with a prefix or address); then a pubmed address. A bare run of 1 to 8 digits is refused with a sentence asking for `pmid=`, because it could be many things. A 10 or 13 digit string (hyphens and spaces allowed, `ISBN-13:` allowed) is an ISBN only when its check digit holds; otherwise it is refused. Ambiguity is refused, never guessed. `_clean` hands the value to the kind module's `clean` when that module is present, and falls back to its own shape check so `guess` works before the kind lands.
 
 ---
+
+## app/lookup/isbn.py and isbn_*.py {#app-lookup-isbn}
+
+### app/lookup/isbn_digits.py · check13
+- refers-to: app/lookup/isbn_digits.py :: check13
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted alternately 1 and 3, check digit is `(10 - sum mod 10) mod 10`, so a remainder of 0 gives 0. Takes the 12 digits as text, answers one digit as text.
+
+---
+
+## app/lookup/arxiv.py and arxiv_*.py {#app-lookup-arxiv}
+
+### app/lookup/arxiv_id.py · clean, _new, _old
+- refers-to: app/lookup/arxiv_id.py :: clean (whole module)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Rules from arXiv's identifier pages (see `docs/LOOKUP_ARXIV.md`): the new form `YYMM.NNNN` runs from 0704 to 1412 and `YYMM.NNNNN` from 1501; the old form is `archive(.SC)/YYMMNNN` from 1991 to March 2007; `vN` starts at v1. A leading `arXiv:` and an `arxiv.org/abs/` or `/pdf/` address (with `.pdf`, a query or a fragment) are stripped. An old id loses its subject class (`math.CA/0611800v2` becomes `math/0611800v2`) because arXiv's services page gives that as the preferred external form. The version is kept when given. `base()` drops it. The year and month checks refuse ids that cannot exist; they do not prove the id exists.
 
 ## app/record/fields.py {#app-record-fields}
 
