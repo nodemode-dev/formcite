@@ -12,7 +12,7 @@ metadata:
 
 FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It has a working library store and command line, import and export in four formats, duplicate detection, citation formatting and lookup by identifier over a declared, switchable network layer; the window does not show the library yet. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
 
-FormCite has no MCP server and no agent-facing tool yet. Those are later phases. Do not write against them or describe them as present. `./formcite cli` is the library's command line for a person or a script; it prints JSON and needs no engine.
+FormCite has an MCP server (`./formcite mcp` on stdio, and `POST /mcp` on the engine), a cite service for other apps at `/api/cite/v1`, and service tokens a person approves. The skill for an agent USING FormCite is `.claude/skills/formcite`; this one is for changing the code. `./formcite cli` is the library's command line for a person or a script; it prints JSON and needs no engine.
 
 ## Repo map
 
@@ -31,6 +31,11 @@ FormCite has no MCP server and no agent-facing tool yet. Those are later phases.
 | `backend/app/net/` | the ONLY code that opens a connection: declared services, `fetch_json`, `fetch_text`, the switches, the call log, the contact address. Never import `urllib.request`, `http.client`, `socket`, `requests` or `httpx` anywhere else. Rules in `docs/NETWORK.md` |
 | `backend/app/lookup/` | one module per identifier kind (`doi`, `arxiv`, `isbn`, `pubmed`) with `KIND`, `SERVICES`, `clean`, `fetch`, behind a lazy registry with `guess` and `resolve`; `pdf.py` finds identifiers in a PDF. Nothing is looked up unless a person or an agent asked |
 | `backend/app/services/lookup.py`, `identify.py` | add by identifier, and identify a dropped PDF and attach it |
+| `backend/app/service/` | service tokens (hashed, never stored in clear), pairing with a person's consent, `auth.require(scope)` and `auth.check`, the write log. See `docs/SERVICE_TOKENS.md` |
+| `backend/app/routers/cite_read.py`, `cite_write.py` | the cite service under `/api/cite/v1`; every route carries its own token check, since the window-key guard lets these paths through. See `docs/CITE_SERVICE.md` |
+| `backend/app/mcp/` | the tool table (`read_only` on each), the protocol handler, the stdio transport and the HTTP transport rules. See `docs/MCP.md` and `docs/MCP_HTTP.md` |
+| `setup/agents.py` | `./formcite agents install` and `check` |
+| `frontend/src/ui/connections.ts` | the Connections view where a person approves, denies and revokes |
 | `docs/README.md` | the index of the documents |
 | `backend/app/style/` | the one citation style engine interface and its regression set. Notes in `docs/STYLE_ENGINE.md` |
 | `native/formcite-style/` | the Rust crate behind the style engine, with Hayagriva pinned exactly |
