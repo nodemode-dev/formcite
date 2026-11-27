@@ -29,6 +29,7 @@ backend/
     ├── cli_format.py          cli verbs format, styles over services/formatting.py
     ├── cli_lookup.py          cli verbs add, lookup, lookup-kinds over services/lookup.py
     ├── cli_network.py         cli verbs network list, on, off, enable, disable, log
+    ├── cli_service.py         cli verbs service requests, approve, deny, tokens, revoke, issue
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -84,9 +85,16 @@ backend/
     │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
     │   ├── mcp_http.py        POST /mcp at the root: MCP over local HTTP; GET and DELETE answer 405
     │   ├── network.py         network group: /api/network services, switches, log
+    │   ├── pair.py            pair group: /api/cite/v1/pair ask and collect a token
     │   ├── registry.py        command-group registry, the one place groups are registered
+    │   ├── service.py         service group: /api/service requests and tokens, window key on every method
     │   ├── system.py          system group: health, window key, ping
     │   └── transfer.py        transfer group: /api/library import, export, formats, batches
+    ├── service/
+    │   ├── __init__.py        package marker
+    │   ├── auth.py            Caller, check, require, Forbidden: service token checks
+    │   ├── pairing.py         pairing requests: ask, approve, deny, collect once
+    │   └── store.py           service.json: hashed tokens and pairing requests
     ├── services/
     │   ├── duplicates.py      duplicate match, groups and merge over stored match keys
     │   ├── __init__.py        package marker
@@ -172,6 +180,7 @@ backend/
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/lookup.py](#app-routers-lookup)
 - [app/routers/network.py](#app-routers-network)
+- [Phase 5 · service credentials (slice C1)](#phase-5-service-credentials): app/service/, app/routers/pair.py, app/routers/service.py, app/cli_service.py
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
 - [app/routers/transfer.py](#app-routers-transfer)
@@ -1509,3 +1518,54 @@ The Streamable HTTP rules as pure functions, no FastAPI. Written to the fetched 
 - logged: v0.6.0 · 2026-11-27
 
 Order of refusals on every method: a foreign Origin (403), then the token through `service.auth.check(token, "read")` (403), and only then anything else, so no token gets no answer, a GET included. 403 and not 401: the app's rule for its service token is 403 for missing, unknown, revoked or out-of-scope, and the MCP authorisation page describes 401 with a `WWW-Authenticate` challenge that starts OAuth discovery, which FormCite does not offer; a 401 would send clients looking for an authorisation server that does not exist. Refusals before the protocol carry `{"detail": sentence}` like the rest of the engine; refusals of the message itself carry a JSON-RPC error. `allow_write` is true only for a write-scope `Caller`. `protocol.handle` is sync and runs in a worker thread under `asyncio.wait_for`. GET and DELETE answer 405 with `Allow: POST`: no stream, no sessions, and an `Mcp-Session-Id` header is ignored. Mounted at the root, not under `/api`, by one line in `registry.mount` after the prefixed groups (so before the static mount in `main.py`).
+
+## Phase 5 · service credentials (slice C1) {#phase-5-service-credentials}
+
+### app/service/store.py · token store
+- refers-to: app/service/store.py :: path, _locked, _read, _write, issue, tokens, revoke, find
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+One JSON file, `service.json` in the data folder, not SQLite: a handful of tokens and at most ten live requests, read whole on every check so the engine sees a change the terminal made without a restart, and the same atomic temp-and-rename pattern as `net/switches.py`. Not in a library database, so a token survives switching library. `mkstemp` makes the file 0600. `_locked` is a thread lock plus `fcntl.flock` on `service.lock`, because the engine and `./formcite cli service` are two processes; on a system without `fcntl` only the thread lock applies (written in the doc). `find` hashes the presented token and compares against every stored hash with `hmac.compare_digest`, without stopping early. `last_used` is rewritten only when the stored value is at least `TOUCH_SECONDS` (60) old, so a busy caller does not rewrite the file on every call. Times are stored as epoch seconds and shown in US Eastern by `stamp`. `label` limits host and name to 64 plain characters.
+
+### app/service/auth.py · check, require, bearer
+- refers-to: app/service/auth.py :: Forbidden, Caller, check, bearer, require
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The seam other slices import. The first commit refused everything so imports worked before the store existed. `check` refuses in this order with one sentence each: no token, unknown (including any string without the `fc_` prefix, which is never hashed), revoked, read token asked to write. `require(scope)` returns a dependency that reads `Authorization: Bearer` and turns `Forbidden` into 403 `{"detail": sentence}`; an unknown scope name is a programming error and raises `ValueError` at import.
+
+### app/service/pairing.py · ask, collect, approve, deny
+- refers-to: app/service/pairing.py :: _expire, ask, listing, _decide, collect, SAY
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Requests live in the same file as tokens, under the same lock. The per-request secret is kept only as a SHA-256 hash. A repeat ask from the same host and name returns the waiting request with a fresh secret (the old one stops working) and the newest scope: the secret cannot be shown again, and any local process could open its own request anyway, so this gives no extra power. The token is not made at approval but at the first poll after it, inside the lock, so no token ever sits in clear in the file; a later poll answers `delivered`. Approval restarts the fifteen-minute clock for collection. `_expire` marks pending or approved requests past `expires` as `expired` and drops any request older than a day. No environment switch shortens the expiry; the verification edited the stored time in a throwaway script instead.
+
+### app/core/window_key.py · token_checked
+- refers-to: app/core/window_key.py :: SERVICE_PREFIX, MCP_PATH, token_checked, WindowKeyGuard.__call__
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+Paths under `/api/cite/v1/` and exactly `/mcp` skip the window-key check for every method and must carry their own `require` or `auth.check`; a route added under that prefix without one is open to any local caller. A path holding `/.`, `//` or a backslash is never exempt, so a dot-segment path cannot borrow the exemption. Every other path keeps the old rule unchanged.
+
+### app/routers/pair.py · ask, collect
+- refers-to: app/routers/pair.py :: router, _run, ask, collect
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`/api/cite/v1/pair` needs no token (it is how a token is got). Errors: unknown request 404, wrong or missing `X-FormCite-Pair-Secret` 403, an eleventh pending request 429 (`store.TooMany`), bad host, name or scope 422. Registered as group `pair` in `registry.py`.
+
+### app/routers/service.py · window_only
+- refers-to: app/routers/service.py :: window_only, router
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The guard lets GETs through without the window key, and these routes list credentials, so the router carries `dependencies=[Depends(window_only)]`, which reads `x-formcite-window-key` and checks it with `window_key.valid` on every method, GET included; refusal is the guard's own 403 sentence. Registered as group `service` in `registry.py`.
+
+### app/cli_service.py · register
+- refers-to: app/cli_service.py :: register, _scope
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`./formcite cli service requests|approve ID [--write|--read]|deny ID|tokens|revoke ID|issue HOST [--name N] [--write]`, working on the store directly so they need no engine. `issue` prints the token once in the JSON on stdout. Hooked into `app/cli.py` with one `__import__` line.
