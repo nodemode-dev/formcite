@@ -53,7 +53,7 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   const exp = mountExport(engine, adding, body);
   sections.set('export', exp.node);
   show('id');
-  mountDrop(adding, overlay);
+  mountDrop(adding, overlay, q<HTMLElement>(imp.node, '.fc-add-line'));
   void adding.loadFormats().then((fs) => {
     const names = fs.map((f) => f.name);
     imp.setFormats(names);
@@ -65,11 +65,12 @@ function hasFiles(e: DragEvent): boolean {
   return Array.from(e.dataTransfer?.types ?? []).includes('Files');
 }
 
-async function dropOne(adding: Adding, f: File): Promise<void> {
+async function dropOne(adding: Adding, f: File, line: HTMLElement): Promise<void> {
   const path = (f as File & { path?: string }).path;
-  if (/\.pdf$/i.test(f.name)) {
-    if (!path) { toast(`${f.name}: this window cannot read where the file is stored, so it cannot be identified here.`, 'error'); return; }
-    const r = await adding.identify(path);
+  if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+    say(line, true, `Identifying ${f.name}...`);
+    const r = await adding.identify(path ? path : f);
+    say(line, r.ok, `${f.name}: ${r.text}`);
     toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
     return;
   }
@@ -79,7 +80,7 @@ async function dropOne(adding: Adding, f: File): Promise<void> {
   toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
 }
 
-function mountDrop(adding: Adding, overlay: HTMLElement): void {
+function mountDrop(adding: Adding, overlay: HTMLElement, line: HTMLElement): void {
   const zone = el<HTMLElement>(`<div class="fc-add-drop" aria-hidden="true"><p class="fc-add-drop-text">Drop PDF files to identify them, or BibTeX, RIS and CSL-JSON files to import them</p></div>`);
   overlay.append(zone);
   let depth = 0;
@@ -92,7 +93,7 @@ function mountDrop(adding: Adding, overlay: HTMLElement): void {
     e.preventDefault();
     off();
     const files = Array.from(e.dataTransfer?.files ?? []);
-    void (async () => { for (const f of files) await dropOne(adding, f); })();
+    void (async () => { for (const f of files) await dropOne(adding, f, line); })();
   });
 }
 
