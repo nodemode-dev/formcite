@@ -537,6 +537,13 @@ ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted altern
 
 ISBN-10: the first 9 digits weighted 10 down to 2; the check is `(11 - sum mod 11) mod 11`, and 10 is written `X`. The agency's current manuals (6th and 7th editions) give only the ISBN-13 rule, so this one rests on Wolfram MathWorld's ISBN entry, cross-checked against its worked examples (`0-306-40615-2`, `0-309-09657-X`). `to13` prefixes 978 to the first 9 digits and recomputes the check digit; it trusts its caller to have checked the ISBN-10 first.
 
+### app/lookup/isbn.py · clean
+- refers-to: app/lookup/isbn.py :: PREFIX, SEPARATORS, clean
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Strips an `ISBN`, `ISBN-10` or `ISBN-13` prefix with or without a colon, then spaces and hyphens (the Unicode hyphens and the en dash too, as copied text carries them). A lower-case `x` is read as `X`. The canonical form is the 13 digits with no hyphens: hyphenating needs the agency's range table, and registration groups are not guessed. A 13-digit value outside 978 and 979 is refused, as those are the only prefixes the manual names. A wrong check digit is `Invalid` naming the digit given and the digit the rest needs. No network. `SERVICES` stays empty until the fetch lands.
+
 ---
 
 ## app/lookup/arxiv.py and arxiv_*.py {#app-lookup-arxiv}
