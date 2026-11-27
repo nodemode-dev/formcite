@@ -1063,3 +1063,19 @@ A non-empty text that parses to zero records is `Invalid`. This also refuses an 
 - logged: v0.5.0 · 2026-11-27
 
 `DOI_RE` is the Crossref pattern `10.\d{4,9}/[-._;()/:A-Z0-9]+` with `<>[]` added for older DOIs; trailing `.,;:` and an unbalanced closing bracket are trimmed. `_rejoin` joins a line to the next only when the DOI runs to the end of the line, ends in a character a DOI cannot end in (`- . / _ :`) and the next line starts with DOI characters and no space, so a join is never a guess. arXiv: the `arXiv:` stamp (new and old ids), `arxiv.org/abs|pdf/` addresses, and an old-style `archive/NNNNNNN` only for a known archive name; a bare `NNNN.NNNNN` is never taken, it looks like a page or figure number. The version suffix is dropped. ISBN needs the letters ISBN before it and a correct check digit (ISBN-10 mod 11, ISBN-13 weights 1 and 3). PMID needs the letters PMID. `rank` orders metadata, page 1, later pages, then DOI, arXiv, PMID, ISBN, then first seen, and drops repeats of the same kind and value.
+
+## Phase 4 · lookup by DOI (slice C2) {#phase-4-lookup-doi}
+
+### app/lookup/doi_clean.py · clean
+- refers-to: app/lookup/doi_clean.py :: clean, _trim_end, SHAPE
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order: trim surrounding quotes and brackets, drop `doi:` or `urn:doi:`, drop a `doi.org`, `dx.doi.org` or `www.doi.org` address with or without scheme, percent-decode, trim again, lowercase (DOI names are case-insensitive per the DOI Handbook). A closing bracket at the end is trimmed only when unbalanced, so SICI suffixes like `...(199706)...` keep theirs. `SHAPE` asks only for `10.`, a registrant code without a slash, a slash and a non-empty suffix with no whitespace; the Handbook allows any printable Unicode in the suffix, so nothing stricter is checked. Never touches the network.
+
+### app/lookup/pdf.py · identify
+- refers-to: app/lookup/pdf.py :: identify, _open, _checked
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Limits: 100 MB, a `%PDF-` header in the first 1024 bytes, the first five pages plus the last. pypdf is imported inside `_open` so the rest of the app imports without it; its logger is quietened bc a damaged file otherwise prints warnings on stderr. An encrypted file is tried with the empty password (owner-password-only files open that way), else `Invalid`. Any other failure to open is `Invalid` with a plain sentence; pypdf in non-strict mode recovers many truncated files, and those are read as far as they go. Metadata is the document information keys in `INFO_KEYS` plus the raw XMP packet, scanned as text. `_checked` runs each hit through the kind's `clean` when that module has landed (`checked: true`, a hit `clean` refuses is dropped); a kind whose module is missing keeps its hit with `checked: false`.
