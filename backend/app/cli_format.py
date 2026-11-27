@@ -44,3 +44,5 @@ def register(sub) -> None:
     sty = sub.add_parser("styles", help="list citation styles the engine knows, the common ones first")
     sty.add_argument("--all", action="store_true", help="list every style name, not only the common ones")
     sty.set_defaults(run=_styles_run, say=_styles_say)
+    loc = sub.add_parser("locales", help="list the locales the citation style engine bundles")
+    loc.set_defaults(run=lambda args: formatting.locales(), say=lambda result, args: f"{len(result['locales'])} locales; the default is {result['default']}.")
