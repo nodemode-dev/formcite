@@ -40,6 +40,21 @@
 .fc-dt-row.is-error .fc-dt-mark { background: var(--danger); }
 .fc-dt-row.is-error .fc-dt-input { border-color: var(--danger); }
 
+.fc-dt-cr-sec { --dt-cr-h: 120px; --dt-cr-btn: 22px; --dt-cr-role-w: 96px; display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
+.fc-dt-cr-head { display: flex; align-items: center; justify-content: space-between; height: var(--dt-row-h); }
+.fc-dt-cr-head.is-saving .fc-dt-mark { background: var(--text-muted); }
+.fc-dt-cr-box { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; height: var(--dt-cr-h); padding: var(--space-1); overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-sm); }
+.fc-dt-cr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--dt-cr-role-w) repeat(4, var(--dt-cr-btn)); align-items: center; gap: var(--space-1); flex: none; height: var(--dt-row-h); }
+.fc-dt-cr.is-single .fc-dt-cr-family { grid-column: 1 / 3; }
+.fc-dt-cr.is-single .fc-dt-cr-given { display: none; }
+.fc-dt-cr.is-error .fc-dt-input { border-color: var(--danger); }
+.fc-dt-cr-btn { display: inline-grid; place-items: center; width: var(--dt-cr-btn); height: var(--dt-cr-btn); padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
+.fc-dt-cr-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.fc-dt-cr-single[aria-pressed="true"] { color: var(--accent-color); border-color: var(--line-2); }
+.fc-dt-cr-x.is-armed { border-color: var(--danger); color: var(--danger-text); }
+.fc-dt-cr:first-child .fc-dt-cr-up, .fc-dt-cr:last-child .fc-dt-cr-down { visibility: hidden; }
+.fc-dt-cr-foot { display: flex; height: var(--dt-row-h); }
+
 .fc-dt-sec { display: flex; flex-direction: column; gap: var(--space-1); }
 .fc-dt-sec-title { display: flex; gap: var(--space-2); height: var(--dt-row-h); align-items: center; margin: 0; font-size: var(--fs-12); font-weight: 600; color: var(--text-muted); }
 .fc-dt-count { display: inline-block; min-width: 3ch; font-weight: 400; font-variant-numeric: tabular-nums; }
