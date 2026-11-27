@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.service import auth, writelog
 from app.service.auth import Caller, require
-from app.services import formatting, library
+from app.services import formatting, library, lookup
 from app.store import libraries
 from app.store.errors import Invalid, NotFound
 
@@ -122,3 +122,15 @@ def item_add(body: ItemBody, caller: Caller = Depends(writer)) -> dict:
         raise HTTPException(422, "give csl or fields")
     return _write(caller, "POST /api/cite/v1/items", lambda r: ([r["id"]], []),
                   library.item_add, body.fields, body.csl)
+
+
+class IdentifierBody(BaseModel):
+    text: str
+    on_duplicate: str = "skip"
+
+
+@router.post("/items/from-identifier", status_code=201)
+def item_from_identifier(body: IdentifierBody, caller: Caller = Depends(writer)) -> dict:
+    return _write(caller, "POST /api/cite/v1/items/from-identifier",
+                  lambda r: ([r["item"]["id"]] if r.get("added") else [], []),
+                  lookup.add, body.text, on_duplicate=body.on_duplicate)
