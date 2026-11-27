@@ -1,7 +1,6 @@
 import type { Engine } from '../engine';
 import { plural } from '../engine/review';
 import { emptyTrash, loadTrash, purgeItem, restoreItem, type TrashedItem } from '../io/review';
-import '../styles/review.css';
 import { delayedIndicator, el, patchList, q, setClass, setHidden, setText } from './dom';
 import { toast } from './toast';
 

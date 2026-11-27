@@ -1,7 +1,6 @@
 import type { Engine } from '../engine';
 import { DUP_FIELDS, defaultKeep, differing, fieldText, groupKey, plural, type DupField } from '../engine/review';
 import { loadDuplicates, mergeGroup, type DupMember } from '../io/review';
-import '../styles/review.css';
 import { delayedIndicator, el, patchList, q, setClass, setText } from './dom';
 import { toast } from './toast';
 
