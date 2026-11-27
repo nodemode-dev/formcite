@@ -1,6 +1,6 @@
 # Import and export
 
-FormCite reads and writes references in three formats: CSL-JSON (`csljson`), BibTeX (`bibtex`) and RIS (`ris`). Every import is recorded as an import batch, so one import can be listed and undone together.
+FormCite reads and writes references in four formats: CSL-JSON (`csljson`), BibTeX (`bibtex`), RIS (`ris`) and a FormTxt document's sources list (`formtxt`, always chosen by name; see `FORMAT_FORMTXT.md`). Every import is recorded as an import batch, so one import can be listed and undone together.
 
 ## Formats
 
@@ -17,6 +17,7 @@ When no format is given, FormCite picks one from the file extension, then from t
 ## What an import does
 
 - Parses the whole text first; a malformed file is refused with the line at fault and nothing is written.
+- A text that is not empty and holds no records in the named format is refused too, with the list of formats, so a RIS file named as BibTeX is an error rather than an import of nothing.
 - Opens one transaction, creates an import batch (its source is the format name, its label the file name), then adds each record.
 - Normalises each record (names, dates, DOI, pages, whitespace) through `app/record/normalize.py`.
 - With duplicates set to `skip` (the default), a record that matches an item already in the library, by DOI or else by title, year and first author's family name, is skipped. Records added earlier in the same import count. With `add`, every record is added.
