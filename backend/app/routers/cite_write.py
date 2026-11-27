@@ -65,3 +65,20 @@ class OwnStyleBody(BaseModel):
 @router.post("/own-style")
 def own_style(body: OwnStyleBody, caller: Caller = Depends(reader)) -> dict:
     return _run(formatting.format_with_style, body.ids, body.style_xml, body.locale)
+
+
+class Citation(BaseModel):
+    ids: list[str]
+    locators: dict[str, Any] | None = None
+
+
+class DocumentBody(BaseModel):
+    citations: list[Citation]
+    style: str
+    locale: str | None = None
+
+
+@router.post("/document")
+def document(body: DocumentBody, caller: Caller = Depends(reader)) -> dict:
+    citations = [c.model_dump() for c in body.citations]
+    return _run(formatting.format_document, citations, body.style, body.locale)
