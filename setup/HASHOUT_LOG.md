@@ -377,3 +377,10 @@ Same removals as the bash twin: fonts, dictionary and proofing data, document an
 - logged: v0.3.0 · 2026-11-26
 
 Follows the formvfx `setup/build_native` pattern: activate `backend/venv`, install `maturin>=1.15,<2` into it if missing, `maturin develop --locked` (release unless `--dev`) in `native/formcite-style`, then print the engine version and style count. `--locked` keeps the committed `Cargo.lock`. The bash twin calls `fc_rust_env` from `lib.sh` first. Not part of `install_all`; CI does not run it. Cargo writes to `native/formcite-style/target/`.
+
+### setup/build_style · closing check
+- refers-to: setup/build_style and setup/build_style.bat :: the last python -c line
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+The closing line also prints the count from `formcite_style.bundled_locales()` (63 in Hayagriva 0.10.1), so a build that dropped the locale archive shows at once.
