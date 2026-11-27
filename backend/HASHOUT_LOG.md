@@ -937,4 +937,41 @@ The owner asked for this regression set in words. Styles: `apa`, `modern-languag
 - kind: explainer
 - logged: v0.4.0 · 2026-11-27
 
-Cases: every name in `STYLES` in en-US (five added: `harvard-cite-them-right`, `nature`, `american-medical-association`, `nlm-citation-sequence`, `chicago-notes`), each `LOCALE_CASES` pair saved as `<style>.<locale>.json`, and every `custom/*.csl` through `render_with_style` saved as `custom-<stem>.json`. `--expected DIR` compares against another folder, so a changed copy under /tmp shows the non-zero exit without touching the recorded files. The two references and eight citations added only appended lines to the four older expected files.
+Cases: every name in `STYLES` in en-US (five added: `harvard-cite-them-right`, `nature`, `american-medical-association`, `nlm-citation-sequence`, `chicago-notes`), each `LOCALE_CASES` pair saved as `<style>.<locale>.json`, and every `custom/*.csl` through `render_with_style` saved as `custom-<stem>.json`. `--expected DIR` compares against another folder, so a changed copy under /tmp shows the non-zero exit without touching the recorded files. The two references and eight citations added only appended lines to the four older expected files. A failure line names the expected file it compared against, whichever folder `--expected` points at.
+
+## Phase 3 follow-ups by the orchestrator {#phase-3-follow-ups}
+
+### app/services/library.py · session, detail
+- refers-to: app/services/library.py :: session, detail
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+Public names for `_session` and `_detail`, bc the transfer, duplicates and formatting services share the command layer's one lock and one connection. The private names stay for the layer's own calls.
+
+### app/services/formatting.py · locales, format_with_style, COMMON
+- refers-to: app/services/formatting.py :: locales, format_with_style, COMMON
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+`locales` answers the engine's bundled codes. `format_with_style` reads the records inside the library session and renders outside it through `render_with_style`; the engine's `ValueError` for a file that does not parse or a dependent style becomes `Invalid`. `COMMON` lists `nlm-citation-sequence`, the name Hayagriva 0.10.0 gave `vancouver`. Route `POST /api/format/own-style`, verb `format --style-file`, which resolves a relative path against `FORMCITE_CALLER_DIR` as `item attach` does.
+
+### app/formats/formtxt.py · parse, dump
+- refers-to: app/formats/formtxt.py :: NAME, EXTENSIONS, parse, dump
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A skin over `app.record.formtxt`. `EXTENSIONS` is empty on purpose: a `.json` file is CSL-JSON, so this format is only ever chosen by name.
+
+### app/formats/bibtex.py · _own_key
+- refers-to: app/formats/bibtex.py :: KEY_OK, _own_key, _keys
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A record's own `citation-key` is used as its base when it matches `KEY_OK` and no other record in the export has the same one; the old suffix logic then runs unchanged, so a kept key that collides with a made one still gets a suffix.
+
+### app/services/transfer.py · import_text
+- refers-to: app/services/transfer.py :: import_text
+- kind: explainer
+- logged: v0.4.0 · 2026-11-26
+
+A non-empty text that parses to zero records is `Invalid`. This also refuses an empty JSON list, which is accepted as the cost of catching a wrong format name.
