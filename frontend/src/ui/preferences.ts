@@ -17,8 +17,8 @@ function shell(): string {
 <div class="fc-pr">
   <section class="fc-pr-sec" data-sec="appearance" aria-labelledby="fc-pr-h-app">
     <h3 class="fc-section-head" id="fc-pr-h-app">${icon('sliders', 14)}<span>Appearance</span></h3>
-    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select></div>
-    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent colour</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>
+    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-theme">Appearance</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select></div>
+    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>
   </section>
   <section class="fc-pr-sec" data-sec="network" aria-labelledby="fc-pr-h-net">
     <h3 class="fc-section-head" id="fc-pr-h-net">${icon('link', 14)}<span>Network</span></h3>

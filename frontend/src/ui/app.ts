@@ -12,7 +12,7 @@ import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
-import { applyTheme, readChoice, saveChoice } from './themes';
+import { setMode } from '../engine/preferences';
 import { toast } from './toast';
 
 const SHELL = `
@@ -84,11 +84,7 @@ export function mountApp(engine: Engine): void {
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
   mountPreferences(engine, at('preferences'));
-  engine.events.on('theme:changed', (theme) => {
-    const choice = { ...readChoice(), theme };
-    saveChoice(choice);
-    applyTheme(choice);
-  });
+  engine.events.on('theme:changed', (theme) => setMode(theme));
   revealApp();
   void start(engine);
 }
