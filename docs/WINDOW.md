@@ -11,7 +11,8 @@ The **Items** view has three panes side by side.
 ### Library pane (left)
 
 - **All items** shows every item that is not in the trash. **Unfiled** shows the items that belong to no collection. Each entry has its count beside it.
-- **Collections** is a tree. Click a collection to list its items. You can create a collection, rename it and delete it in place, without a dialog. Deleting a collection does not delete its items.
+- **Collections** is a tree. Click a collection to list its items. You can create a collection, rename it and delete it in place, without a dialog. Each collection row also has a plus button, **New subcollection**, that adds a collection inside it. Deleting a collection does not delete its items.
+- The tree works from the keyboard: the up and down arrows move between visible rows, Home and End jump to the first and last, the right arrow opens a collection (and a second press moves into it), the left arrow closes it (or moves to its parent), and Enter or Space picks the row.
 - **Tags** lists every tag. Click one to list the items that carry it. A tag can be renamed or deleted from here.
 - The entry you are looking at stays marked.
 
@@ -20,6 +21,7 @@ The **Items** view has three panes side by side.
 - Columns: title, creator, year, type and date added. Click a column head to sort by it, click again to reverse.
 - The search box filters the list by words in titles, creators, container titles, abstracts, notes and tags.
 - Click a row or use the arrow keys to select it. The list stays smooth with thousands of items: only the rows on screen exist, and scrolling rewrites them.
+- When an item is added, restored or removed, the list changes only that row and moves the rows below it; it does not reload the list. A removal fetches only the rows that were not yet loaded.
 - The creator column shows the first author, "A and B" for two authors, or "A et al." for more. Items with no year sort after the rest.
 
 ### Detail pane (right)
@@ -37,17 +39,21 @@ The **Add** button opens a dialog with three ways in:
 - **Import.** Paste text or pick a file in BibTeX, RIS or CSL-JSON. The format can be picked or left for FormCite to recognise.
 - **Export.** Save the items you are looking at in one of those formats.
 
-You can also drop PDF files anywhere on the window. FormCite reads each one, finds its identifier, looks it up and attaches the file to the new item. Other files that FormCite can import are imported.
+You can also drop PDF files anywhere on the window. The window sends each dropped file's bytes to the engine, which reads it, finds its identifier, looks it up and attaches the file to the new item; no file path is needed, and progress shows in place. Other files that FormCite can import are imported.
 
 When the network is switched off, or the one service a lookup needs is off, the dialog says so in the engine's own words and nothing is added.
 
 ## Trash
 
-The **Trash** view lists the items you have moved to the trash. Each row has **Restore**, which puts the item back where it was, and **Delete for good**. **Empty trash** removes everything in it after you confirm in the same row. Nothing leaves the trash on its own.
+The **Trash** view lists the items you have moved to the trash. Each row has **Restore**, which puts the item back where it was, and **Delete for good**, which asks for a second click in the same row and goes back to normal after 3 seconds. **Empty trash** removes everything in it after you confirm beside the button. A row leaves the list as you click, and comes back with a message if the engine refuses. Nothing leaves the trash on its own.
 
 ## Duplicates
 
-The **Duplicates** view lists sets of items that look like the same reference: the same DOI, or the same title, year and first author. Each set shows its members side by side with the fields that differ. Choose the one to keep and press **Merge**: the others are folded into it, keeping their tags, collections, notes and attachments.
+The **Duplicates** view lists sets of items that look like the same reference: the same DOI, or the same title, year and first author. Each set shows its members side by side with the fields that differ. The oldest copy is kept unless you choose another. Press **Merge** and the set leaves the list at once: the others go to the trash, and the kept item is updated.
+
+## Connections
+
+The **Connections** view lists the apps and agents that use FormCite's service. Apps whose request you approved but that have not yet collected their token are listed in a third group, **Approved, waiting for the app to collect**, with how long the app has left to collect it. That row has no withdraw action, because an approval cannot be taken back.
 
 ## Preferences
 
