@@ -39,6 +39,9 @@ def _session() -> Iterator[tuple[libraries.Library, sqlite3.Connection]]:
         yield lib, _connection(lib)
 
 
+session = _session
+
+
 def close_all() -> None:
     with _lock:
         for conn in _conns.values():
@@ -116,6 +119,9 @@ def _detail(conn: sqlite3.Connection, item_id: str) -> dict:
     item["collections"] = collections.for_item(conn, item_id)
     item["relations"] = relations.for_item(conn, item_id)
     return item
+
+
+detail = _detail
 
 
 def _release_files(lib: libraries.Library, conn: sqlite3.Connection, rows: list[dict]) -> list[str]:
