@@ -1,6 +1,6 @@
 [package]
 name = "formcite"
-version = "0.4.0"
+version = "0.5.0"
 description = "FormCite desktop shell"
 authors = ["NodeAgentc, Inc."]
 license = "GPL-3.0-only"

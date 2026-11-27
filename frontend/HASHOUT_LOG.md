@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.4.0
+Current build version: v0.5.0
 Last updated: 2026-11-26 (US Eastern) · window skeleton: shell, engine store, window key, health status
 
 ---
@@ -99,6 +99,8 @@ Ported from formsubstrate `frontend/index.html`, with its storage migration, app
 - logged: v0.3.0 · 2026-11-26
 
 The first browser check logged a console error on every load: the browser asked for `/favicon.ico` and got 404, as `public/` holds no icon. The empty data URL stops that request. Replace it with a real icon when the app has one.
+
+Replaced in v0.5.0 (2026-11-26): the link now points at `/favicon.png`, a 64 px copy of the official icon (`assets/brand/formcite_icon_dark.png`) in `public/`. The link is in the head and reserves no space, so it cannot shift the page.
 
 ---
 

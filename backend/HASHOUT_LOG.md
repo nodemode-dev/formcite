@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.4.0
-Last updated: 2026-11-26 (US Eastern) · the record, the formats, import and export, duplicates, formatting and the wider style engine
+Current build version: v0.5.0
+Last updated: 2026-11-27 (US Eastern) · the network layer, lookup by DOI, arXiv id, ISBN and PubMed ID, and identifying a PDF
 
 ---
 
@@ -27,6 +27,8 @@ backend/
     ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
     ├── cli_duplicates.py      ./formcite cli duplicates list and merge
     ├── cli_format.py          cli verbs format, styles over services/formatting.py
+    ├── cli_lookup.py          cli verbs add, lookup, lookup-kinds over services/lookup.py
+    ├── cli_network.py         cli verbs network list, on, off, enable, disable, log
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -49,6 +51,26 @@ backend/
     │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
     │   ├── ris_types.py       RIS reference types to CSL types and back
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
+    ├── lookup/
+    │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
+    │   ├── arxiv.py           arXiv lookup: KIND, SERVICES, clean, fetch, export.arxiv.org registered
+    │   ├── arxiv_atom.py      arXiv API Atom answer to plain dicts, guarded XML reading
+    │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
+    │   ├── arxiv_map.py       one parsed arXiv entry to a CSL-JSON preprint record
+    │   ├── guess.py           guess(): the kind and value of a free string, no network
+    │   ├── isbn.py            ISBN lookup: KIND, SERVICES, clean to 13 digits, fetch
+    │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
+    │   ├── isbn_map.py        Open Library jscmd=data answer to a CSL-JSON book
+    │   ├── pubmed.py          PubMed ID lookup: KIND, SERVICES, clean, fetch through E-utilities
+    ├── net/
+    │   ├── __init__.py        the seam: register, fetch_json, fetch_text, the three errors
+    │   ├── calllog.py         network-log.jsonl: one line per call, rotated once at 1 MB
+    │   ├── errors.py          NetworkOff, NetworkError, RemoteNotFound
+    │   ├── fetch.py           https only, registered hosts, redirects, size cap, gzip, User-Agent
+    │   ├── overview.py        list services with switches, flip switches, read the log
+    │   ├── pace.py            polite minimum gap between calls to one service
+    │   ├── services.py        registry of services: name, host, purpose, docs, interval
+    │   └── switches.py        network.json: network and per-service switches, FORMCITE_OFFLINE
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -59,6 +81,8 @@ backend/
     │   ├── duplicates.py      duplicates group: /api/library/duplicates... over services/duplicates.py
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
+    │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
+    │   ├── network.py         network group: /api/network services, switches, log
     │   ├── registry.py        command-group registry, the one place groups are registered
     │   ├── system.py          system group: health, window key, ping
     │   └── transfer.py        transfer group: /api/library import, export, formats, batches
@@ -67,6 +91,7 @@ backend/
     │   ├── __init__.py        package marker
     │   ├── formatting.py      citations, bibliographies, style list through get_engine()
     │   ├── library.py         command layer: one connection per library, composes the store
+    │   ├── lookup.py          preview and add by identifier: resolve, duplicate check, lookup batch
     │   └── transfer.py        import batches, duplicate skip, export through the format registry
     ├── style/
     │   ├── __init__.py        get_engine(), the one shared style engine
@@ -113,6 +138,8 @@ backend/
 - [app/cli.py](#app-cli)
 - [app/cli_duplicates.py](#app-cli-duplicates)
 - [app/cli_format.py](#app-cli-format)
+- [app/cli_lookup.py](#app-cli-lookup)
+- [app/cli_network.py](#app-cli-network)
 - [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
@@ -129,6 +156,12 @@ backend/
 - [app/formats/bibtex_text.py](#app-formats-bibtex-text)
 - [app/formats/csljson.py](#app-formats-csljson)
 - [app/formats/ris.py and ris_*.py](#app-formats-ris)
+- [app/lookup/__init__.py](#app-lookup-init)
+- [app/lookup/arxiv.py and arxiv_*.py](#app-lookup-arxiv)
+- [app/lookup/guess.py](#app-lookup-guess)
+- [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
+- [app/lookup/pubmed.py and pubmed_*.py](#app-lookup-pubmed)
+- [app/net/](#app-net)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -136,12 +169,15 @@ backend/
 - [app/routers/duplicates.py](#app-routers-duplicates)
 - [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
+- [app/routers/lookup.py](#app-routers-lookup)
+- [app/routers/network.py](#app-routers-network)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
 - [app/routers/transfer.py](#app-routers-transfer)
 - [app/services/duplicates.py](#app-services-duplicates)
 - [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
+- [app/services/lookup.py](#app-services-lookup)
 - [app/services/transfer.py](#app-services-transfer)
 - [app/store/attachments.py](#app-store-attachments)
 - [app/store/batches.py](#app-store-batches)
@@ -274,6 +310,28 @@ Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from
 - logged: v0.4.0 · 2026-11-27
 
 Hooked into `cli.py` by one `__import__("app.cli_format", ...).register(sub)` line in `parser`. `format --style NAME --ids ID... [--locale L] [--html]` renders the ids as one citation group and their bibliography in one library session (`formatting.format_both`). Stdout keeps the command line's JSON contract (`citation` and `bibliography[{id, entry}]`, text or HTML by `--html`); the stderr sentence is the readable form: style line, `Citation:` line, then one indented line per entry. `styles` lists `COMMON`, `--all` every engine name. Unknown style, missing id and engine not built reach `cli.main` as `Invalid` or `NotFound`: one sentence, exit 1.
+
+## app/cli_lookup.py {#app-cli-lookup}
+
+### app/cli_lookup.py · add, lookup, lookup-kinds
+- refers-to: app/cli_lookup.py :: register, _added, _previewed
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Top-level `add IDENTIFIER [--duplicates skip|add]` is the plan's `./formcite cli add doi=VALUE`; it does not clash with `item add key=value`, which is a verb inside the `item` group. `lookup IDENTIFIER` is the preview and adds nothing. `lookup-kinds` lists kinds and whether each module has landed. The identifier is one argument read by `lookup.guess`, so quote a value with spaces. Network failures reach `cli.main` as `Invalid` or `NotFound` and print their own sentence with exit 1. Hooked by one `__import__("app.cli_lookup", ...)` line in `cli.parser`.
+
+---
+
+## app/cli_network.py {#app-cli-network}
+
+### app/cli_network.py · register
+- refers-to: app/cli_network.py :: register, _list_say, _log_say
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`./formcite cli network list | on | off | enable NAME | disable NAME | log [--limit N]` (default 20) over `app/net/overview.py`. JSON on stdout, the readable table on stderr like every verb. Hooked into `cli.py` by one `__import__` line.
+
+---
 
 ## app/cli_transfer.py {#app-cli-transfer}
 
@@ -483,6 +541,235 @@ The first value of a single-valued tag wins; later repeats are dropped. `DA` fil
 
 RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
 
+## app/lookup/__init__.py {#app-lookup-init}
+
+### app/lookup/__init__.py · lazy registry
+- refers-to: app/lookup/__init__.py :: _load, get, resolve
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Kind modules (`doi`, `arxiv`, `isbn`, `pubmed`) are imported on first use, as in `formats/__init__.py`. A module that has not landed, or lacks `clean` and `fetch`, leaves its slot `None` and `get` answers "lookup by KIND is not available". `pmid` is an alias of `pubmed`. `resolve(text, kind=None)` cleans with the kind module when the kind is given, else calls `guess`, then `fetch`; it answers `{record, source: {kind, value, services}}` so callers can say where a record came from. Nothing here opens a connection; only `fetch` in a kind module does, through `app.net`.
+
+### app/lookup/__init__.py · removed lazy guess wrapper
+- refers-to: app/lookup/__init__.py :: guess (top-level import)
+- kind: removed-code
+- logged: v0.5.0 · 2026-11-27
+
+```python
+def guess(text: str) -> tuple[str, str]:
+    from app.lookup.guess import guess as _guess
+    return _guess(text)
+```
+
+Importing the submodule `app.lookup.guess` binds the package attribute `guess` to the module, so the second call in one process (the engine) failed with "'module' object is not callable". The package now does `from app.lookup.guess import guess` at the top, which rebinds the name to the function once the submodule has loaded. Keep that import, and never add a package-level function whose name equals a submodule.
+
+---
+
+## app/lookup/guess.py {#app-lookup-guess}
+
+### app/lookup/guess.py · guess and its refusals
+- refers-to: app/lookup/guess.py :: guess, _clean, _isbn_ok
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Order: a `kind=` or `kind:` prefix wins; then `PMID 123` forms; then a doi.org address or a string starting `10.`; then an arxiv.org address or the bare new-style id (`2301.00001`, old-style ids only with a prefix or address); then a pubmed address. A bare run of 1 to 8 digits is refused with a sentence asking for `pmid=`, because it could be many things. A 10 or 13 digit string (hyphens and spaces allowed, `ISBN-13:` allowed) is an ISBN only when its check digit holds; otherwise it is refused. Ambiguity is refused, never guessed. `_clean` hands the value to the kind module's `clean` when that module is present, and falls back to its own shape check so `guess` works before the kind lands.
+
+---
+
+## app/lookup/isbn.py and isbn_*.py {#app-lookup-isbn}
+
+### app/lookup/isbn_digits.py · check13
+- refers-to: app/lookup/isbn_digits.py :: check13
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted alternately 1 and 3, check digit is `(10 - sum mod 10) mod 10`, so a remainder of 0 gives 0. Takes the 12 digits as text, answers one digit as text.
+
+### app/lookup/isbn_digits.py · check10, to13
+- refers-to: app/lookup/isbn_digits.py :: check10, to13
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+ISBN-10: the first 9 digits weighted 10 down to 2; the check is `(11 - sum mod 11) mod 11`, and 10 is written `X`. The agency's current manuals (6th and 7th editions) give only the ISBN-13 rule, so this one rests on Wolfram MathWorld's ISBN entry, cross-checked against its worked examples (`0-306-40615-2`, `0-309-09657-X`). `to13` prefixes 978 to the first 9 digits and recomputes the check digit; it trusts its caller to have checked the ISBN-10 first.
+
+### app/lookup/isbn_digits.py · to10
+- refers-to: app/lookup/isbn_digits.py :: to10
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The reverse of `to13`, for a 978 ISBN only; a 979 ISBN has no ISBN-10 and answers `None`. Used by the fetch to ask for both keys in one call, as an older catalogue record may hold only the ISBN-10.
+
+### app/lookup/isbn.py · clean
+- refers-to: app/lookup/isbn.py :: PREFIX, SEPARATORS, clean
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Strips an `ISBN`, `ISBN-10` or `ISBN-13` prefix with or without a colon, then spaces and hyphens (the Unicode hyphens and the en dash too, as copied text carries them). A lower-case `x` is read as `X`. The canonical form is the 13 digits with no hyphens: hyphenating needs the agency's range table, and registration groups are not guessed. A 13-digit value outside 978 and 979 is refused, as those are the only prefixes the manual names. A wrong check digit is `Invalid` naming the digit given and the digit the rest needs. No network. `SERVICES` stays empty until the fetch lands.
+
+### app/lookup/isbn_map.py · to_csl
+- refers-to: app/lookup/isbn_map.py :: to_csl, _person, _date, KEYWORD_CAP
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Reads the `jscmd=data` shape of the Open Library Books API. `title` and `subtitle` join as `Title: Subtitle` with `title-short` the title alone, as CSL has no subtitle variable. An author name with a comma splits there; else the last word is the family name and the rest the given name, so the duplicate check (which matches on the first author's family name) has one; a one-word name stays `literal`. Several publishers or places join with `; `. `publish_date` is kept as given: `Mar 01, 2009`, `1 March 2009` and `March 2009` become date-parts, a year or ISO date is left for `normalize`, anything else stays raw text. `number_of_pages` becomes `number-of-pages`. Subjects become one `keyword` joined with `; `, at most 10: a subject can hold a comma itself (`Children's stories, English` came back on a real call), so a comma could not separate them. The data form carries no edition, so `edition` is left out rather than costing a second call. No `URL`: a printed book's citation should not print a catalogue address; `source` says `Open Library` instead. Only fields present in the answer are written; nothing is filled in.
+
+### app/lookup/isbn.py · fetch, net.register
+- refers-to: app/lookup/isbn.py :: SERVICE, BOOKS_URL, net.register call, fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One call per lookup: `GET https://openlibrary.org/api/books?bibkeys=ISBN:<13>[,ISBN:<10>]&jscmd=data&format=json`. The `data` form carries author names, so no second call per author key, which the plain `/isbn/<ISBN>.json` edition form would need (it gives author keys only, and it answers through a redirect to `/books/<id>.json`). Both keys of a 978 ISBN go in the same call; the first key the answer holds wins, the ISBN-13 first. An unknown ISBN answers 200 with an empty object, seen on a real call, so an answer with neither key is `NotFound`. The record is stamped with the cleaned ISBN-13, never the catalogue's own identifiers. `interval=1.0` follows Open Library's one request a second for unidentified callers. Errors of the net layer (`NetworkOff`, `NetworkError`, `RemoteNotFound`) pass through untouched.
+
+---
+
+## app/lookup/arxiv.py and arxiv_*.py {#app-lookup-arxiv}
+
+### app/lookup/arxiv_id.py · clean, _new, _old
+- refers-to: app/lookup/arxiv_id.py :: clean (whole module)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Rules from arXiv's identifier pages (see `docs/LOOKUP_ARXIV.md`): the new form `YYMM.NNNN` runs from 0704 to 1412 and `YYMM.NNNNN` from 1501; the old form is `archive(.SC)/YYMMNNN` from 1991 to March 2007; `vN` starts at v1. A leading `arXiv:` and an `arxiv.org/abs/` or `/pdf/` address (with `.pdf`, a query or a fragment) are stripped. An old id loses its subject class (`math.CA/0611800v2` becomes `math/0611800v2`) because arXiv's services page gives that as the preferred external form. The version is kept when given. `base()` drops it. The year and month checks refuse ids that cannot exist; they do not prove the id exists.
+
+### app/lookup/arxiv_atom.py · parse, _root, _entry
+- refers-to: app/lookup/arxiv_atom.py :: _root (the guard) and _entry (the fields)
+- kind: warning-context
+- logged: v0.5.0 · 2026-11-27
+
+The standard library's expat parser is used. It does not fetch external entities, but it would expand internal ones, so `_root` refuses any answer holding `<!DOCTYPE` or `<!ENTITY` before parsing, and any answer over 2 MB (one record is a few kB). Elements and the `http://arxiv.org/schemas/atom` namespace come from the arXiv API user manual: `title`, `summary`, `author/name` with `arxiv:affiliation`, `published` (v1), `updated` (this version), `arxiv:primary_category`, `category`, `arxiv:journal_ref`, `arxiv:comment`, `arxiv:doi`, `link`. Title and summary are folded to one line. An entry whose `id` holds `arxiv.org/api/errors` is arXiv's error entry and is marked `error`; its `summary` is the message.
+
+### app/lookup/arxiv_map.py · to_csl, _person
+- refers-to: app/lookup/arxiv_map.py :: to_csl
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Type `article` (CSL's type for a preprint), `publisher` `arXiv`, `genre` `Preprint`. The identifier goes in `number` as `arXiv:ID`: `docs/RECORD.md` lists `number` for all types and maps it to FormTxt's `number`, so it survives the round trip, while `archive_location` would not. The version is kept only when the person asked for one; otherwise the id without its version, so the record names the article. `issued` is `published` (version 1). `keyword` is the primary category first, then the rest, joined with `, `. Journal reference and comment go in `note`, one per line. `arxiv:doi` goes in `DOI`. `_person` splits an Atom name at its last space (given, family); a one-word name is `literal`. A particle such as `van der` lands in `given`: arXiv gives a single name string.
+
+### app/lookup/arxiv.py · net.register, fetch, _pick
+- refers-to: app/lookup/arxiv.py :: module-level register call and fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One service, `arxiv`, host `export.arxiv.org`, with `interval=3.0`: arXiv's API terms of use ask for no more than one request every three seconds on a single connection, and `net` paces calls by that interval. The manual writes the address with `http://`; `net` is https only and the https address answered in the verification. One GET with `id_list` and `max_results=1`. An error entry becomes `Invalid` carrying arXiv's own summary. No entry, or an entry whose id (without version) differs or that has no title, is `NotFound`: a well-formed id that does not exist (`2301.99999`) answers a feed with no entry. The record is run through `normalize` and then `validate`.
+
+## app/lookup/pubmed.py and pubmed_*.py {#app-lookup-pubmed}
+
+### app/lookup/pubmed.py · clean
+- refers-to: app/lookup/pubmed.py :: clean, ADDRESS, LABELLED, PMC
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or the older `ncbi.nlm.nih.gov/pubmed/N` address (with or without scheme, `www.`, trailing slash or query). The canonical form is the digits without leading zeros; all zeros is refused. `MAX_DIGITS` (19) is FormCite's own guard against absurd input, not a documented PubMed limit. A PMCID is refused with a sentence: the E-utilities EFetch page offers no one-call PMCID to PMID conversion, so none is added. No network is touched.
+
+### app/lookup/pubmed.py · register, params, fetch
+- refers-to: app/lookup/pubmed.py :: net.register call, params, fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One host, `eutils.ncbi.nlm.nih.gov`, registered as service `pubmed` at import. One GET to `efetch.fcgi` with `db=pubmed`, `id`, `retmode=xml` and `tool=formcite` (the E-utilities usage policy asks for `tool` and `email`). No API key is used. Without a key NCBI allows no more than three requests a second, so the interval passed to `net.register` is 0.4 s. The answer is read by `pubmed_xml.load`; the `PubmedArticle` whose `PMID` matches is mapped and run through `normalize`. An answer with no matching article is `NotFound`.
+
+### app/lookup/pubmed.py · fetch, book records
+- refers-to: app/lookup/pubmed.py :: fetch (the PubmedBookArticle branch)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A `PubmedBookArticle` (`BookDocument` with a `Book` holding publisher, book title, date, authors, ISBN) is refused with `Invalid` and a plain sentence rather than mapped as a chapter: the DTD element page documents the `Book` part only by example, not the chapter title, location label or pagination, so a chapter mapping would rest on guesses.
+
+### app/lookup/pubmed.py · params, contact email
+- refers-to: app/lookup/pubmed.py :: params, CONTACT_ENV
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+`email` is sent only when a person has set `FORMCITE_CONTACT_EMAIL` (the net layer has no contact setting); a value without `@` or with spaces is not sent. The E-utilities page asks that `email` be the software developer's address, not a third-party end user's, and that `tool` and `email` be registered with NCBI; FormCite has not registered `formcite`, which is said in `docs/LOOKUP_PUBMED.md`.
+
+### app/lookup/pubmed_xml.py · load
+- refers-to: app/lookup/pubmed_xml.py :: load, MAX_CHARS, DECLARATION
+- kind: warning-context
+- logged: v0.5.0 · 2026-11-27
+
+The standard library's ElementTree is used, guarded: any `<!ENTITY` declaration is refused before parsing (no internal or external entities, no entity expansion), and text over 5 MB (the net layer's own cap) is refused. The `<!DOCTYPE ... pubmed_*.dtd>` line E-utilities sends is harmless: expat through ElementTree never fetches an external DTD. A body that is not XML is a `NetworkError`, since the service, not the person, caused it.
+
+### app/lookup/pubmed_xml.py · flat, authors, journal
+- refers-to: app/lookup/pubmed_xml.py :: flat, _author, authors, journal
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`flat` joins all text of an element, so the inline markup PubMed allows in `ArticleTitle`, `AbstractText` and `CollectiveName` (`b`, `i`, `sup`, `sub`, `u`, `mml:math`) is dropped and its text kept. An `Author` is either `LastName, ForeName?, Initials?, Suffix?` or a `CollectiveName` (PubMed DTD 2019 element pages); `ForeName` is preferred and `Initials` stand in only when it is missing. An author or `ELocationID` with `ValidYN="N"` is skipped, since PubMed marks it as not valid. `journal` reads `Journal/Title`, `Journal/ISOAbbreviation`, `JournalIssue/Volume` and `Issue`, `Pagination/MedlinePgn` and the first `ELocationID` of each `EIdType` (`doi`, `pii`).
+
+### app/lookup/pubmed_xml.py · pub_date, abstract, article_ids, article
+- refers-to: app/lookup/pubmed_xml.py :: _month, pub_date, abstract, article_ids, article
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`PubDate` is `(Year, ((Month, Day?) | Season)?) | MedlineDate`; `Month` is a number or the first three letters of the month's name. `MedlineDate` (such as `1998 Dec-1999 Jan`) is kept whole as a raw date; `normalize` turns it into date-parts only if it is a plain ISO date. A `Season` is kept in the CSL-JSON date's `season` key beside the year. Structured abstracts carry one `AbstractText` per section with an optional `Label`: each becomes `LABEL: text`, sections joined by a blank line; `CopyrightInformation` is left out. `article_ids` reads `PubmedData/ArticleIdList` (IdType `pubmed`, `doi`, `pmc`, `pii`, among others; the default IdType is `pubmed`), the first value of each kind. `article` gathers one `PubmedArticle` into a plain dict that `pubmed_csl.to_csl` maps.
+
+### app/lookup/pubmed_csl.py · item_type, to_csl
+- refers-to: app/lookup/pubmed_csl.py :: TYPES, item_type, to_csl
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The type is `article-journal` unless the publication types name exactly one of `Preprint` (`article`), `Newspaper Article` (`article-newspaper`) or `Dataset` (`dataset`); PubMed's `Review` is a review article, not CSL's `review` of another work, so it stays `article-journal`. `PMID` and `PMCID` go in the CSL variables of those names; the DOI comes from `ArticleIdList`, else from a `doi` `ELocationID`. With no `MedlinePgn`, a `pii` `ELocationID` (such as `e0123456`) is the page. Only the first `Language` (PubMed's three-letter code, such as `eng`) is kept, as given. `URL` is left out on purpose: the `PMID` names the record, and a style that prints `URL` would add a PubMed address the person did not choose. `source` is `PubMed`.
+
+## app/net/ {#app-net}
+
+### app/net/__init__.py · the public seam
+- refers-to: app/net/__init__.py :: register, fetch_json, fetch_text, NetworkOff, NetworkError, RemoteNotFound
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The only code in FormCite that opens an outbound connection. Lookup modules call `register(name, host, purpose, docs, *, interval=1.0)` at import and then `fetch_json` or `fetch_text`; they never import `urllib.request`, `http.client`, `socket`, `requests` or `httpx`. Nothing here runs on its own: no thread, timer or start-up call fetches anything. `docs/NETWORK.md` is the person-facing page.
+
+### app/net/errors.py · the three errors
+- refers-to: app/net/errors.py :: NetworkOff, NetworkError, RemoteNotFound
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`NetworkOff` and `NetworkError` subclass `Invalid` (422, a plain sentence on the command line); `RemoteNotFound` subclasses `NotFound` (404). Callers that only know the store errors already handle all three.
+
+### app/net/services.py · register, get, hosts
+- refers-to: app/net/services.py :: Service, register, get, hosts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+In-process table, filled at import of each lookup module. Re-registering a name replaces it, so a module reload is harmless. A host is a bare lower-case name, no scheme, port or path. `hosts()` is the set every redirect target is checked against. `interval` is the polite gap in seconds, default 1.0; a module whose service asks for slower traffic passes its own.
+
+### app/net/fetch.py · _request, _call, _once
+- refers-to: app/net/fetch.py :: _request (order of checks), _call (redirect loop), _once, _read
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order: look up the service, add `params`, refuse a non-https URL or a host other than the registered one (`Invalid`, no log line, no socket), `switches.check` (`NetworkOff`, no socket), `pace.wait_turn`, then the call, then one log line whatever the outcome. The opener's redirect handler returns None so urllib never follows a redirect itself; `_call` follows at most `MAX_REDIRECTS` (3), only to https on a host in `services.hosts()`. The body is read up to 5 MB plus one byte; more is refused, also after gzip decoding. `Accept-Encoding: gzip` is sent and decoded by hand. One `User-Agent`: `FormCite/VERSION (+https://github.com/nodemode-dev/formcite)`. A DNS failure (`socket.gaierror` inside `URLError`) and a time-out get their own sentences. `_with_status` hangs the HTTP status on the error so the log line keeps it. Behind an https proxy (`HTTPS_PROXY`, which urllib honours) a missing host arrives as `Tunnel connection failed: 502` instead of `gaierror`, so that text gets its own sentence too. Headers given by the caller (such as `Accept` for content negotiation at doi.org) are sent again on each redirect.
+
+### app/net/switches.py · state, check, set_network, set_service
+- refers-to: app/net/switches.py :: whole file
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`<data>/network.json`: `{enabled: bool, services_off: [names]}`, absent means on. Written through a temp file, fsync and `os.replace`, the same way as `libraries.json`. `FORMCITE_OFFLINE=1` wins over the file and is read on every call, never stored. A service is switched by name; the name must be registered at the time, which is why `overview.set_service` loads the lookup modules first.
+
+### app/net/pace.py · wait_turn
+- refers-to: app/net/pace.py :: wait_turn
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One lock per service, held across the sleep, so two threads of the engine never send to one service inside its interval. In-process only: the engine and a command-line run are separate processes and do not share the gap. The gap counts from the start of the previous call.
+
+### app/net/calllog.py · record, recent
+- refers-to: app/net/calllog.py :: record, recent, _rotate
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`<data>/network-log.jsonl`, one JSON object per line: `time` (US Eastern, ISO), `service`, `host`, `path` with its query, `status`, `error`, `ms`. Query values are kept on purpose: they are the identifier the person asked about. At 1 MB the file is renamed to `network-log.jsonl.1` (replacing an older one) before the next append. `recent` reads both files, newest first.
+
+### app/net/overview.py · listing, set_network, set_service, log
+- refers-to: app/net/overview.py :: load_declared
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Shared by the routes and the verbs. `load_declared` calls `app.lookup.available()` so every lookup module that exists has registered its services before a list or a switch; a broken lookup module is logged as a warning, never raised, so the switches stay usable.
+
+---
+
 ## app/record/fields.py {#app-record-fields}
 
 ### app/record/fields.py · FIELDS, ITEM_TYPES
@@ -564,6 +851,28 @@ Prefix `/api/format`. `GET /status`, `GET /styles`; `POST /cite`, `/bibliography
 - logged: v0.3.0 · 2026-11-27
 
 Thin HTTP skin over `app/services/library.py`, prefix `/api/library`. Reads are GET; every change is POST, PATCH or DELETE, so `WindowKeyGuard` in `main.py` demands the `x-formcite-window-key` header (403 without it) before the route runs. `_run` maps store `NotFound` and `UnknownLibrary` to 404, `DuplicateLibrary` to 409, and `Invalid`, every `files.FileStoreError` and other `LibraryError` to 422. Creates answer 201. `DELETE /collections/{id}/items`, `/items/{id}/tags` and `/items/{id}/relations` take a JSON body. `GET /searches/preview?rules=<json>` runs unsaved rules as a read. `/searches/preview` is declared before `/searches/{search_id}` so the path matcher does not take `preview` for an id. Batches are not exposed yet (the import slice owns them).
+
+---
+
+## app/routers/lookup.py {#app-routers-lookup}
+
+### app/routers/lookup.py · routes
+- refers-to: app/routers/lookup.py :: lookup_kinds, lookup_preview, add_from_identifier
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Prefix `/library` under the registry's `/api`. `GET /lookup/kinds` lists kinds with `available` and `services`. `POST /lookup` `{text, kind?}` is a preview that writes nothing, yet it is a POST, so `WindowKeyGuard` requires the window key like every other POST. `POST /items/from-identifier` `{text, kind?, on_duplicate?}` answers 201 with the service's answer, also when the item was skipped as a duplicate (`added: false`). `NotFound` maps to 404, `Invalid` (and so `NetworkOff`, `NetworkError`) to 422 with the plain sentence. No POST in the library router matches `/items/from-identifier`, so registration order does not matter. Registered by one import and one `register` line in `registry.py`.
+
+---
+
+## app/routers/network.py {#app-routers-network}
+
+### app/routers/network.py · routes
+- refers-to: app/routers/network.py :: services, set_service, set_enabled, log
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Prefix `/network` under `/api`. `GET /services` answers `{enabled, forced_offline, services_off, services:[{name, host, purpose, docs, interval, enabled}]}`. `PUT /services/{name}` and `PUT /enabled` take `{enabled}` and answer the same listing; being PUTs they pass `WindowKeyGuard` only with the window key. `GET /log?limit=` (1 to 5000, default 100) answers `{file, entries}` newest first. An unknown service name is `Invalid`, so 422. Registered by one import and one `register` line in `registry.py`.
 
 ---
 
@@ -677,6 +986,17 @@ The one command layer both `routers/library.py` and `cli.py` call; it imports ne
 - logged: v0.3.0 · 2026-11-27
 
 `attachment_add` runs `files.store` and `attachments.record` inside one `db.tx`; if recording fails the stored file is released again. `files.store` dedups by hash, so two rows can point at one stored file: `_release_files` deletes a stored file only when `attachments.by_sha256` shows no other copy or move row for that hash (link rows never own a stored file and are skipped). A `move` whose record then fails has already removed the source; the copy stays in the files folder only if another row shares it.
+
+---
+
+## app/services/lookup.py {#app-services-lookup}
+
+### app/services/lookup.py · preview and add
+- refers-to: app/services/lookup.py :: preview, add, kinds
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`lookup.resolve` runs before the library session is taken, so a slow service never holds the library lock, and any network error (`NetworkOff`, `NetworkError` as `Invalid`, `RemoteNotFound` as `NotFound`) leaves before anything is written. `preview` answers the record, its source and the duplicates `duplicates.find_for` would match, and writes nothing. `add` with `skip` answers the first existing match as `item` with `added: false` and no batch; otherwise it creates one import batch whose `source` is the lookup kind and whose `label` is the cleaned identifier, then the item in that batch, in one transaction. So a lookup shows up in `batches` and can be undone by deleting its batch like any import.
 
 ---
 
@@ -975,3 +1295,114 @@ A record's own `citation-key` is used as its base when it matches `KEY_OK` and n
 - logged: v0.4.0 · 2026-11-26
 
 A non-empty text that parses to zero records is `Invalid`. This also refuses an empty JSON list, which is accepted as the cost of catching a wrong format name.
+
+## Phase 4 follow-ups by the orchestrator {#phase-4-follow-ups}
+
+### app/net/switches.py · contact, set_contact
+- refers-to: app/net/switches.py :: CONTACT_ENV, _valid_contact, contact, set_contact, state
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+One optional contact address for the services that ask callers to name one, kept in `network.json` with the switches; `FORMCITE_CONTACT_EMAIL` is the fallback when the file holds none. Empty unless a person sets it. The DOI and PubMed modules used to read the environment variable themselves; they now ask `net.contact()`, and `fetch.user_agent()` adds `mailto:ADDRESS` to the `User-Agent` when one is set, which is what Open Library asks for. Route `PUT /api/network/contact`, verb `network contact [ADDRESS] [--clear]`.
+
+### app/net/fetch.py · _next_url and the switch of the landing service
+- refers-to: app/net/fetch.py :: _next_url; app/net/services.py :: by_host
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The switch was checked only for the service a call starts with, so `doi-org` still reached `api.crossref.org` by redirect with `crossref` switched off. A redirect is now refused with `NetworkOff` when every service that declares the landing host is off. Seen working on a real call: with `crossref` off, `add doi=10.1038/nature12373` stopped at the redirect and added nothing.
+
+### app/cli.py · _fail
+- refers-to: app/cli.py :: _fail
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`main` adds a period to a refusal; the net and lookup refusals are whole sentences that already end in one, so `_fail` drops a doubled period.
+
+## Phase 4 · identify a dropped PDF (slice C6) {#phase-4-identify-pdf}
+
+### app/lookup/pdf_find.py · finders, rank
+- refers-to: app/lookup/pdf_find.py :: find_doi, find_arxiv, find_isbn, find_pmid, rank
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`DOI_RE` is the Crossref pattern `10.\d{4,9}/[-._;()/:A-Z0-9]+` with `<>[]` added for older DOIs; trailing `.,;:` and an unbalanced closing bracket are trimmed. `_rejoin` joins a line to the next only when the DOI runs to the end of the line, ends in a character a DOI cannot end in (`- . / _ :`) and the next line starts with DOI characters and no space, so a join is never a guess. arXiv: the `arXiv:` stamp (new and old ids), `arxiv.org/abs|pdf/` addresses, and an old-style `archive/NNNNNNN` only for a known archive name; a bare `NNNN.NNNNN` is never taken, it looks like a page or figure number. The version suffix is dropped. ISBN needs the letters ISBN before it and a correct check digit (ISBN-10 mod 11, ISBN-13 weights 1 and 3). PMID needs the letters PMID. `rank` orders metadata, page 1, later pages, then DOI, arXiv, PMID, ISBN, then first seen, and drops repeats of the same kind and value.
+
+## Phase 4 · lookup by DOI (slice C2) {#phase-4-lookup-doi}
+
+### app/lookup/doi_clean.py · clean
+- refers-to: app/lookup/doi_clean.py :: clean, _trim_end, SHAPE
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order: trim surrounding quotes and brackets, drop `doi:` or `urn:doi:`, drop a `doi.org`, `dx.doi.org` or `www.doi.org` address with or without scheme, percent-decode, trim again, lowercase (DOI names are case-insensitive per the DOI Handbook). A closing bracket at the end is trimmed only when unbalanced, so SICI suffixes like `...(199706)...` keep theirs. `SHAPE` asks only for `10.`, a registrant code without a slash, a slash and a non-empty suffix with no whitespace; the Handbook allows any printable Unicode in the suffix, so nothing stricter is checked. Never touches the network.
+
+### app/lookup/doi_shape.py · tidy, with_orcids, strip_markup
+- refers-to: app/lookup/doi_shape.py :: tidy, date_or_none, with_orcids, strip_markup
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Shared by every DOI route. `tidy` keeps only the record's own field table (`fields.FIELDS`) plus `type`, so agency extras (`reference`, `link`, `indexed`, a `license` list of objects) never reach the store and `validate` passes. Names keep only the CSL name parts; their ORCID goes to `note` as `ORCID Given Family: https://orcid.org/...` through `with_orcids`. ISSN, ISBN and keyword lists join with ", " without repeats; any other list of strings keeps its first (title, container title). A date keeps its first group only, and a group with no year (Crossref sometimes sends `[[null]]`) is dropped rather than guessed. `strip_markup` removes `jats:title` blocks (usually the word Abstract), turns paragraph tags into line breaks, drops every other tag and unescapes entities.
+
+### app/lookup/doi_shape.py · tidy, license and non-text values
+- refers-to: app/lookup/doi_shape.py :: tidy (license branch, TEXT_FIELDS branch)
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The first real lookups of a Crossref journal article and chapter failed `validate` with "license must be text": doi.org's CSL-JSON from Crossref carries `license` as a list of objects. A `license` list now becomes its distinct `URL` strings joined with ", ", and any other text field holding an object or a list of objects is left out.
+
+### app/lookup/doi_crossref.py · TYPES, to_csl
+- refers-to: app/lookup/doi_crossref.py :: TYPES, DATE_ORDER, to_csl
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Maps the `message` of `api.crossref.org/works/{doi}` to CSL. `TYPES` covers all 30 ids that `api.crossref.org/types` listed on 2026-11-27; a type not in it leaves `type` out rather than guessing. `issued` is the first of `published`, `issued`, `published-print`, `published-online` that carries a year. A contributor with only `name` (an organisation) becomes `literal`. `article-number` goes to CSL `number`. Crossref's `URL` (a doi.org address) is kept as given.
+
+### app/lookup/doi_datacite.py · TYPES, to_csl
+- refers-to: app/lookup/doi_datacite.py :: TYPES, _type, _names, _issued, to_csl
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Maps `api.datacite.org/dois/{doi}` (`data.attributes`) to CSL. `TYPES` covers the 32 `resourceTypeGeneral` values of the DataCite Metadata Schema 4.6 appendix. The general type wins; DataCite's own `types.citeproc` is used only when the general type is missing or maps to `document`, bc it is a coarse `article` for many software and dataset records. The plain title (no `titleType`) wins over a subtitle. An `Organizational` creator, or one without family or given name, becomes `literal`; an ORCID comes from `nameIdentifiers` with scheme ORCID. `issued` is the `Issued` entry of `dates`, else `publicationYear`. `abstract` is the `Abstract` description. `container` gives container title, volume, issue and pages when DataCite fills it. `url` is the landing page DataCite registered.
+
+### app/lookup/doi.py · services and routes
+- refers-to: app/lookup/doi.py :: net.register calls, contact, _negotiated, _crossref, _datacite
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Four services, one per host. One real call on 2026-11-27 showed doi.org answering a CSL-JSON request with a 302 to `api.crossref.org/v1/works/{doi}/transform` for a Crossref DOI and to `data.crosscite.org/{doi}` for a DataCite DOI, so both hosts are registered or the net layer would refuse the redirect. The net layer checks the switch of the service the call started with: a redirect from `doi-org` reaches `api.crossref.org` even when the `crossref` switch is off. `contact` reads `FORMCITE_CONTACT_EMAIL` (the net layer has no contact setting) and sends it only as Crossref's `mailto` query parameter, only on the Crossref REST route; it is ignored unless it holds an `@` and no spaces. The DOI goes into a path with its slash kept and everything else percent-encoded.
+
+### app/lookup/doi.py · fetch, missing, merge
+- refers-to: app/lookup/doi.py :: fetch, _agency, missing, merge
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Route 1 is doi.org content negotiation. A 404 there is final (`NotFound`): the doi.org documentation says it means the DOI does not exist, so no agency is asked. Routes 2 and 3 (Crossref, then DataCite on a Crossref 404) run only when route 1 failed or `missing` names a gap: type, title, issued, an author or editor, and a container title for serial and in-book types. `merge` keeps every field of the better record and only adds keys it lacks, so route 1 wins on conflict. With nothing found, a failure from the agency routes is raised (a `NetworkOff` first, so an offline machine reads one plain sentence); with only 404s from both agencies, `NotFound`. `DOI` is always the cleaned DOI; `URL` appears only when a source sent one. The result runs through `normalize` and `validate`, so the store takes it as is.
+
+### app/lookup/pdf.py · identify
+- refers-to: app/lookup/pdf.py :: identify, _open, _checked
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Limits: 100 MB, a `%PDF-` header in the first 1024 bytes, the first five pages plus the last. pypdf is imported inside `_open` so the rest of the app imports without it; its logger is quietened bc a damaged file otherwise prints warnings on stderr. An encrypted file is tried with the empty password (owner-password-only files open that way), else `Invalid`. Any other failure to open is `Invalid` with a plain sentence; pypdf in non-strict mode recovers many truncated files, and those are read as far as they go. Metadata is the document information keys in `INFO_KEYS` plus the raw XMP packet, scanned as text. `_checked` runs each hit through the kind's `clean` when that module has landed (`checked: true`, a hit `clean` refuses is dropped); a kind whose module is missing keeps its hit with `checked: false`.
+
+### app/services/identify.py · identify_file, scan
+- refers-to: app/services/identify.py :: identify_file, _resolve, _create, _attach, _store
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The network call happens before the library session, so a failed lookup has touched neither the database nor the files folder. `_resolve` walks the ranked identifiers: a kind whose module has not landed, or a service that answers not found, moves on to the next identifier; `NetworkOff` answers the identifiers with `OFFLINE` and adds nothing; any other network error is raised as the plain `Invalid` it is. The item, its import batch and the attachment are written in one `db.tx`; a stored file is released again when the transaction fails, unless another attachment shares it. `move` is done as a copy inside the transaction and the source is removed only after the commit, so a failure never loses the person's file. With a duplicate and `on_duplicate="skip"` the file goes to the first match. `add=False` looks up and reports duplicates without writing. The flow mirrors `services/lookup.add` (batch, then `items.create`) rather than calling it, bc `add` commits the item before a file could be attached in the same transaction. `app.lookup` and `app.net.errors` load lazily.
+
+### app/routers/identify.py · identify_file, identify_scan
+- refers-to: app/routers/identify.py :: identify_file, identify_scan
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`POST /api/library/identify` `{path, attach?, add?, on_duplicate?}` and `POST /api/library/identify/scan` `{path}`, which only reads the file and never goes to the network. Both sit under `/api`, so the window-key guard in `app/main.py` covers them like every other route. Registered as group `identify` in `registry.py`.
+
+### app/cli_identify.py · register
+- refers-to: app/cli_identify.py :: register, _said, _scanned
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`./formcite cli identify FILE [--no-add] [--move|--link] [--add-duplicate] [--scan]`. A relative FILE resolves against `FORMCITE_CALLER_DIR` as `item attach` does. `--scan` is the command-line twin of the scan route and never goes to the network. Hooked into `app/cli.py` with one `__import__` line.
