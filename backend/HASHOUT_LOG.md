@@ -72,6 +72,7 @@ backend/
     │   ├── __init__.py        package marker
     │   ├── formatting.py      citations, bibliographies, style list through get_engine()
     │   ├── library.py         command layer: one connection per library, composes the store
+    │   ├── lookup.py          preview and add by identifier: resolve, duplicate check, lookup batch
     │   └── transfer.py        import batches, duplicate skip, export through the format registry
     ├── style/
     │   ├── __init__.py        get_engine(), the one shared style engine
@@ -151,6 +152,7 @@ backend/
 - [app/services/duplicates.py](#app-services-duplicates)
 - [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
+- [app/services/lookup.py](#app-services-lookup)
 - [app/services/transfer.py](#app-services-transfer)
 - [app/store/attachments.py](#app-store-attachments)
 - [app/store/batches.py](#app-store-batches)
@@ -728,6 +730,17 @@ The one command layer both `routers/library.py` and `cli.py` call; it imports ne
 - logged: v0.3.0 · 2026-11-27
 
 `attachment_add` runs `files.store` and `attachments.record` inside one `db.tx`; if recording fails the stored file is released again. `files.store` dedups by hash, so two rows can point at one stored file: `_release_files` deletes a stored file only when `attachments.by_sha256` shows no other copy or move row for that hash (link rows never own a stored file and are skipped). A `move` whose record then fails has already removed the source; the copy stays in the files folder only if another row shares it.
+
+---
+
+## app/services/lookup.py {#app-services-lookup}
+
+### app/services/lookup.py · preview and add
+- refers-to: app/services/lookup.py :: preview, add, kinds
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`lookup.resolve` runs before the library session is taken, so a slow service never holds the library lock, and any network error (`NetworkOff`, `NetworkError` as `Invalid`, `RemoteNotFound` as `NotFound`) leaves before anything is written. `preview` answers the record, its source and the duplicates `duplicates.find_for` would match, and writes nothing. `add` with `skip` answers the first existing match as `item` with `added: false` and no batch; otherwise it creates one import batch whose `source` is the lookup kind and whose `label` is the cleaned identifier, then the item in that batch, in one transaction. So a lookup shows up in `batches` and can be undone by deleting its batch like any import.
 
 ---
 
