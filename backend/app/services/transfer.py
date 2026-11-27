@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Callable
 
 from app import formats
-from app.services.library import _session
+from app.services.library import session
 from app.store import batches, db, items
 from app.store.errors import Invalid
 
@@ -126,18 +126,18 @@ def batch_trash(conn: sqlite3.Connection, batch_id: str) -> dict:
 
 
 def run_import_text(text: str, format: str, on_duplicate: str = "skip") -> dict:
-    with _session() as (_, conn):
+    with session() as (_, conn):
         return import_text(conn, text, format, on_duplicate=on_duplicate)
 
 
 def run_import_file(path: str, format: str | None = None, on_duplicate: str = "skip") -> dict:
-    with _session() as (_, conn):
+    with session() as (_, conn):
         return import_file(conn, path, format, on_duplicate=on_duplicate)
 
 
 def run_export(ids: list[str] | None = None, format: str = "bibtex", collection_id: str | None = None,
                tag: str | None = None) -> str:
-    with _session() as (_, conn):
+    with session() as (_, conn):
         return export(conn, ids, format, collection_id=collection_id, tag=tag)
 
 
@@ -146,10 +146,10 @@ def format_list() -> list[dict]:
 
 
 def batch_list() -> list[dict]:
-    with _session() as (_, conn):
+    with session() as (_, conn):
         return batches.list_batches(conn)
 
 
 def batch_delete(batch_id: str) -> dict:
-    with _session() as (_, conn):
+    with session() as (_, conn):
         return batch_trash(conn, batch_id)
