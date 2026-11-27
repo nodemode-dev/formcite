@@ -35,7 +35,8 @@ backend/
     │   └── window_key.py      window key, launch code exchange, write guard
     ├── formats/
     │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
-    │   └── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
+    │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
+    │   └── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -104,6 +105,7 @@ backend/
 - [app/core/window_key.py](#app-core-window-key)
 - [app/formats/__init__.py](#app-formats-init)
 - [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
+- [app/formats/bibtex_text.py](#app-formats-bibtex-text)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -638,6 +640,17 @@ Keys are stored, not computed on read: with 2,000 items a computed lookup would 
 - logged: v0.3.0 · 2026-11-26
 
 Every table, index and the `items_fts` FTS5 table, described column by column in `docs/SCHEMA.md`. Child tables cascade on item delete. A later change is a new numbered file; never edit an applied one. The file must not contain `BEGIN` or `COMMIT`: `db.migrate` wraps it.
+
+---
+
+## app/store/migrations/0002_match_keys.sql {#app-store-migrations-0002}
+
+### app/store/migrations/0002_match_keys.sql · schema version 2
+- refers-to: app/store/migrations/0002_match_keys.sql :: match_keys
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One row per item: `doi_key`, `title_key`, `source`. Partial indexes on each key skip the empty ones. The table starts empty; `matchkeys.refresh` fills it (see that section for why the SQL cannot).
 
 ---
 
