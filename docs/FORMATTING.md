@@ -11,6 +11,8 @@ FormCite formats in-text citations and bibliographies in the engine only, behind
 | `cite(conn, ids, style, locale="en-US", *, locators=None)` | one in-text citation for the whole group of ids: `{engine, style, locale, ids, text, html}` |
 | `bibliography(conn, ids, style, locale)` | entries in the style's order: `{engine, style, locale, entries: [{id, text, html}], text, html}` |
 | `preview(csl_list, style, locale)` | the same for CSL-JSON records that are not in the library: `{citation: {text, html}, entries, text, html}` |
+| `locales()` | `{default, locales}`: the locale codes the engine bundles, sorted |
+| `format_with_style(ids, style_xml, locale)` | a citation and a bibliography rendered with a person's own independent CSL style, given as the file's text: `{citation, bibliography}` in the shapes above; the `style` field is the file's own title. A file that does not parse, or a dependent style, is `Invalid` |
 
 `locators` maps an item id to a locator string (`"12"`, read as a page) or to `{"locator": "4", "label": "chapter"}` with a CSL locator label. Ids are cited in the order given (the style may reorder them, as APA does) and a repeated id counts once. Bibliography `text` joins the entries with new lines; `html` wraps them as `<div class="csl-bib-body"><div class="csl-entry">...</div></div>` around the simple inline markup the engine writes (`<span style="font-style: italic;">`, `<a href>`). In `preview` a record without an `id` gets `preview-1`, `preview-2` and so on.
 
@@ -40,6 +42,8 @@ Under `/api/format`:
 | `POST /cite` | `{ids, style, locale?, locators?}` | `cite(...)` |
 | `POST /bibliography` | `{ids, style, locale?}` | `bibliography(...)` |
 | `POST /preview` | `{items, style, locale?}` | `preview(...)` |
+| `GET /locales` | | `locales()` |
+| `POST /own-style` | `{ids, style_xml, locale?}` | `format_with_style(...)` |
 
 The window key: the engine's guard (`WindowKeyGuard` in `backend/app/core/window_key.py`) lets through GET, HEAD and OPTIONS, and `/api/window/key`, without the key. It does not look at what a route does, so a POST that changes nothing is treated like any write: `POST /cite`, `/bibliography` and `/preview` need the `x-formcite-window-key` header and answer 403 `{"detail": "Only the FormCite window can do this"}` without it. These routes follow the guard as it is; only the two GET routes are open to an agent without the key.
 
@@ -47,8 +51,12 @@ The window key: the engine's guard (`WindowKeyGuard` in `backend/app/core/window
 
 ```
 ./formcite cli format --style NAME --ids ID [ID ...] [--locale L] [--html]
+./formcite cli format --style-file PATH --ids ID [ID ...] [--locale L] [--html]
 ./formcite cli styles [--all]
+./formcite cli locales
 ```
+
+`--style-file` takes your own independent `.csl` file in place of `--style`; give exactly one of the two. A relative path is read from where you ran the command.
 
 `format` cites the ids together and lists their bibliography entries. Like every verb it prints JSON on stdout (`{engine, style, locale, citation, bibliography: [{id, entry}]}`, plain text or with `--html` the simple HTML) and a readable form on stderr: the style line, `Citation: ...`, then one indented line per entry. `styles` prints the common list, `--all` every name.
 
