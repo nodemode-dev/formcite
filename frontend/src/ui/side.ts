@@ -1,7 +1,7 @@
 import type { Engine, Scope } from '../engine';
 import { ALL } from '../engine';
-import { flattenTree, formatCount, scopeKey, type TreeEntry } from '../engine/side';
-import { sideApi } from '../io/side';
+import { flattenTree, formatCount, scopeKey, sortTags, type TreeEntry } from '../engine/side';
+import { sideApi, type TagRow } from '../io/side';
 import { el, patchList, pendingClass, q, setClass, setText, setStyleVar } from './dom';
 
 const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
@@ -10,6 +10,7 @@ const SIDE_ICONS: Record<string, string> = {
   all: `<svg ${S}><rect x="4" y="4.5" width="16" height="4" rx="1.2"/><rect x="4" y="10" width="16" height="4" rx="1.2"/><rect x="4" y="15.5" width="16" height="4" rx="1.2"/></svg>`,
   unfiled: `<svg ${S}><path d="M4 13.5l2.2-7.2a1.5 1.5 0 0 1 1.4-1.1h8.8a1.5 1.5 0 0 1 1.4 1.1l2.2 7.2v4.5a1.5 1.5 0 0 1-1.5 1.5H5.5A1.5 1.5 0 0 1 4 18z"/><path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20"/></svg>`,
   folder: `<svg ${S}><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>`,
+  tag: `<svg ${S}><path d="M3.5 12.1V5.5a2 2 0 0 1 2-2h6.6l8.4 8.4a2 2 0 0 1 0 2.8l-5.8 5.8a2 2 0 0 1-2.8 0z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>`,
 };
 
 function sideIcon(name: string): string {
@@ -21,6 +22,8 @@ interface Pane {
   fixed: HTMLUListElement;
   tree: HTMLUListElement;
   collMsg: HTMLElement;
+  tags: HTMLUListElement;
+  tagMsg: HTMLElement;
 }
 
 function rowShell(kind: string, iconName: string): HTMLLIElement {
@@ -31,7 +34,7 @@ function rowShell(kind: string, iconName: string): HTMLLIElement {
 
 function markActive(pane: Pane, scope: Scope): void {
   const key = scopeKey(scope);
-  for (const list of [pane.fixed, pane.tree]) {
+  for (const list of [pane.fixed, pane.tree, pane.tags]) {
     for (const node of Array.from(list.children) as HTMLElement[]) {
       const on = node.dataset.scope === key;
       setClass(node, 'is-active', on);
@@ -69,12 +72,40 @@ async function loadCollections(pane: Pane): Promise<void> {
   }
 }
 
+function updateTag(node: HTMLElement, tag: TagRow, pane: Pane): void {
+  setText(node.querySelector('.fc-side-name'), tag.name);
+  setText(node.querySelector('.fc-side-count'), formatCount(tag.item_count));
+  node.dataset.scope = scopeKey({ kind: 'tag', id: tag.id });
+  node.dataset.name = tag.name;
+  setClass(node, 'is-active', node.dataset.scope === scopeKey(pane.engine.library.scope));
+}
+
+async function loadTags(pane: Pane): Promise<void> {
+  const done = pendingClass(pane.tags);
+  try {
+    const tags = sortTags(await sideApi.tags());
+    patchList(pane.tags, tags, {
+      key: (t) => t.id,
+      create: (t) => { const n = rowShell('tag', 'tag'); updateTag(n, t, pane); return n; },
+      update: (n, t) => updateTag(n, t, pane),
+    });
+    setText(pane.tagMsg, tags.length ? '' : 'No tags yet.');
+    setClass(pane.tagMsg, 'is-error', false);
+  } catch (err) {
+    setText(pane.tagMsg, (err as Error).message);
+    setClass(pane.tagMsg, 'is-error', true);
+  } finally {
+    done();
+  }
+}
+
 function pick(pane: Pane, node: HTMLElement): void {
   const lib = pane.engine.library;
   const kind = node.dataset.kind;
   if (kind === 'all') lib.setScope(ALL);
   else if (kind === 'unfiled') lib.setScope({ kind: 'unfiled', id: '', label: 'Unfiled' });
   else if (kind === 'collection') lib.setScope({ kind: 'collection', id: node.dataset.key ?? '', label: node.dataset.name ?? '' });
+  else if (kind === 'tag') lib.setScope({ kind: 'tag', id: node.dataset.key ?? '', label: node.dataset.name ?? '' });
   else return;
   lib.setView('library');
 }
@@ -96,7 +127,14 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   fixed.append(all, unfiled);
   collMsg.before(fixed, tree);
 
-  const pane: Pane = { engine, fixed, tree, collMsg };
+  const tagSec = q(host, '[data-section="tags"]');
+  const tagMsg = q(tagSec, '.fc-empty');
+  tagMsg.classList.add('fc-side-msg');
+  setText(tagMsg, '');
+  const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
+  tagMsg.before(tags);
+
+  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg };
 
   host.addEventListener('click', (ev) => {
     const target = ev.target as HTMLElement;
@@ -109,4 +147,5 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   engine.library.events.on('scope', (s) => markActive(pane, s));
   markActive(pane, engine.library.scope);
   void loadCollections(pane);
+  void loadTags(pane);
 }
