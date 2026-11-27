@@ -63,6 +63,8 @@ def _date(value):
         return {"date-parts": [[value]]}
     if isinstance(value, str):
         text = _squash(value)
+        if not text:
+            return None
         parts = _parts_from_text(text)
         return {"date-parts": [parts]} if parts else {"raw": text}
     if not isinstance(value, dict):
@@ -118,8 +120,8 @@ def normalize(csl: dict) -> dict:
             value = _doi(value)
         elif key == "page":
             value = _page(value)
-        elif key in NUMBER_FIELDS and isinstance(value, str):
-            value = _squash(value)
+        elif key in NUMBER_FIELDS and isinstance(value, (str, int)) and not isinstance(value, bool):
+            value = _squash(str(value))
         else:
             value = _text(key, value)
         if value in ("", [], None):
