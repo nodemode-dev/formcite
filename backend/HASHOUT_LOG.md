@@ -25,6 +25,7 @@ backend/
 └── app/
     ├── __init__.py            __version__
     ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
+    ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
     │   ├── __init__.py        package marker
@@ -36,6 +37,7 @@ backend/
     ├── formats/
     │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
     │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
+    │   ├── bibtex_names.py    BibTeX name lists to CSL names (First, von, Last, Jr) and back
     │   ├── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
     │   ├── csljson.py         CSL-JSON format: shape checks with line numbers, stable writer
     │   ├── ris.py             RIS format: NAME, EXTENSIONS, parse, dump
@@ -103,6 +105,7 @@ backend/
 - [.env.example](#env-example)
 - [app/__init__.py](#app-init)
 - [app/cli.py](#app-cli)
+- [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
 - [app/core/config.py](#app-core-config)
@@ -112,6 +115,7 @@ backend/
 - [app/core/window_key.py](#app-core-window-key)
 - [app/formats/__init__.py](#app-formats-init)
 - [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
+- [app/formats/bibtex_names.py](#app-formats-bibtex-names)
 - [app/formats/bibtex_text.py](#app-formats-bibtex-text)
 - [app/formats/csljson.py](#app-formats-csljson)
 - [app/formats/ris.py and ris_*.py](#app-formats-ris)
@@ -239,6 +243,17 @@ Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from
 
 ---
 
+## app/cli_transfer.py {#app-cli-transfer}
+
+### app/cli_transfer.py · import, export, formats
+- refers-to: app/cli_transfer.py :: register, _export, _from_caller
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Hooked into `cli.py` by one `__import__("app.cli_transfer", ...).register(sub)` line in `parser`. File paths resolve against `FORMCITE_CALLER_DIR` (set by the `./formcite` launcher) like `item attach`. `import` prints the service answer as JSON. `export` without `--out` cannot go through `cli.main`, which JSON-dumps every result: it writes the raw text to stdout, the sentence to stderr, closes the library connections and leaves with `SystemExit(0)`. With `--out` it writes the file and returns `{path, format, bytes}` like any other verb.
+
+---
+
 ## app/main.py {#app-main}
 
 ### app/main.py · middleware order
@@ -358,6 +373,15 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - logged: v0.4.0 · 2026-11-27
 
 Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as btxdoc allows comments outside entries. `@comment` skips one balanced block, `@preamble` is read and dropped, `@string` defines a macro usable after it. Values are braces, quotes (a `"` inside must sit in braces), bare digits or a macro, joined with `#`. Month macros `jan` to `dec` expand to their own three letters so the mapper can turn them into numbers. Values keep inner braces and LaTeX; bibtex_text.py cleans them. Entry types and field names are lowercased. Any syntax fault raises `Invalid` with the line counted from the start of the text.
+
+## app/formats/bibtex_names.py {#app-formats-bibtex-names}
+
+### app/formats/bibtex_names.py · parse_name, dump_name
+- refers-to: app/formats/bibtex_names.py :: parse_name, _is_von, _von_last, dump_name
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Follows btxdoc's name rules: names split on `and` at brace level 0; forms "First von Last", "von Last, First", "von Last, Jr, First"; a token is von when its first letter at brace level 0 is lower case (for a leading `{\cmd x}` special character, the letter after the command decides); the last token is always Last. One fully braced token becomes CSL `literal` (a corporate name). `others` is dropped. von goes to `non-dropping-particle`, Jr to `suffix`. The writer always uses the comma form and braces a family name with a space so it is never split into First tokens.
 
 ## app/formats/bibtex_text.py {#app-formats-bibtex-text}
 

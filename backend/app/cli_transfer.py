@@ -1,0 +1,58 @@
+import os
+import sys
+from pathlib import Path
+
+from app.services import library
+from app.services import transfer as svc
+from app.services.transfer import ON_DUPLICATE
+
+CALLER_ENV = "FORMCITE_CALLER_DIR"
+
+
+def _from_caller(path: str) -> str:
+    return str(Path(os.environ.get(CALLER_ENV) or os.getcwd()) / Path(path).expanduser())
+
+
+def _imported(result: dict, args) -> str:
+    return (
+        f"Imported {len(result['added'])} items from {Path(args.file).name} as {result['format']} "
+        f"(batch {result['batch_id']}); skipped {len(result['skipped'])} duplicates, {len(result['failed'])} failed."
+    )
+
+
+def _export(args) -> dict:
+    text = svc.run_export(args.ids or None, args.format, args.collection, args.tag)
+    if args.out:
+        target = Path(_from_caller(args.out))
+        target.write_text(text, encoding="utf-8")
+        return {"path": str(target), "format": args.format, "bytes": len(text.encode("utf-8"))}
+    sys.stdout.write(text if text.endswith("\n") or not text else text + "\n")
+    sys.stdout.flush()
+    print(f"Exported as {args.format}.", file=sys.stderr)
+    library.close_all()
+    raise SystemExit(0)
+
+
+def _formats_said(result: list[dict], args) -> str:
+    ready = [f["name"] for f in result if f["available"]]
+    return f"Formats available: {', '.join(ready) or 'none'}."
+
+
+def register(sub) -> None:
+    imp = sub.add_parser("import", help="import references from a BibTeX, RIS or CSL-JSON file")
+    imp.add_argument("file")
+    imp.add_argument("--format", metavar="NAME", help="format name (default: detect from the file)")
+    imp.add_argument("--duplicates", choices=ON_DUPLICATE, default="skip", help="skip (default) or add items already in the library")
+    imp.set_defaults(
+        run=lambda a: svc.run_import_file(_from_caller(a.file), a.format, a.duplicates),
+        say=_imported,
+    )
+    exp = sub.add_parser("export", help="export items as BibTeX, RIS or CSL-JSON (default: the whole library as BibTeX)")
+    exp.add_argument("--format", metavar="NAME", default="bibtex")
+    exp.add_argument("--ids", nargs="+", metavar="ID")
+    exp.add_argument("--collection", metavar="ID")
+    exp.add_argument("--tag", metavar="NAME")
+    exp.add_argument("--out", metavar="FILE", help="write to a file instead of stdout")
+    exp.set_defaults(run=_export, say=lambda r, a: f"Exported as {r['format']} to {r['path']} ({r['bytes']} bytes).")
+    sub.add_parser("formats", help="list import and export formats").set_defaults(
+        run=lambda a: svc.format_list(), say=_formats_said)
