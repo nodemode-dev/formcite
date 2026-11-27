@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.8.0
+Current build version: v0.9.0
 Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
 
 ---
@@ -1661,3 +1661,11 @@ New in v0.7.0 (2026-11-27). `POST /api/library/identify/upload?name=` reads the 
 ## app/routers/window.py, app/services/window_rows.py {#app-window-row-position}
 
 New in v0.8.0 (2026-11-27). `GET /api/library/rows/{id}/position` takes the same `scope`, `id`, `q`, `sort` and `desc` as `GET /api/library/rows` and returns `{index, total}`. The index is `ROW_NUMBER() OVER (ORDER BY ...) - 1` built from the same `SORTS` expression, direction and `i.id` tie-break, under the same `_where`, so it can never disagree with the rows route. It is `-1` when the item exists but is outside the scope or filter (a trashed item is always `-1`), and the route answers 404 when no item has that id. Checked against `list_rows` on 2,002 items: year descending at offsets 700 to 702 and title with `q=river` at offsets 100 and 101 all matched.
+
+## app/routers/window.py, app/services/window_rows.py {#app-window-position-trashed}
+
+New in v0.9.0 (2026-11-27). `include_trashed=true` on the position route replaces the first `_where` clause (`i.trashed_at IS NULL`) with `(i.trashed_at IS NULL OR i.id = ?)` for the ranking only, so a just-trashed item is ranked among the live rows under the same `SORTS` order and `i.id` tie-break, and `total` still counts live rows. The answer then carries `include_trashed: true` so a window can tell an engine that ignored the flag. A purged item has no row and answers 404 `no item {id}`; Starlette's missing-route 404 says `Not Found`, which is how the window tells them apart.
+
+## app/store/items.py {#app-items-title-required}
+
+New in v0.9.0 (2026-11-27). `create` refuses a title that is empty or only white space with `Invalid("A title is required.")` (HTTP 422 through the routers, a line on stderr in the CLI) when no `batch_id` is given, which is every interactive path (`POST /api/library/items`, `item add`, the MCP add tool); `update` refuses it only when the item holds a non-blank title, so an old title-less item can still be edited in other fields. The model has no type that exempts a title (`title` is TEXT for ALL types in `record/fields.py`), so the rule covers every type, as the window already did. Import, lookup and identify pass a `batch_id` and keep their old behaviour: a BibTeX, RIS and CSL JSON entry with no title still imports with an empty title (checked: 2 of 2, 2 of 2 and 1 of 1 added, 0 failed). The twelve style regression cases pass.

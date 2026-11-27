@@ -1,5 +1,5 @@
 import type { Library } from './library';
-import { fetchPosition, fetchRow, fetchRows, type Row } from '../io/itemlist';
+import { fetchPosition, fetchRow, fetchRows, isUnknown, type PositionAnswer, type Row, type RowPosition, type RowQuery } from '../io/itemlist';
 
 export const PAGE = 200;
 
@@ -80,12 +80,54 @@ export class ItemListModel {
     }
   }
 
-  remove(ids: string[]): void {
+  private where(): Omit<RowQuery, 'offset' | 'limit'> {
+    return { scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort };
+  }
+
+  private commit(next: Map<number, Row>, total: number): void {
+    this.cache = next;
+    this.index.clear();
+    for (const [i, r] of this.cache) this.index.set(r.id, i);
+    for (const c of this.pending.values()) c.abort();
+    this.pending.clear();
+    this.spans.clear();
+    this.total = Math.max(0, total);
+    this.lib.setCounts({ shown: this.total, total: this.total });
+    this.sink.reset(this.total);
+  }
+
+  private queue: Promise<void> = Promise.resolve();
+
+  remove(ids: string[]): Promise<void> {
+    this.queue = this.queue.then(() => this.removeNow(ids));
+    return this.queue;
+  }
+
+  insert(ids: string[]): Promise<void> {
+    this.queue = this.queue.then(() => this.insertNow(ids));
+    return this.queue;
+  }
+
+  private async removeNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
+    const gen = this.generation;
     const gone = new Set<number>();
-    let unknown = 0;
-    for (const id of ids) { const i = this.indexOf(id); if (i >= 0) gone.add(i); else unknown++; }
-    if (unknown) { this.reload(); return; }
+    const unseen: string[] = [];
+    for (const id of new Set(ids)) { const i = this.indexOf(id); if (i >= 0) gone.add(i); else unseen.push(id); }
+    if (unseen.length) {
+      let answers: PositionAnswer[];
+      try { answers = await Promise.all(unseen.map((id) => fetchPosition(id, this.where(), true))); } catch (e) {
+        if (gen === this.generation) this.sink.error(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      if (gen !== this.generation) return;
+      for (const a of answers) {
+        if (a === null || a === 'unknown') { this.reload(); return; }
+        if (a.index >= 0) gone.add(a.index);
+      }
+      const after = (answers[0] as RowPosition).total;
+      if (after !== this.total - gone.size) { this.reload(); return; }
+    }
     if (!gone.size) return;
     const order = Array.from(gone).sort((a, b) => a - b);
     const next = new Map<number, Row>();
@@ -95,47 +137,49 @@ export class ItemListModel {
       while (lo < hi) { const m = (lo + hi) >> 1; if (order[m] < i) lo = m + 1; else hi = m; }
       next.set(i - lo, r);
     }
-    this.cache = next;
-    this.index.clear();
-    for (const [i, r] of this.cache) this.index.set(r.id, i);
-    for (const c of this.pending.values()) c.abort();
-    this.pending.clear();
-    this.spans.clear();
-    this.total =Math.max(0, this.total - gone.size);
-    this.lib.setCounts({ shown: this.total, total: this.total });
-    this.sink.reset(this.total);
+    this.commit(next, this.total - gone.size);
   }
 
-  async insert(ids: string[]): Promise<void> {
+  private async insertNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
     const gen = this.generation;
-    for (const id of ids) {
-      if (this.indexOf(id) >= 0) continue;
-      try {
-        const r = await fetchRow(id);
-        if (gen !== this.generation) return;
-        const pos = await fetchPosition(id, { scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort });
-        if (gen !== this.generation) return;
-        if (!pos || (pos.index >= 0 && pos.total !== this.total + 1)) { this.reload(); return; }
-        if (pos.index < 0) continue;
-        const at = pos.index;
-        const next = new Map<number, Row>();
-        for (const [i, x] of this.cache) next.set(i >= at ? i + 1 : i, x);
-        next.set(at, r);
-        this.cache = next;
-        this.index.clear();
-        for (const [i, x] of this.cache) this.index.set(x.id, i);
-        for (const c of this.pending.values()) c.abort();
-        this.pending.clear();
-        this.spans.clear();
-        this.total = pos.total;
-        this.lib.setCounts({ shown: this.total, total: this.total });
-        this.sink.reset(this.total);
-      } catch (e) {
-        if (gen === this.generation) this.sink.error(e instanceof Error ? e.message : String(e));
-        return;
-      }
+    const fresh = Array.from(new Set(ids)).filter((id) => this.indexOf(id) < 0);
+    if (!fresh.length) return;
+    let answers: PositionAnswer[];
+    try { answers = await Promise.all(fresh.map((id) => fetchPosition(id, this.where()))); } catch (e) {
+      if (gen === this.generation) this.sink.error(e instanceof Error ? e.message : String(e));
+      return;
     }
+    if (gen !== this.generation) return;
+    const placed: { at: number; id: string; row?: Row }[] = [];
+    let total = this.total;
+    for (let k = 0; k < fresh.length; k++) {
+      const a = answers[k];
+      if (a === 'unknown') continue;
+      if (a === null) { this.reload(); return; }
+      if (a.index >= 0) { placed.push({ at: a.index, id: fresh[k] }); total = a.total; }
+    }
+    if (!placed.length) return;
+    if (total !== this.total + placed.length) { this.reload(); return; }
+    let rows: Row[];
+    try { rows = await Promise.all(placed.map((p) => fetchRow(p.id))); } catch (e) {
+      if (gen !== this.generation) return;
+      if (isUnknown(e)) { this.reload(); return; }
+      this.sink.error(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    if (gen !== this.generation) return;
+    placed.forEach((p, k) => { p.row = rows[k]; });
+    placed.sort((a, b) => a.at - b.at);
+    const ats = placed.map((p) => p.at);
+    const next = new Map<number, Row>();
+    let c = 0;
+    for (const i of Array.from(this.cache.keys()).sort((a, b) => a - b)) {
+      while (c < ats.length && ats[c] <= i + c) c++;
+      next.set(i + c, this.cache.get(i) as Row);
+    }
+    for (const p of placed) next.set(p.at, p.row as Row);
+    this.commit(next, total);
   }
 
   async refreshOne(id: string): Promise<void> {

@@ -1,5 +1,5 @@
 import type { Engine } from '../engine';
-import { DetailModel, FIELDS, TYPES, fieldText, sizeText, type DetailState, type FieldSpec } from '../engine/detail';
+import { DetailModel, FIELDS, ROLES, TYPES, creatorBlank, fieldText, newCreator, sizeText, type Creator, type DetailState, type FieldSpec } from '../engine/detail';
 import type { Attachment, ItemDetail, Note } from '../io/detail';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
 import { toast } from './toast';
@@ -8,7 +8,57 @@ const ICON = {
   trash: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
   open: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/></svg>',
   remove: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  up: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg>',
+  down: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>',
+  org: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3 13.5V4l5-2 5 2v9.5M2 13.5h12M6 6.5h1M9 6.5h1M6 9h1M9 9h1"/></svg>',
+  add: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',
 };
+
+const ROLE_OPTIONS = ROLES.map((r) => `<option value="${r}">${r}</option>`).join('');
+
+const CREATORS = `<div class="fc-dt-cr-sec">
+  <div class="fc-dt-cr-head"><span class="fc-dt-label">Creators</span><span class="fc-dt-mark" aria-hidden="true"></span></div>
+  <div class="fc-dt-cr-box" role="list" aria-label="Creators"></div>
+  <div class="fc-dt-cr-foot"><button type="button" class="fc-dt-btn fc-dt-cr-add">${ICON.add}<span>Add creator</span></button></div>
+  <p class="fc-dt-error fc-dt-cr-error" role="alert"></p>
+</div>`;
+
+function creatorRow(c: Creator): HTMLElement {
+  const node = el(`<div class="fc-dt-cr" role="listitem">
+    <input class="fc-dt-input fc-dt-cr-family" type="text" spellcheck="false" autocomplete="off" placeholder="Family" aria-label="Family name">
+    <input class="fc-dt-input fc-dt-cr-given" type="text" spellcheck="false" autocomplete="off" placeholder="Given" aria-label="Given name">
+    <select class="fc-dt-input fc-dt-cr-role" aria-label="Role">${ROLE_OPTIONS}</select>
+    <button type="button" class="fc-dt-cr-btn fc-dt-cr-single" tabindex="-1" aria-pressed="false" title="One name field, for an institution">${ICON.org}</button>
+    <button type="button" class="fc-dt-cr-btn fc-dt-cr-up" tabindex="-1" title="Move up (Alt+Up)">${ICON.up}</button>
+    <button type="button" class="fc-dt-cr-btn fc-dt-cr-down" tabindex="-1" title="Move down (Alt+Down)">${ICON.down}</button>
+    <button type="button" class="fc-dt-cr-btn fc-dt-cr-x" tabindex="-1" title="Remove creator">${ICON.remove}</button>
+  </div>`);
+  fillCreator(node, c);
+  return node;
+}
+
+function fillCreator(node: HTMLElement, c: Creator): void {
+  const family = q<HTMLInputElement>(node, '.fc-dt-cr-family');
+  const given = q<HTMLInputElement>(node, '.fc-dt-cr-given');
+  const role = q<HTMLSelectElement>(node, '.fc-dt-cr-role');
+  setClass(node, 'is-single', c.single);
+  const single = q(node, '.fc-dt-cr-single');
+  if (single.getAttribute('aria-pressed') !== String(c.single)) single.setAttribute('aria-pressed', String(c.single));
+  const famText = c.single ? c.literal : c.family;
+  if (family.value !== famText) family.value = famText;
+  if (given.value !== c.given) given.value = c.given;
+  const ph = c.single ? 'Institution name' : 'Family';
+  if (family.placeholder !== ph) family.placeholder = ph;
+  if (role.value !== c.role) role.value = c.role;
+  setClass(node, 'is-error', false);
+}
+
+function readRow(node: HTMLElement, base: Creator): Creator {
+  const family = q<HTMLInputElement>(node, '.fc-dt-cr-family').value;
+  const given = q<HTMLInputElement>(node, '.fc-dt-cr-given').value;
+  const role = q<HTMLSelectElement>(node, '.fc-dt-cr-role').value;
+  return base.single ? { ...base, role, literal: family, given: '', family: '' } : { ...base, role, family, given, literal: '' };
+}
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -80,6 +130,177 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     return { spec, node, control: q<Control>(node, '.fc-dt-input'), busy: null };
   });
 
+  const crSec = el(CREATORS);
+  (rows.find((r) => r.spec.key === 'title')?.node ?? fieldsHost.firstElementChild)?.after(crSec);
+  const crBox = q(crSec, '.fc-dt-cr-box');
+  const crError = q(crSec, '.fc-dt-cr-error');
+  const crHead = q(crSec, '.fc-dt-cr-head');
+  const showCrError = (text: string): void => { setText(crError, text); setTitle(crError, text); };
+  let draft: Creator[] = [];
+  let draftFor = '';
+  let crBusy: Disposer | null = null;
+
+  function paintCreators(): void {
+    const id = model.current?.id ?? '';
+    const saved = model.creators.map((c) => ({ ...c }));
+    const extra = id === draftFor ? draft.filter((d) => !saved.some((s) => s.key === d.key) && !model.creators.some((s) => s.key === d.key) && creatorBlank(d)) : [];
+    draftFor = id;
+    draft = [...saved, ...extra];
+    patchList(crBox, draft, { key: (c) => c.key, create: creatorRow, update: fillCreator });
+  }
+
+  const nodeOf = (key: string): HTMLElement | null => crBox.querySelector<HTMLElement>(`.fc-dt-cr[data-key="${CSS.escape(key)}"]`);
+  const indexOf = (node: HTMLElement): number => draft.findIndex((c) => c.key === node.dataset.key);
+
+  function syncDraft(): void {
+    for (const node of crBox.querySelectorAll<HTMLElement>('.fc-dt-cr')) {
+      const i = indexOf(node);
+      if (i >= 0) draft[i] = readRow(node, draft[i]);
+    }
+  }
+
+  async function saveCreators(next: Creator[], row: HTMLElement | null): Promise<void> {
+    crBusy?.();
+    crBusy = delayedIndicator(() => setClass(crHead, 'is-saving', true), () => setClass(crHead, 'is-saving', false));
+    draft = next;
+    try {
+      await model.saveCreators(next);
+      showCrError('');
+      paintCreators();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      showCrError(`Creators: ${msg}`);
+      draft = model.creators.map((c) => ({ ...c }));
+      patchList(crBox, draft, { key: (c) => c.key, create: creatorRow, update: fillCreator });
+      if (row?.isConnected) setClass(row, 'is-error', true);
+    } finally {
+      crBusy?.();
+      crBusy = null;
+    }
+  }
+
+  function commitRow(node: HTMLElement): void {
+    if (!model.current) return;
+    syncDraft();
+    const i = indexOf(node);
+    if (i < 0) return;
+    if (creatorBlank(draft[i]) && !model.creators.some((c) => c.key === draft[i].key)) return;
+    void saveCreators([...draft], node);
+  }
+
+  function addCreator(): void {
+    if (!model.current) return;
+    syncDraft();
+    const c = newCreator(draft.length ? draft[draft.length - 1].role : 'author');
+    draft.push(c);
+    patchList(crBox, draft, { key: (x) => x.key, create: creatorRow, update: fillCreator });
+    const node = nodeOf(c.key);
+    if (node) { q<HTMLInputElement>(node, '.fc-dt-cr-family').focus(); node.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  function moveRow(node: HTMLElement, by: number): void {
+    syncDraft();
+    const i = indexOf(node);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= draft.length) return;
+    const next = [...draft];
+    [next[i], next[j]] = [next[j], next[i]];
+    draft = next;
+    const other = nodeOf(next[i].key);
+    if (other) {
+      other.dataset.key = next[j].key;
+      node.dataset.key = next[i].key;
+      fillCreator(node, next[i]);
+      fillCreator(other, next[j]);
+      other.scrollIntoView({ block: 'nearest' });
+    }
+    void saveCreators(next, node);
+  }
+
+  const crArmed = new Map<string, number>();
+  function removeRow(node: HTMLElement, btn: HTMLElement): void {
+    const key = node.dataset.key ?? '';
+    const disarm = (): void => { clearTimeout(crArmed.get(key)); crArmed.delete(key); setClass(btn, 'is-armed', false); setTitle(btn, 'Remove creator'); };
+    if (!crArmed.has(key)) {
+      setClass(btn, 'is-armed', true);
+      setTitle(btn, 'Click again to remove');
+      crArmed.set(key, window.setTimeout(disarm, 3000));
+      return;
+    }
+    disarm();
+    syncDraft();
+    const next = draft.filter((c) => c.key !== key);
+    draft = next;
+    patchList(crBox, draft, { key: (x) => x.key, create: creatorRow, update: fillCreator });
+    void saveCreators(next, null);
+  }
+
+  function toggleSingle(node: HTMLElement): void {
+    syncDraft();
+    const i = indexOf(node);
+    if (i < 0) return;
+    const c = draft[i];
+    draft[i] = c.single
+      ? { ...c, single: false, family: c.literal, given: '', literal: '' }
+      : { ...c, single: true, literal: [c.given, c.family].filter((s) => s.trim()).join(' '), family: '', given: '' };
+    fillCreator(node, draft[i]);
+    q<HTMLInputElement>(node, '.fc-dt-cr-family').focus();
+    if (!creatorBlank(draft[i])) void saveCreators([...draft], node);
+  }
+
+  q(crSec, '.fc-dt-cr-add').addEventListener('click', addCreator);
+  crBox.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLElement>('.fc-dt-cr-btn');
+    const node = btn?.closest<HTMLElement>('.fc-dt-cr');
+    if (!btn || !node || !model.current) return;
+    if (btn.classList.contains('fc-dt-cr-up')) moveRow(node, -1);
+    else if (btn.classList.contains('fc-dt-cr-down')) moveRow(node, 1);
+    else if (btn.classList.contains('fc-dt-cr-x')) removeRow(node, btn);
+    else if (btn.classList.contains('fc-dt-cr-single')) toggleSingle(node);
+  });
+  crBox.addEventListener('change', (e) => {
+    const node = (e.target as Element).closest<HTMLElement>('.fc-dt-cr');
+    if (node && (e.target as Element).classList.contains('fc-dt-cr-role')) commitRow(node);
+  });
+  crBox.addEventListener('focusout', (e) => {
+    const node = (e.target as Element).closest<HTMLElement>('.fc-dt-cr');
+    const to = e.relatedTarget as Node | null;
+    if (!node || (to && node.contains(to))) return;
+    syncDraft();
+    const i = indexOf(node);
+    if (i >= 0 && creatorBlank(draft[i]) && !model.creators.some((c) => c.key === draft[i].key)) {
+      draft.splice(i, 1);
+      node.remove();
+      return;
+    }
+    commitRow(node);
+  });
+  crBox.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement;
+    const node = target.closest<HTMLElement>('.fc-dt-cr');
+    if (!node || !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    if (e.key === 'Escape') {
+      const saved = model.creators.find((c) => c.key === node.dataset.key);
+      const i = indexOf(node);
+      if (saved && i >= 0) { draft[i] = { ...saved }; fillCreator(node, saved); }
+      else if (i >= 0) { draft.splice(i, 1); node.remove(); }
+      showCrError('');
+      target.blur();
+    } else if (e.key === 'Enter' && target instanceof HTMLInputElement) {
+      e.preventDefault();
+      const last = node === crBox.lastElementChild;
+      commitRow(node);
+      if (last && (target.classList.contains('fc-dt-cr-given') || node.classList.contains('is-single'))) addCreator();
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const key = node.dataset.key ?? '';
+      moveRow(node, e.key === 'ArrowUp' ? -1 : 1);
+      const moved = nodeOf(key);
+      const cls = Array.from(target.classList).find((c) => c.startsWith('fc-dt-cr-'));
+      if (moved && cls) q<HTMLElement>(moved, `.${cls}`).focus();
+    }
+  });
+
   let loadBusy: Disposer | null = null;
   const showError = (text: string): void => { setText(error, text); setTitle(error, text); };
 
@@ -108,6 +329,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
       } else setValue(r.control, text);
       setClass(r.node, 'is-error', false);
     }
+    paintCreators();
     paintTags(item.tags);
     paintAttachments(item.attachments ?? []);
     paintNotes(item.notes ?? []);

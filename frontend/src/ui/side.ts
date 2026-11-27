@@ -60,16 +60,32 @@ function markActive(pane: Pane, scope: Scope): void {
   }
 }
 
+function setData(node: HTMLElement, key: string, value: string): void {
+  if (node.dataset[key] !== value) node.dataset[key] = value;
+}
+
+function setCurrent(node: HTMLElement, on: boolean): void {
+  setClass(node, 'is-active', on);
+  const btn = node.querySelector('.fc-side-entry');
+  if (btn && btn.getAttribute('aria-current') !== String(on)) btn.setAttribute('aria-current', String(on));
+}
+
+function keepFocus(run: () => void): void {
+  const was = document.activeElement as HTMLElement | null;
+  run();
+  if (was && was !== document.body && document.activeElement !== was && was.isConnected) was.focus({ preventScroll: true });
+}
+
 function updateCollection(node: HTMLElement, entry: TreeEntry, pane: Pane): void {
   setText(node.querySelector('.fc-side-name'), entry.name);
   setText(node.querySelector('.fc-side-count'), formatCount(entry.count));
   setStyleVar(node, '--fc-side-depth', String(entry.depth));
-  node.dataset.scope = scopeKey({ kind: 'collection', id: entry.id });
-  node.dataset.name = entry.name;
-  node.dataset.parent = entry.parentId ?? '';
+  setData(node, 'scope', scopeKey({ kind: 'collection', id: entry.id }));
+  setData(node, 'name', entry.name);
+  setData(node, 'parent', entry.parentId ?? '');
   const btn = node.querySelector<HTMLElement>('.fc-side-entry');
   if (btn && btn.getAttribute('aria-level') !== String(entry.depth + 1)) btn.setAttribute('aria-level', String(entry.depth + 1));
-  setClass(node, 'is-active', node.dataset.scope === scopeKey(pane.engine.library.scope));
+  setCurrent(node, node.dataset.scope === scopeKey(pane.engine.library.scope));
 }
 
 function treeRows(pane: Pane): HTMLElement[] {
@@ -143,11 +159,11 @@ async function loadCollections(pane: Pane): Promise<void> {
   const done = pendingClass(pane.tree);
   try {
     const entries = flattenTree(await sideApi.collections());
-    patchList(pane.tree, entries, {
+    keepFocus(() => patchList(pane.tree, entries, {
       key: (e) => e.id,
       create: (e) => { const n = rowShell('collection', 'folder'); updateCollection(n, e, pane); return n; },
       update: (n, e) => updateCollection(n, e, pane),
-    });
+    }));
     applyTree(pane);
     setText(pane.collMsg, entries.length ? '' : 'No collections yet.');
     setClass(pane.collMsg, 'is-error', false);
@@ -162,20 +178,20 @@ async function loadCollections(pane: Pane): Promise<void> {
 function updateTag(node: HTMLElement, tag: TagRow, pane: Pane): void {
   setText(node.querySelector('.fc-side-name'), tag.name);
   setText(node.querySelector('.fc-side-count'), formatCount(tag.item_count));
-  node.dataset.scope = scopeKey({ kind: 'tag', id: tag.id });
-  node.dataset.name = tag.name;
-  setClass(node, 'is-active', node.dataset.scope === scopeKey(pane.engine.library.scope));
+  setData(node, 'scope', scopeKey({ kind: 'tag', id: tag.id }));
+  setData(node, 'name', tag.name);
+  setCurrent(node, node.dataset.scope === scopeKey(pane.engine.library.scope));
 }
 
 async function loadTags(pane: Pane): Promise<void> {
   const done = pendingClass(pane.tags);
   try {
     const tags = sortTags(await sideApi.tags());
-    patchList(pane.tags, tags, {
+    keepFocus(() => patchList(pane.tags, tags, {
       key: (t) => t.id,
       create: (t) => { const n = rowShell('tag', 'tag'); updateTag(n, t, pane); return n; },
       update: (n, t) => updateTag(n, t, pane),
-    });
+    }));
     setText(pane.tagMsg, tags.length ? '' : 'No tags yet.');
     setClass(pane.tagMsg, 'is-error', false);
   } catch (err) {
@@ -240,6 +256,13 @@ function endEdit(row: HTMLElement): void {
   if (input) input.tabIndex = -1;
 }
 
+function placeTag(pane: Pane, row: HTMLElement, name: string): void {
+  const others = (Array.from(pane.tags.children) as HTMLElement[]).filter((r) => r !== row);
+  const next = others.find((r) => (r.dataset.name ?? '').localeCompare(name, undefined, { sensitivity: 'base' }) > 0) ?? null;
+  if (next === row.nextElementSibling) return;
+  keepFocus(() => pane.tags.insertBefore(row, next));
+}
+
 async function commitRename(pane: Pane, row: HTMLElement): Promise<void> {
   const input = row.querySelector<HTMLInputElement>('.fc-side-edit');
   if (!input || !row.classList.contains('is-editing')) return;
@@ -248,17 +271,23 @@ async function commitRename(pane: Pane, row: HTMLElement): Promise<void> {
   const id = row.dataset.key ?? '';
   if (!name || name === row.dataset.name) return;
   const lib = pane.engine.library;
+  const before = row.dataset.name ?? '';
+  const tagged = row.dataset.kind === 'tag';
+  if (tagged) { setData(row, 'name', name); setText(row.querySelector('.fc-side-name'), name); placeTag(pane, row, name); }
   try {
     if (row.dataset.kind === 'collection') await sideApi.renameCollection(id, name);
     else await sideApi.renameTag(id, name);
     row.dataset.name = name;
     setText(row.querySelector('.fc-side-name'), name);
-    if (row.classList.contains('is-active')) {
-      lib.setScope({ kind: row.dataset.kind === 'tag' ? 'tag' : 'collection', id, label: name });
-    }
-    if (row.dataset.kind === 'collection') lib.collectionsChanged();
-    else lib.tagsChanged();
+    keepFocus(() => {
+      if (row.classList.contains('is-active')) {
+        lib.setScope({ kind: row.dataset.kind === 'tag' ? 'tag' : 'collection', id, label: name });
+      }
+      if (row.dataset.kind === 'collection') lib.collectionsChanged();
+      else lib.tagsChanged();
+    });
   } catch (err) {
+    if (tagged) { setData(row, 'name', before); setText(row.querySelector('.fc-side-name'), before); placeTag(pane, row, before); }
     showError(pane, row, err);
   }
 }

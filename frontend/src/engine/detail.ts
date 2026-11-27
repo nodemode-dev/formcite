@@ -8,7 +8,6 @@ export interface FieldSpec { key: string; label: string; kind: FieldKind; sendKe
 export const FIELDS: FieldSpec[] = [
   { key: 'type', label: 'Type', kind: 'type', sendKey: 'type' },
   { key: 'title', label: 'Title', kind: 'line', sendKey: 'title' },
-  { key: 'author', label: 'Creators', kind: 'line', sendKey: 'author' },
   { key: 'issued', label: 'Date', kind: 'line', sendKey: 'issued' },
   { key: 'container-title', label: 'Container', kind: 'line', sendKey: 'container-title' },
   { key: 'volume', label: 'Volume', kind: 'line', sendKey: 'volume' },
@@ -23,6 +22,59 @@ export const TYPES = [
   'article-journal', 'article-magazine', 'article-newspaper', 'book', 'chapter', 'paper-conference',
   'report', 'thesis', 'webpage', 'dataset', 'software', 'manuscript', 'article', 'document',
 ];
+
+export const ROLES = [
+  'author', 'editor', 'translator', 'container-author', 'collection-editor', 'composer', 'director',
+  'editorial-director', 'illustrator', 'interviewer', 'original-author', 'recipient', 'reviewed-author',
+  'chair', 'compiler', 'contributor', 'curator', 'executive-producer', 'guest', 'host', 'narrator',
+  'organizer', 'performer', 'producer', 'script-writer', 'series-creator',
+];
+
+export interface Creator { key: string; role: string; family: string; given: string; literal: string; single: boolean }
+
+let creatorSeq = 0;
+export function newCreator(role = 'author'): Creator {
+  return { key: `c${++creatorSeq}`, role, family: '', given: '', literal: '', single: false };
+}
+
+export function creatorBlank(c: Creator): boolean {
+  return c.single ? !c.literal.trim() : !c.family.trim() && !c.given.trim();
+}
+
+function sameCreator(a: Creator, b: Creator): boolean {
+  return a.role === b.role && a.single === b.single && a.family === b.family && a.given === b.given && a.literal === b.literal;
+}
+
+function readCreators(item: ItemDetail): Creator[] {
+  const out: Creator[] = [];
+  const csl = item.csl ?? {};
+  for (const role of ROLES) {
+    const list = csl[role];
+    if (!Array.isArray(list)) continue;
+    for (const n of list as CslName[]) {
+      const literal = n.literal ?? '';
+      out.push({ ...newCreator(role), family: n.family ?? '', given: n.given ?? '', literal, single: !!literal && !n.family && !n.given });
+    }
+  }
+  return out;
+}
+
+function creatorFields(next: Creator[], before: Creator[]): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  for (const c of before) fields[c.role] = '';
+  for (const c of next) {
+    if (creatorBlank(c)) continue;
+    const name: CslName = c.single ? { literal: c.literal.trim() } : {};
+    if (!c.single) {
+      if (c.family.trim()) name.family = c.family.trim();
+      if (c.given.trim()) name.given = c.given.trim();
+    }
+    const list = Array.isArray(fields[c.role]) ? (fields[c.role] as CslName[]) : [];
+    list.push(name);
+    fields[c.role] = list;
+  }
+  return fields;
+}
 
 function nameText(n: CslName): string {
   if (n.literal) return n.literal;
@@ -64,6 +116,7 @@ export class DetailModel {
   private seq = 0;
   private abort: AbortController | null = null;
   current: ItemDetail | null = null;
+  creators: Creator[] = [];
 
   constructor(private readonly library: Library, private readonly out: DetailListener) {
     library.events.on('selected', (id) => { void this.load(id); });
@@ -82,6 +135,7 @@ export class DetailModel {
     try {
       const item = await detailApi.item(id, ctl.signal);
       if (mine !== this.seq) return;
+      this.creators = this.reconcile(item);
       this.current = item;
       this.out.item(item);
       this.out.state('ready', '');
@@ -101,6 +155,30 @@ export class DetailModel {
     if (this.current?.id === item.id) this.current = next;
     this.library.itemChanged(item.id);
     return true;
+  }
+
+  private reconcile(item: ItemDetail): Creator[] {
+    const fresh = readCreators(item);
+    if (item.id !== this.current?.id) return fresh;
+    const pool = [...this.creators];
+    const matched = fresh.map((c) => {
+      const i = pool.findIndex((p) => sameCreator(p, c));
+      return i < 0 ? c : { ...c, key: pool.splice(i, 1)[0].key };
+    });
+    if (pool.length || matched.some((c) => !this.creators.some((p) => p.key === c.key))) return matched;
+    return this.creators.map((p) => matched.find((c) => c.key === p.key) ?? p);
+  }
+
+  async saveCreators(next: Creator[]): Promise<Creator[]> {
+    const item = this.current;
+    if (!item) return [];
+    const kept = next.filter((c) => !creatorBlank(c)).map((c) => ({ ...c }));
+    const same = kept.length === this.creators.length && kept.every((c, i) => c.key === this.creators[i].key && sameCreator(c, this.creators[i]));
+    if (same) return this.creators;
+    const updated = await detailApi.editFields(item.id, creatorFields(kept, this.creators));
+    if (this.current?.id === item.id) { this.current = updated; this.creators = kept; }
+    this.library.itemChanged(item.id);
+    return kept;
   }
 
   async addTag(name: string): Promise<string[]> {
