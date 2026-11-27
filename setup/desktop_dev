@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+cd "$FORMCITE_ROOT"
+if [ "$(fc_os)" = macos ]; then
+  mkdir -p src-tauri/engine
+else
+  ext=""
+  if [ "$(fc_os)" = windows ]; then ext=".exe"; fi
+  bin="src-tauri/binaries/formcite-engine-${FORMCITE_TARGET:-$(rustc -vV | awk '/^host:/ {print $2}')}$ext"
+  mkdir -p src-tauri/binaries
+  [ -e "$bin" ] || : > "$bin"
+fi
+FORMCITE_DESKTOP=1 setup/boot_all &
+sides=$!
+trap 'kill "$sides" 2>/dev/null' EXIT INT TERM
+frontend/node_modules/.bin/tauri dev "$@"

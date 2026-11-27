@@ -1,0 +1,23 @@
+@echo off
+setlocal
+cd /d "%~dp0.."
+set "ROOT=%cd%"
+if not exist backend\venv\Scripts\activate.bat ( echo [formcite] backend venv missing, run formcite.bat install & exit /b 1 )
+call backend\venv\Scripts\activate.bat
+python -c "import PyInstaller" 2>nul || ( echo [formcite] PyInstaller missing, run setup\install_desktop.bat & exit /b 1 )
+if not exist frontend\dist\index.html call setup\build_frontend.bat || exit /b 1
+for /f "tokens=2" %%T in ('rustc -vV ^| findstr /b "host:"') do set "TRIPLE=%%T"
+if "%TRIPLE%"=="" ( echo [formcite] rustc not found, install Rust from https://rustup.rs & exit /b 1 )
+cd backend
+if exist build\pyinstaller rmdir /s /q build\pyinstaller
+if exist dist-engine rmdir /s /q dist-engine
+set "WINDOWED=--noconsole"
+if "%FORMCITE_ENGINE_WINDOWED%"=="0" set "WINDOWED="
+pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller ^
+  --add-data "%ROOT%\frontend\dist;frontend_dist" ^
+  --collect-submodules app --collect-submodules uvicorn ^
+  "%ROOT%\backend\formcite_engine.py" || exit /b 1
+if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
+copy /y dist-engine\formcite-engine.exe "%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" >nul || exit /b 1
+"%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" --selfcheck || exit /b 1
+echo [formcite] sidecar ready: src-tauri\binaries\formcite-engine-%TRIPLE%.exe

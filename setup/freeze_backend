@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+set -e
+source "$(dirname "$0")/lib.sh"
+fc_venv
+python -c "import PyInstaller" 2>/dev/null || fc_die "PyInstaller missing, run: pip install pyinstaller in backend/venv"
+os="linux"
+case "$(uname -s 2>/dev/null)" in
+  Darwin) os=macos ;;
+  MINGW*|MSYS*|CYGWIN*) os=windows ;;
+esac
+if [ -n "${FORMCITE_TARGET:-}" ]; then
+  triple="$FORMCITE_TARGET"
+else
+  command -v rustc >/dev/null 2>&1 || fc_die "rustc not found; install Rust or set FORMCITE_TARGET"
+  triple="$(rustc -vV | awk '/^host:/ {print $2}')"
+fi
+ext=""
+sep=":"
+if [ "$os" = windows ]; then ext=".exe"; sep=";"; fi
+[ -f "$FORMCITE_ROOT/frontend/dist/index.html" ] || "$FORMCITE_ROOT/setup/build_frontend"
+cd "$FORMCITE_ROOT/backend"
+extra=()
+[ -z "${FORMCITE_PYI_ARCH:-}" ] || extra+=(--target-arch "$FORMCITE_PYI_ARCH")
+if [ "$os" = windows ] && [ "${FORMCITE_ENGINE_WINDOWED:-1}" != 0 ]; then extra+=(--noconsole); fi
+mode=--onefile
+if [ "$os" = macos ]; then
+  mode=--onedir
+  [ -z "${APPLE_SIGNING_IDENTITY:-}" ] || extra+=(--codesign-identity "$APPLE_SIGNING_IDENTITY" --osx-entitlements-file "$FORMCITE_ROOT/src-tauri/entitlements.plist")
+fi
+rm -rf build/pyinstaller dist-engine
+pyinstaller --noconfirm --clean "$mode" --name formcite-engine \
+  --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
+  --add-data "$FORMCITE_ROOT/frontend/dist${sep}frontend_dist" \
+  --collect-submodules app --collect-submodules uvicorn \
+  "${extra[@]}" \
+  "$FORMCITE_ROOT/backend/formcite_engine.py"
+if [ "$os" = macos ]; then
+  gpl="$(find dist-engine \( -iname 'libx264*' -o -iname 'libx265*' -o -iname 'librubberband*' -o -iname 'libvidstab*' -o -iname 'libpostproc*' \) | head -1)"
+  [ -z "$gpl" ] || fc_die "GPL library in the engine: $gpl"
+fi
+if [ "$mode" = --onedir ]; then
+  out="$FORMCITE_ROOT/src-tauri/engine"
+  rm -rf "$out"
+  cp -R dist-engine/formcite-engine "$out"
+  if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+    ents="$FORMCITE_ROOT/src-tauri/entitlements.plist"
+    sign=(codesign --force --options runtime --timestamp --entitlements "$ents" -s "$APPLE_SIGNING_IDENTITY")
+    plain_framework_libraries() {
+      local root link dest fw gone=()
+      root="$(cd "$1" && pwd -P)"
+      while IFS= read -r link; do
+        case "$link" in *.framework/*) continue ;; esac
+        dest="$( { cd "$(dirname "$link")" && cd "$(dirname "$(readlink "$link")")" && pwd -P; } 2>/dev/null || true)/$(basename "$(readlink "$link")")"
+        case "$dest" in "$root"/*.framework/*) ;; *) continue ;; esac
+        file -b "$dest" | grep -Eq 'Mach-O.*(executable|shared library|bundle)' || continue
+        cp -p "$dest" "$link.plain"
+        rm -f "$link"
+        mv "$link.plain" "$link"
+        codesign --remove-signature "$link"
+        fw="${dest%%.framework/*}.framework"
+        gone+=("$fw")
+      done < <(find "$root" -type l)
+      for fw in ${gone[@]+"${gone[@]}"}; do
+        case "$fw" in "$root"/*.framework) rm -rf "$fw" ;; esac
+      done
+      [ "${#gone[@]}" = 0 ] || fc_say "engine: framework libraries kept as plain files, their framework folders removed: ${#gone[@]}"
+    }
+    plain_framework_libraries "$out"
+    work="$(mktemp -d)"
+    needs_sign() {
+      local info
+      info="$(codesign -dvv "$1" 2>&1)" || return 0
+      case "$info" in *"Signature=adhoc"*) return 0 ;; esac
+      printf '%s\n' "$info" | grep -q '^CodeDirectory .*flags=.*runtime' || return 0
+      printf '%s\n' "$info" | grep -q '^Timestamp=' || return 0
+      return 1
+    }
+    while IFS= read -r -d '' f; do
+      file -b "$f" | grep -q 'Mach-O' || continue
+      case "$f" in
+        *.framework/*)
+          cp -p "$f" "$work/${f##*/}"
+          "${sign[@]}" "$work/${f##*/}"
+          mv -f "$work/${f##*/}" "$f"
+          ;;
+        *) if needs_sign "$f"; then "${sign[@]}" "$f"; fi ;;
+      esac
+    done < <(find "$out" -type f ! -path "$out/formcite-engine" -print0)
+    "${sign[@]}" "$out/formcite-engine"
+    codesign --verify --strict "$out/formcite-engine"
+    while IFS= read -r -d '' f; do
+      file -b "$f" | grep -q 'Mach-O' || continue
+      codesign --verify --strict "$f" || fc_die "this library sits in a framework folder that nothing links to from outside, and its signature does not hold there; Apple's notary would refuse the app: $f"
+    done < <(find "$out" -type f -path '*.framework/*' -print0)
+    while IFS= read -r -d '' l; do
+      file -bL "$l" | grep -q 'Mach-O' || continue
+      cp -L "$l" "$work/${l##*/}"
+      codesign --verify --strict "$work/${l##*/}" || fc_die "this engine library loses its signature when it is copied as a plain file, which is how the app bundle carries it: $l"
+    done < <(find "$out" -type l -print0)
+    rm -rf "$work"
+    fc_say "engine signed with $APPLE_SIGNING_IDENTITY"
+  fi
+  "$out/formcite-engine" --selfcheck
+  fc_say "engine folder ready: $out"
+  exit 0
+fi
+mkdir -p "$FORMCITE_ROOT/src-tauri/binaries"
+out="$FORMCITE_ROOT/src-tauri/binaries/formcite-engine-${triple}${ext}"
+cp "dist-engine/formcite-engine${ext}" "$out"
+"$out" --selfcheck
+fc_say "sidecar ready: $out"
