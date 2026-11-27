@@ -2,7 +2,7 @@
 
 A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
 
-**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash. The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
+**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file ([`docs/`](docs/README.md)). The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
 
 ## Run it from source
 
@@ -20,6 +20,10 @@ A local-first personal research library from the FormAI family of apps: collect 
 ./formcite cli item add title="A" author="Doe, J" year=2024
 ./formcite cli search A
 ./formcite cli item attach ITEM_ID paper.pdf
+./formcite cli import references.bib
+./formcite cli export --format ris --out references.ris
+./formcite cli format --style apa --ids ITEM_ID
+./formcite cli duplicates list
 ```
 
 `./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can change anything.
