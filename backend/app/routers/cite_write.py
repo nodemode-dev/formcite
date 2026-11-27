@@ -54,3 +54,14 @@ class PreviewBody(BaseModel):
 @router.post("/preview")
 def preview(body: PreviewBody, caller: Caller = Depends(reader)) -> dict:
     return _run(formatting.preview, body.items, body.style, body.locale)
+
+
+class OwnStyleBody(BaseModel):
+    ids: list[str]
+    style_xml: str
+    locale: str | None = None
+
+
+@router.post("/own-style")
+def own_style(body: OwnStyleBody, caller: Caller = Depends(reader)) -> dict:
+    return _run(formatting.format_with_style, body.ids, body.style_xml, body.locale)
