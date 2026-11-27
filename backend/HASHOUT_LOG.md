@@ -43,10 +43,12 @@ backend/
     │   └── formtxt.py         to_sources(), from_sources(): FormTxt sources shape
     ├── routers/
     │   ├── __init__.py        package marker
+    │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── registry.py        command-group registry, the one place groups are registered
     │   └── system.py          system group: health, window key, ping
     ├── services/
+    │   ├── duplicates.py      duplicate match, groups and merge over stored match keys
     │   ├── __init__.py        package marker
     │   ├── formatting.py      citations, bibliographies, style list through get_engine()
     │   ├── library.py         command layer: one connection per library, composes the store
@@ -72,7 +74,9 @@ backend/
         ├── items.py           items from CSL-JSON, creators, list, trash, purge
         ├── libraries.py       library registry at <data>/libraries.json, one current
         ├── migrations/
-        │   └── 0001_library.sql  schema version 1, every table and the FTS5 index
+        │   ├── 0001_library.sql  schema version 1, every table and the FTS5 index
+        │   └── 0002_match_keys.sql  match_keys side table for duplicate detection
+        ├── matchkeys.py       DOI and title keys, folding, lazy refresh of match_keys
         ├── notes.py           Markdown notes per item
         ├── relations.py       item to item links: cites, related
         ├── search.py          FTS5 index upkeep and full-text search
@@ -104,9 +108,11 @@ backend/
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
 - [app/routers/__init__.py](#app-routers-init)
+- [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
+- [app/services/duplicates.py](#app-services-duplicates)
 - [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
 - [app/services/transfer.py](#app-services-transfer)
@@ -118,7 +124,9 @@ backend/
 - [app/store/files.py](#app-store-files)
 - [app/store/items.py](#app-store-items)
 - [app/store/libraries.py](#app-store-libraries)
+- [app/store/matchkeys.py](#app-store-matchkeys)
 - [app/store/migrations/0001_library.sql](#app-store-migrations)
+- [app/store/migrations/0002_match_keys.sql](#app-store-migrations-0002)
 - [app/store/notes.py](#app-store-notes)
 - [app/store/relations.py](#app-store-relations)
 - [app/store/search.py](#app-store-search)
@@ -369,6 +377,15 @@ Empty package marker, verbatim from FormTxt.
 
 ---
 
+## app/routers/format.py {#app-routers-format}
+
+### app/routers/format.py · routes and the window key
+- refers-to: app/routers/format.py :: router, _run
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Prefix `/api/format`. `GET /status`, `GET /styles`; `POST /cite`, `/bibliography`, `/preview` take a JSON body and change nothing. `WindowKeyGuard` in `core/window_key.py` passes only GET, HEAD and OPTIONS (and `/api/window/key`) without the key; it does not know which POSTs are reads, so these three POSTs need `x-formcite-window-key` like any write and answer 403 without it. Followed as is; a read-only POST list would be a change to `core/`, outside this slice. `_run` maps `NotFound` to 404 and `Invalid` (unknown style, no ids, engine not built) to 422. `/status` never fails: it reports `available: false` with the reason.
+
 ## app/routers/library.py {#app-routers-library}
 
 ### app/routers/library.py · routes and errors
@@ -406,6 +423,17 @@ One module per command group under `app/routers/`, each exposing `GROUP` (its na
 - logged: v0.1.0 · 2026-11-26
 
 `GET /api/version`, `GET /api/capabilities`, `GET` and `POST /api/settings` (with the Pexels key and secret store) were not ported; they depend on settings, stock and secrets code FormCite does not have.
+
+---
+
+## app/services/duplicates.py {#app-services-duplicates}
+
+### app/services/duplicates.py · find_for
+- refers-to: app/services/duplicates.py :: find_for, _live
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The incoming CSL-JSON goes through `items.from_csl` so its title, year, DOI and first creator are read exactly as the store reads them, then `matchkeys.keys` makes its two keys. `matchkeys.refresh` brings the side table up to date before the lookup. A DOI match wins and is returned alone. Without one, the title key (title, year, first author) is tried, and a candidate whose own DOI differs from a DOI the incoming record carries is left out: two different DOIs are two different works. Trashed items never match. Ids come back oldest first. The import slice calls this function.
 
 ---
 
@@ -574,6 +602,24 @@ Found while wiring the routes: `{"author": "bad"}` was skipped silently and stor
 - logged: v0.3.0 · 2026-11-26
 
 Pattern from formDAM `libraries.py` (registry JSON, a current library, forget never deletes), keyed by name instead of path. Registry at `<data>/libraries.json` (`config.data_dir()`, so `FORMCITE_DATA_DIR` or `~/FormCite`): `{"current": name, "libraries": [{"name", "root"}]}`, written to a temp file, fsynced, then `os.replace`d. An empty or unreadable registry makes the default `Library` at `<data>/Library`; a current name that no longer exists falls back to the first entry. Names: 1 to 64 of letters, digits, space, `.`, `-`, `_`, starting with a letter or digit, not ending with a dot, unique without regard to case; two libraries may not share a root. `create` does not switch; `use` does. Forgetting the last library leaves an empty list, so the next call recreates the default entry. A module lock serializes registry changes within one process only.
+
+---
+
+## app/store/matchkeys.py {#app-store-matchkeys}
+
+### app/store/matchkeys.py · stored keys, filled lazily
+- refers-to: app/store/matchkeys.py :: refresh, SOURCE_SQL, source
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Keys are stored, not computed on read: with 2,000 items a computed lookup would fold every title in Python on every import line, while a stored key is one indexed equality. They live in a side table rather than new `items` columns because `items.py` (another slice) writes `items`, and the folding rules are Python (Unicode decomposition, casefold) that a migration's SQL cannot run, since `db.migrate` only executes SQL files. So the migration creates the empty table and `refresh` fills it: each row records `source`, the item's title, year, DOI and first creator joined with U+001F, and `refresh` recomputes only rows whose stored `source` differs from the same expression built in SQL (`SOURCE_SQL`) from the item columns, or that are missing. That comparison runs in SQLite over plain columns and never parses `items.csl`. Existing libraries are filled on the first duplicate call after the migration; later edits through any path are picked up by the same comparison, so no hook in `items.py` is needed. Purged items drop their row by `ON DELETE CASCADE`.
+
+### app/store/matchkeys.py · folding rules
+- refers-to: app/store/matchkeys.py :: fold, doi_key, title_words, title_key, ARTICLES
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`fold`: drop markup tags, NFKD, drop combining marks, casefold, every run of non-letters and non-digits becomes one space. `doi_key`: strip `https://doi.org/`, `http://dx.doi.org/`, `doi.org/` and `doi:` (repeatedly), lowercase, and keep it only if it starts `10.` and has a slash. `title_key`: folded title less one leading article from `ARTICLES` (only when more words follow), then `|year|folded first creator`; no key without a title or a year. The first creator is `items.first_creator`: the first author's family name, or the literal name, or the first creator of any role when there is no author.
 
 ---
 
