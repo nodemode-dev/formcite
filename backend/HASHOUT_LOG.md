@@ -646,7 +646,7 @@ The route and command-line entry points. They borrow `library._session` (the cur
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-Only `app.style.get_engine()` is called; `formcite_style` is never imported here. `_ready` turns an unavailable engine into `Invalid` carrying the engine's own sentence. `resolve` accepts any engine style name, then FormTxt's four short names through `FORMTXT` (only `chicago` differs: it maps to `chicago-author-date`). The native module raises `ValueError` for an unknown style and for a citation naming an unknown id; `_render` turns that and `StyleEngineUnavailable` into `Invalid`. An unknown locale is not refused: the engine falls back to its default terms.
+Only `app.style.get_engine()` is called; `formcite_style` is never imported here. `_ready` turns an unavailable engine into `Invalid` carrying the engine's own sentence. `resolve` accepts any engine style name, then FormTxt's four short names through `FORMTXT` (only `chicago` differs: it maps to `chicago-author-date`). The native module raises `ValueError` for an unknown style and for a citation naming an unknown id; `_render` turns that and `StyleEngineUnavailable` into `Invalid`. An unknown locale is refused too: since the style slice of v0.4.0 the native module raises `ValueError` for a locale it does not bundle, and `_render` turns it into `Invalid`.
 
 ### app/services/formatting.py · cite, bibliography, preview
 - refers-to: app/services/formatting.py :: cite, bibliography, preview, _group, _bib, format_*

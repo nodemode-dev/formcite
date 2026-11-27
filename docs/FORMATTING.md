@@ -27,7 +27,7 @@ Every failure a person can cause is a plain store error, never a traceback:
 | an id not in the library | `NotFound`: `item <id>` | 404 | `Not found: item <id>.`, exit 1 |
 | engine not built | `Invalid` with the engine's sentence: `The citation style engine is not built on this machine; run ./setup/build_style to build it` | 422 | exit 1 |
 
-An unknown locale is not refused: the engine renders with its default terms and echoes the locale back.
+An unknown locale is refused with `Unknown locale: [code].` (422, exit 1). The code must match one of the locales the engine bundles exactly, for example `en-US` or `de-DE`.
 
 ## HTTP
 
