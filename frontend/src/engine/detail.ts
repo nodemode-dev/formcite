@@ -1,4 +1,4 @@
-import { detailApi, type CslName, type ItemDetail } from '../io/detail';
+import { detailApi, type CslName, type ItemDetail, type Note } from '../io/detail';
 import type { Library } from './library';
 
 export type FieldKind = 'line' | 'block' | 'type';
@@ -132,4 +132,31 @@ export class DetailModel {
   }
 
   open(attachmentId: string) { return detailApi.openAttachment(attachmentId); }
+
+  async addNote(body: string): Promise<Note[]> {
+    const item = this.current;
+    const clean = body.trim();
+    if (!item || !clean) return item?.notes ?? [];
+    const note = await detailApi.noteAdd(item.id, clean);
+    item.notes = [...(item.notes ?? []), note];
+    return item.notes;
+  }
+
+  async editNote(noteId: string, body: string): Promise<Note[]> {
+    const item = this.current;
+    if (!item) return [];
+    const clean = body.trim();
+    if (!clean) throw new Error('A note cannot be empty; delete it instead.');
+    const note = await detailApi.noteEdit(noteId, clean);
+    item.notes = (item.notes ?? []).map((n) => (n.id === noteId ? note : n));
+    return item.notes;
+  }
+
+  async deleteNote(noteId: string): Promise<Note[]> {
+    const item = this.current;
+    if (!item) return [];
+    await detailApi.noteDelete(noteId);
+    item.notes = (item.notes ?? []).filter((n) => n.id !== noteId);
+    return item.notes;
+  }
 }
