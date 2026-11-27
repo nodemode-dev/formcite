@@ -1485,3 +1485,12 @@ The cite service's formatting routes under `/api/cite/v1`, each `Depends(reader)
 - logged: v0.6.0 · 2026-11-27
 
 `writer` is the write guard: the same sentences and 403 as `require("write")`, built on `auth.check` and `auth.bearer`, bc a FastAPI dependency that raises cannot be wrapped from outside and the write log must also hold a write refused for scope. When the token is good for reading but not writing, that refusal is logged under the holder's host and name; a missing or unknown token has no holder and is not logged. `_write` runs the service call and logs the outcome either way: `ok` with the ids created and changed, or `refused` with the 404 or 422 sentence. Writes are thin skins over `services/library.py`, `services/lookup.py` and `services/transfer.py`. No delete, trash or file attach is offered to a token in this phase.
+
+## Phase 5 · MCP over local HTTP (slice C5) {#phase-5-mcp-http}
+
+### app/mcp/http.py · parse, check_version, origin_ok, accepts_json
+- refers-to: app/mcp/http.py :: whole module
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The Streamable HTTP rules as pure functions, no FastAPI. Written to revision 2025-06-18 (the revision `protocol.SUPPORTED_VERSIONS` speaks), checked against the fetched 2025-11-25 transport page, which keeps the same POST, GET, DELETE, session and version-header rules. One message per POST: an array is refused with -32600 bc batches left the protocol after 2025-03-26. A body that is not JSON is -32700 with `id: null` and HTTP 400. A client response (an `id` and no `method`) and a notification answer 202 with no body. The version header: `initialize` may come without it; any other message without it is read as 2025-03-26, as the specification asks, and refused with 400 bc the handler does not speak it. `origin_ok` admits no Origin or an http(s) Origin on a loopback host (`LOOPBACK` from `core/local_guard.py`); `LocalGuard` already refuses foreign origins for the whole engine, so this is the endpoint's own second check that holds even if the window's allowed origin list grows. `accepts_json` refuses only an Accept header that names neither `application/json`, `application/*` nor `*/*`. `MAX_BODY` is 1 MiB and `CALL_SECONDS` 30; a call that runs over is answered with -32603 while its thread finishes in the background (a Python thread cannot be stopped).
