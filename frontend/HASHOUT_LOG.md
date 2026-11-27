@@ -100,6 +100,8 @@ Ported from formsubstrate `frontend/index.html`, with its storage migration, app
 
 The first browser check logged a console error on every load: the browser asked for `/favicon.ico` and got 404, as `public/` holds no icon. The empty data URL stops that request. Replace it with a real icon when the app has one.
 
+Replaced in v0.5.0 (2026-11-26): the link now points at `/favicon.png`, a 64 px copy of the official icon (`assets/brand/formcite_icon_dark.png`) in `public/`. The link is in the head and reserves no space, so it cannot shift the page.
+
 ---
 
 ## vite.config.ts {#vite-config}
