@@ -1,8 +1,10 @@
 # FormCite
 
+<img src="assets/brand/formcite_icon_dark.png" alt="The FormCite icon" width="128">
+
 A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
 
-**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file ([`docs/`](docs/README.md)). The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
+**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF ([`docs/`](docs/README.md)). The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
 
 ## Run it from source
 
@@ -24,6 +26,8 @@ A local-first personal research library from the FormAI family of apps: collect 
 ./formcite cli export --format ris --out references.ris
 ./formcite cli format --style apa --ids ITEM_ID
 ./formcite cli duplicates list
+./formcite cli add doi=10.1038/nature12373
+./formcite cli identify paper.pdf
 ```
 
 `./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can change anything.
@@ -33,6 +37,21 @@ A local-first personal research library from the FormAI family of apps: collect 
 | 8330 | the engine, on this computer only | `FORMCITE_ENGINE_PORT` |
 | 5330 | the window's dev server | `FORMCITE_UI_PORT` |
 | 5331 | the window's preview server | |
+
+## What FormCite sends over the network
+
+Nothing, unless you ask for a lookup. `./formcite cli add doi=...` (or `arxiv=`, `isbn=`, `pmid=`) and `./formcite cli identify FILE.pdf` send the identifier, and only the identifier, to the service that knows it. A PDF and its text never leave your computer. There is no timer, no update check and no call at start-up.
+
+| Service | Host | Asked for |
+| --- | --- | --- |
+| doi.org | `doi.org` | a DOI's record; it redirects to the agency that registered the DOI |
+| Crossref | `api.crossref.org` | the record of a Crossref DOI |
+| DataCite | `data.crosscite.org`, `api.datacite.org` | the record of a DataCite DOI |
+| arXiv | `export.arxiv.org` | a preprint by arXiv id |
+| Open Library | `openlibrary.org` | a book by ISBN |
+| PubMed | `eutils.ncbi.nlm.nih.gov` | an article by PubMed ID |
+
+`./formcite cli network list` shows these with their switches, `network off` stops every call, `network disable NAME` stops one service, and `network log` shows every call that was made. Setting `FORMCITE_OFFLINE=1` forces the network off. No email address is sent unless you set one with `network contact`. The rules are in [`docs/NETWORK.md`](docs/NETWORK.md).
 
 The data folder is `~/FormCite` (`FORMCITE_DATA_DIR`). Working on the code: see [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 
