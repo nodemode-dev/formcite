@@ -45,6 +45,11 @@ def deny(request_id: str) -> dict:
     return _run(pairing.deny, request_id)
 
 
+@router.post("/requests/{request_id}/withdraw")
+def withdraw(request_id: str) -> dict:
+    return _run(pairing.withdraw, request_id)
+
+
 @router.get("/tokens")
 def tokens() -> dict:
     return {"tokens": _run(store.tokens)}
