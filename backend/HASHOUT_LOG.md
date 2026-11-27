@@ -296,6 +296,17 @@ Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from
 
 Hooked into `cli.py` by one `__import__("app.cli_format", ...).register(sub)` line in `parser`. `format --style NAME --ids ID... [--locale L] [--html]` renders the ids as one citation group and their bibliography in one library session (`formatting.format_both`). Stdout keeps the command line's JSON contract (`citation` and `bibliography[{id, entry}]`, text or HTML by `--html`); the stderr sentence is the readable form: style line, `Citation:` line, then one indented line per entry. `styles` lists `COMMON`, `--all` every engine name. Unknown style, missing id and engine not built reach `cli.main` as `Invalid` or `NotFound`: one sentence, exit 1.
 
+## app/cli_lookup.py {#app-cli-lookup}
+
+### app/cli_lookup.py · add, lookup, lookup-kinds
+- refers-to: app/cli_lookup.py :: register, _added, _previewed
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Top-level `add IDENTIFIER [--duplicates skip|add]` is the plan's `./formcite cli add doi=VALUE`; it does not clash with `item add key=value`, which is a verb inside the `item` group. `lookup IDENTIFIER` is the preview and adds nothing. `lookup-kinds` lists kinds and whether each module has landed. The identifier is one argument read by `lookup.guess`, so quote a value with spaces. Network failures reach `cli.main` as `Invalid` or `NotFound` and print their own sentence with exit 1. Hooked by one `__import__("app.cli_lookup", ...)` line in `cli.parser`.
+
+---
+
 ## app/cli_transfer.py {#app-cli-transfer}
 
 ### app/cli_transfer.py · import, export, formats
@@ -574,6 +585,13 @@ The standard library's expat parser is used. It does not fetch external entities
 
 Type `article` (CSL's type for a preprint), `publisher` `arXiv`, `genre` `Preprint`. The identifier goes in `number` as `arXiv:ID`: `docs/RECORD.md` lists `number` for all types and maps it to FormTxt's `number`, so it survives the round trip, while `archive_location` would not. The version is kept only when the person asked for one; otherwise the id without its version, so the record names the article. `issued` is `published` (version 1). `keyword` is the primary category first, then the rest, joined with `, `. Journal reference and comment go in `note`, one per line. `arxiv:doi` goes in `DOI`. `_person` splits an Atom name at its last space (given, family); a one-word name is `literal`. A particle such as `van der` lands in `given`: arXiv gives a single name string.
 
+### app/lookup/arxiv.py · net.register, fetch, _pick
+- refers-to: app/lookup/arxiv.py :: module-level register call and fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One service, `arxiv`, host `export.arxiv.org`, with `interval=3.0`: arXiv's API terms of use ask for no more than one request every three seconds on a single connection, and `net` paces calls by that interval. The manual writes the address with `http://`; `net` is https only and the https address answered in the verification. One GET with `id_list` and `max_results=1`. An error entry becomes `Invalid` carrying arXiv's own summary. No entry, or an entry whose id (without version) differs or that has no title, is `NotFound`: a well-formed id that does not exist (`2301.99999`) answers a feed with no entry. The record is run through `normalize` and then `validate`.
+
 ## app/lookup/pubmed.py and pubmed_*.py {#app-lookup-pubmed}
 
 ### app/lookup/pubmed.py · clean
@@ -582,6 +600,13 @@ Type `article` (CSL's type for a preprint), `publisher` `arXiv`, `genre` `Prepri
 - logged: v0.5.0 · 2026-11-27
 
 Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or the older `ncbi.nlm.nih.gov/pubmed/N` address (with or without scheme, `www.`, trailing slash or query). The canonical form is the digits without leading zeros; all zeros is refused. `MAX_DIGITS` (19) is FormCite's own guard against absurd input, not a documented PubMed limit. A PMCID is refused with a sentence: the E-utilities EFetch page offers no one-call PMCID to PMID conversion, so none is added. No network is touched.
+
+### app/lookup/pubmed_xml.py · load
+- refers-to: app/lookup/pubmed_xml.py :: load, MAX_CHARS, DECLARATION
+- kind: warning-context
+- logged: v0.5.0 · 2026-11-27
+
+The standard library's ElementTree is used, guarded: any `<!ENTITY` declaration is refused before parsing (no internal or external entities, no entity expansion), and text over 5 MB (the net layer's own cap) is refused. The `<!DOCTYPE ... pubmed_*.dtd>` line E-utilities sends is harmless: expat through ElementTree never fetches an external DTD. A body that is not XML is a `NetworkError`, since the service, not the person, caused it.
 
 ## app/record/fields.py {#app-record-fields}
 
@@ -675,6 +700,17 @@ Thin HTTP skin over `app/services/library.py`, prefix `/api/library`. Reads are 
 - logged: v0.5.0 · 2026-11-27
 
 Prefix `/library` under the registry's `/api`. `GET /lookup/kinds` lists kinds with `available` and `services`. `POST /lookup` `{text, kind?}` is a preview that writes nothing, yet it is a POST, so `WindowKeyGuard` requires the window key like every other POST. `POST /items/from-identifier` `{text, kind?, on_duplicate?}` answers 201 with the service's answer, also when the item was skipped as a duplicate (`added: false`). `NotFound` maps to 404, `Invalid` (and so `NetworkOff`, `NetworkError`) to 422 with the plain sentence. No POST in the library router matches `/items/from-identifier`, so registration order does not matter. Registered by one import and one `register` line in `registry.py`.
+
+---
+
+## app/routers/network.py {#app-routers-network}
+
+### app/routers/network.py · routes
+- refers-to: app/routers/network.py :: services, set_service, set_enabled, log
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Prefix `/network` under `/api`. `GET /services` answers `{enabled, forced_offline, services_off, services:[{name, host, purpose, docs, interval, enabled}]}`. `PUT /services/{name}` and `PUT /enabled` take `{enabled}` and answer the same listing; being PUTs they pass `WindowKeyGuard` only with the window key. `GET /log?limit=` (1 to 5000, default 100) answers `{file, entries}` newest first. An unknown service name is `Invalid`, so 422. Registered by one import and one `register` line in `registry.py`.
 
 ---
 
