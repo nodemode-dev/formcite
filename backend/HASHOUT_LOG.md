@@ -57,6 +57,7 @@ backend/
     │   ├── guess.py           guess(): the kind and value of a free string, no network
     │   ├── isbn.py            ISBN lookup: KIND, SERVICES, clean to 13 digits, fetch
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
+    │   ├── pubmed.py          PubMed ID lookup: KIND, SERVICES, clean, fetch through E-utilities
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -143,6 +144,7 @@ backend/
 - [app/lookup/arxiv.py and arxiv_*.py](#app-lookup-arxiv)
 - [app/lookup/guess.py](#app-lookup-guess)
 - [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
+- [app/lookup/pubmed.py and pubmed_*.py](#app-lookup-pubmed)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -1101,6 +1103,13 @@ A non-empty text that parses to zero records is `Invalid`. This also refuses an 
 - logged: v0.5.0 · 2026-11-27
 
 Order: trim surrounding quotes and brackets, drop `doi:` or `urn:doi:`, drop a `doi.org`, `dx.doi.org` or `www.doi.org` address with or without scheme, percent-decode, trim again, lowercase (DOI names are case-insensitive per the DOI Handbook). A closing bracket at the end is trimmed only when unbalanced, so SICI suffixes like `...(199706)...` keep theirs. `SHAPE` asks only for `10.`, a registrant code without a slash, a slash and a non-empty suffix with no whitespace; the Handbook allows any printable Unicode in the suffix, so nothing stricter is checked. Never touches the network.
+
+### app/lookup/doi_shape.py · tidy, with_orcids, strip_markup
+- refers-to: app/lookup/doi_shape.py :: tidy, date_or_none, with_orcids, strip_markup
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Shared by every DOI route. `tidy` keeps only the record's own field table (`fields.FIELDS`) plus `type`, so agency extras (`reference`, `link`, `indexed`, a `license` list of objects) never reach the store and `validate` passes. Names keep only the CSL name parts; their ORCID goes to `note` as `ORCID Given Family: https://orcid.org/...` through `with_orcids`. ISSN, ISBN and keyword lists join with ", " without repeats; any other list of strings keeps its first (title, container title). A date keeps its first group only, and a group with no year (Crossref sometimes sends `[[null]]`) is dropped rather than guessed. `strip_markup` removes `jats:title` blocks (usually the word Abstract), turns paragraph tags into line breaks, drops every other tag and unescapes entities.
 
 ### app/lookup/pdf.py · identify
 - refers-to: app/lookup/pdf.py :: identify, _open, _checked
