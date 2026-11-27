@@ -20,10 +20,10 @@ def _check_file(path: str) -> Path:
         raise Invalid(f"no file at {str(file)!r}")
     size = file.stat().st_size
     if size > MAX_BYTES:
-        raise Invalid(f"{file.name} is larger than {MAX_BYTES // (1024 * 1024)} MB")
+        raise Invalid(f"the file {file.name} is larger than {MAX_BYTES // (1024 * 1024)} MB")
     with open(file, "rb") as handle:
         if b"%PDF-" not in handle.read(HEADER_WINDOW):
-            raise Invalid(f"{file.name} is not a PDF")
+            raise Invalid(f"the file {file.name} is not a PDF")
     return file
 
 
@@ -32,12 +32,12 @@ def _open(file: Path):
     try:
         reader = PdfReader(str(file), strict=False)
         if reader.is_encrypted and not reader.decrypt(""):
-            raise Invalid(f"{file.name} is encrypted and cannot be read")
+            raise Invalid(f"the file {file.name} is encrypted and cannot be read")
         len(reader.pages)
     except Invalid:
         raise
     except Exception as exc:
-        raise Invalid(f"{file.name} could not be read as a PDF") from exc
+        raise Invalid(f"the file {file.name} could not be read as a PDF") from exc
     return reader
 
 
