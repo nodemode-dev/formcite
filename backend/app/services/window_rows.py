@@ -9,7 +9,7 @@ SCOPES = ("all", "unfiled", "collection", "tag", "batch")
 SORTS = {
     "title": "i.title COLLATE NOCASE",
     "creator": "i.first_creator COLLATE NOCASE",
-    "year": "i.year",
+    "year": "i.year IS NULL, i.year",
     "type": "i.type",
     "added": "i.created_at",
     "updated": "i.updated_at",
