@@ -43,6 +43,8 @@ def import_text(conn: sqlite3.Connection, text: str, format: str, *, on_duplicat
         raise Invalid(f"on_duplicate must be one of {', '.join(ON_DUPLICATE)}")
     module = formats.get(format)
     records = module.parse(text)
+    if not records and text.strip():
+        raise Invalid(f"no {module.NAME} records found in the text; if it is in another format, name it ({', '.join(formats.names())})")
     normalize = _normalizer()
     find_for = _finder() if on_duplicate == "skip" else None
     added: list[str] = []
