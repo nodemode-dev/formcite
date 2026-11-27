@@ -66,6 +66,14 @@ def _finish(lib, path: str, mode: str, attached: dict) -> dict:
     return {**attached, "path": str(files.abs_path(lib, attached))}
 
 
+def _already(lib, conn, item_id: str, path: str) -> dict | None:
+    sha = files.sha256_of(path)
+    for found in attachments.for_item(conn, item_id):
+        if found["sha256"] == sha:
+            return {**found, "path": str(files.abs_path(lib, found))}
+    return None
+
+
 def _attach(lib, conn, item_id: str, path: str, mode: str) -> dict:
     stored = None
     try:
@@ -117,10 +125,12 @@ def identify_file(path: str, *, attach: str = "copy", on_duplicate: str = "skip"
             return {**base, "found": True, "source": source, "record": resolved["record"],
                     "duplicates": matches, "message": "Looked up; nothing was added."}
         if matches and on_duplicate == "skip":
-            attached = _attach(lib, conn, matches[0], path, attach)
+            held = _already(lib, conn, matches[0], path)
+            attached = held or _attach(lib, conn, matches[0], path, attach)
+            said = "this file was already attached to it, so nothing was changed" if held else "the file was attached to it"
             return {**base, "found": True, "source": source, "duplicate_of": matches[0], "attached": attached,
                     "item": detail(conn, matches[0]),
-                    "message": f"The item is already in the library as {matches[0]}; the file was attached to it."}
+                    "message": f"The item is already in the library as {matches[0]}; {said}."}
         made, attached = _create(lib, conn, resolved["record"], source, path, attach)
         return {**base, "found": True, "added": True, "source": source, "duplicate_of": None, "attached": attached,
                 "item": detail(conn, made["id"]),
