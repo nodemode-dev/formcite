@@ -32,8 +32,11 @@
 .fc-dt-row { display: grid; grid-template-columns: var(--dt-label-w) minmax(0, 1fr) var(--dt-mark-w); align-items: center; gap: var(--space-2); height: var(--dt-row-h); }
 .fc-dt-row.is-block { height: var(--dt-block-h); align-items: start; }
 .fc-dt-label { color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.fc-dt-input { box-sizing: border-box; width: 100%; height: var(--dt-row-h); min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--line-1); border-radius: var(--radius-sm); background: var(--bg-primary); color: var(--text-primary); font: inherit; }
-.fc-dt-input:focus { outline: none; border-color: var(--accent-color); }
+.fc-dt-input { box-sizing: border-box; width: 100%; height: var(--dt-row-h); min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
+.fc-dt-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+.fc-dt-row[data-field="title"] { grid-template-columns: minmax(0, 1fr) var(--dt-mark-w); grid-template-rows: var(--text-lg) 36px; height: calc(var(--text-lg) + 36px + var(--space-1)); row-gap: var(--space-1); }
+.fc-dt-row[data-field="title"] > .fc-dt-label { grid-column: 1 / -1; }
+.fc-dt-row[data-field="title"] > .fc-dt-input { height: 36px; font-size: var(--text-md); font-weight: var(--weight-medium); }
 .fc-dt-block { height: var(--dt-block-h); padding: var(--space-1) var(--space-2); resize: none; overflow: auto; line-height: 1.4; }
 .fc-dt-mark { width: var(--dt-mark-w); height: var(--dt-mark-w); border-radius: 50%; background: transparent; }
 .fc-dt-row.is-saving .fc-dt-mark { background: var(--text-muted); }
@@ -46,6 +49,10 @@
 .fc-dt-cr-box { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; height: var(--dt-cr-h); padding: var(--space-1); overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-sm); }
 .fc-dt-cr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 4 * var(--dt-cr-btn) - 4 * var(--space-1))) repeat(4, var(--dt-cr-btn)); grid-template-rows: var(--dt-row-h) var(--dt-row-h); grid-template-areas: "fam giv giv giv giv giv" "role role single up down x"; align-items: center; gap: var(--space-1); flex: none; padding-bottom: var(--space-1); border-bottom: 1px solid var(--line-1); }
 .fc-dt-cr:last-child { border-bottom-color: transparent; }
+@media (min-width: 1300px) {
+  .fc-dt-cr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--dt-cr-role-w) repeat(4, var(--dt-cr-btn)); grid-template-rows: var(--dt-row-h); grid-template-areas: "fam giv role single up down x"; }
+  .fc-dt-cr.is-single .fc-dt-cr-family { grid-column: 1 / 3; }
+}
 .fc-dt-cr-family { grid-area: fam; }
 .fc-dt-cr-given { grid-area: giv; }
 .fc-dt-cr-role { grid-area: role; }

@@ -97,11 +97,11 @@
   --size-st-count: 220px;
 
   --fc-titlebar-h: 40px;
-  --fc-status-h: 28px;
+  --fc-status-h: 24px;
   --fc-pane-head-h: 36px;
   --fc-section-head-h: 32px;
   --fc-side-w: 240px;
-  --fc-detail-w: 320px;
+  --fc-detail-w: clamp(320px, 30vw, 420px);
   --fc-conn-row-h: 104px;
 
   --bg-hover: var(--hover);
