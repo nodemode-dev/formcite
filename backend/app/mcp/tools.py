@@ -2,7 +2,7 @@ import json
 import sys
 from typing import Any, Callable
 
-from app.services import formatting, library
+from app.services import formatting, library, lookup, transfer
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
 
@@ -151,6 +151,108 @@ FORMAT_TOOLS: list[dict] = [
 ]
 
 
+IDENTIFIER = {"type": "string", "description": "A DOI, doi.org address, arXiv id, ISBN or PubMed ID, such as 10.1000/xyz or arXiv:2301.00001."}
+ON_DUPLICATE = {"type": "string", "enum": ["skip", "add"], "description": "skip (default) keeps the item already in the library; add adds anyway."}
+
+
+def _record_line(record: dict) -> str:
+    year = ((record.get("issued") or {}).get("date-parts") or [[None]])[0][0]
+    names = record.get("author") or record.get("editor") or [{}]
+    who = names[0].get("family") or names[0].get("literal") or "no author"
+    return f"{who} ({year or 'n.d.'}) {record.get('title') or 'untitled'}"
+
+
+def _lookup_preview(args: dict) -> tuple[str, dict]:
+    out = lookup.preview(args["identifier"])
+    dupes = out.get("duplicates") or []
+    tail = f" Already in the library as {dupes[0]['id']}." if dupes else " Not in the library yet."
+    return _record_line(out.get("record") or {}) + "." + tail, out
+
+
+def _add_item(args: dict) -> tuple[str, dict]:
+    if not args.get("csl") and not args.get("fields"):
+        raise Invalid("give csl (a CSL-JSON record) or fields (such as title, author, year)")
+    item = library.item_add(args.get("fields"), args.get("csl"))
+    return "Added " + _line(item), item
+
+
+def _add_by_identifier(args: dict) -> tuple[str, dict]:
+    out = lookup.add(args["identifier"], on_duplicate=args.get("on_duplicate") or "skip")
+    verb = "Added " if out.get("added") else "Already in the library: "
+    return verb + _line(out["item"]), out
+
+
+def _import_references(args: dict) -> tuple[str, dict]:
+    out = transfer.run_import_text(args["text"], args["format"], args.get("on_duplicate") or "skip")
+    counts = {k: len(v) if isinstance(v, list) else v for k, v in out.items() if k in ("added", "skipped", "failed")}
+    return f"Imported from {out['format']}: added {counts['added']}, skipped {counts['skipped']}, failed {counts['failed']}.", out
+
+
+def _tag_item(args: dict) -> tuple[str, dict]:
+    out = library.tag_add(args["id"], args["tags"])
+    return f"Tagged {args['id']} with {', '.join(args['tags'])}.", out
+
+
+NET_TOOLS: list[dict] = [
+    {
+        "name": "lookup_preview",
+        "title": "Look up an identifier",
+        "description": "Fetch the record for a DOI, arXiv id, ISBN or PubMed ID from its public service without adding it, and say whether the library already holds it. Reaches the network only when the person's network switches allow that service.",
+        "input_schema": _schema({"identifier": IDENTIFIER}, ("identifier",)),
+        "read_only": True,
+        "open_world": True,
+        "run": _lookup_preview,
+    },
+]
+
+WRITE_TOOLS: list[dict] = [
+    {
+        "name": "add_item",
+        "title": "Add an item",
+        "description": "Add one item to the library from a CSL-JSON record or from simple fields (title, author as \"Family, Given\" or a list of them, year, container, doi, url, type).",
+        "input_schema": _schema({
+            "csl": {"type": "object", "description": "A CSL-JSON record."},
+            "fields": {"type": "object", "description": "Simple fields, such as {\"title\": \"...\", \"author\": \"Family, Given\", \"year\": \"2020\"}."},
+        }),
+        "read_only": False,
+        "run": _add_item,
+    },
+    {
+        "name": "add_by_identifier",
+        "title": "Add an item by identifier",
+        "description": "Look up a DOI, arXiv id, ISBN or PubMed ID and add the record to the library unless it is already there. Reaches the network under the person's network switches.",
+        "input_schema": _schema({"identifier": IDENTIFIER, "on_duplicate": ON_DUPLICATE}, ("identifier",)),
+        "read_only": False,
+        "open_world": True,
+        "run": _add_by_identifier,
+    },
+    {
+        "name": "import_references",
+        "title": "Import references",
+        "description": "Import references from text in BibTeX, RIS or CSL-JSON into the library as one import batch.",
+        "input_schema": _schema({
+            "text": {"type": "string", "description": "The references, as text."},
+            "format": {"type": "string", "enum": ["bibtex", "ris", "csljson", "formtxt"], "description": "The format of the text."},
+            "on_duplicate": ON_DUPLICATE,
+        }, ("text", "format")),
+        "read_only": False,
+        "run": _import_references,
+    },
+    {
+        "name": "tag_item",
+        "title": "Tag an item",
+        "description": "Add one or more tags to an item.",
+        "input_schema": _schema({
+            "id": {"type": "string", "description": "The item id."},
+            "tags": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Tag names."},
+        }, ("id", "tags")),
+        "read_only": False,
+        "idempotent": True,
+        "run": _tag_item,
+    },
+]
+
+
 TOOLS: list[dict] = [
     {
         "name": "search",
@@ -197,6 +299,8 @@ TOOLS: list[dict] = [
         "run": _list_tags,
     },
     *FORMAT_TOOLS,
+    *NET_TOOLS,
+    *WRITE_TOOLS,
 ]
 
 
