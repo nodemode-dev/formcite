@@ -96,6 +96,7 @@ export class DetailModel {
     if (!item) return false;
     const value = text.trim();
     if (value === fieldText(item, spec.key)) return false;
+    if (spec.key === 'title' && !value) throw new Error('A title is required.');
     const next = await detailApi.editField(item.id, spec.sendKey, value);
     if (this.current?.id === item.id) this.current = next;
     this.library.itemChanged(item.id);
