@@ -187,19 +187,19 @@ def _summaries(conn: sqlite3.Connection, ids: list[str]) -> list[dict]:
 
 
 def duplicates_list() -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         found = groups(conn)
         return {"groups": [_summaries(conn, g) for g in found], "count": len(found)}
 
 
 def duplicates_check(csl: dict) -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         ids = find_for(conn, csl)
         return {"matches": _summaries(conn, ids)}
 
 
 def duplicates_merge(keep_id: str, other_ids: list[str]) -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         result = merge(conn, keep_id, other_ids)
-        result["item"] = library._detail(conn, keep_id)
+        result["item"] = library.detail(conn, keep_id)
         return result
