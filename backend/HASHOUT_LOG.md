@@ -1635,3 +1635,17 @@ Unknown name raises `UnknownTool` for the protocol to answer -32602. A write too
 - logged: v0.6.0 · 2026-11-27
 
 `serve` keeps the real stdout for replies and points `sys.stdout` at stderr, so a stray print from a service cannot corrupt the stream (the transports page forbids non-MCP output on stdout). Replies are compact JSON, one per line, so no embedded newline. `--library NAME` replaces `libraries.current` in this process only, so the person's current library in the data folder is not switched; it reaches into `libraries._prepare`, so a change to that function's contract must be checked here. Blank lines are skipped; end of input closes the library connections and exits 0.
+
+### app/services/window_rows.py · rows, row
+- refers-to: app/services/window_rows.py :: SORTS, COLUMNS, _creator, _where, rows, row, list_rows, one_row
+- kind: explainer
+- logged: v0.7.0 · 2026-11-27
+
+The item list's lean rows: one SQL statement per page, never `items.get` per row. `creator` is built from `items.first_creator` plus a count of `author` creators and the family (or literal) of the author at position 1: one name, "A and B", or "A et al.". `tags` comes from `json_group_array` over an ordered subquery, so a tag name holding a comma survives. Every sort ends with `i.id` in the same direction, so pages never overlap or skip when keys tie. Year sorts `i.year IS NULL` first so items without a year come last in both directions. `q` runs through `search.fts_query` and the `items_fts` table; a query that cleans to nothing matches nothing. `row` does not filter out trashed items, so the detail pane can still show an item it has just trashed. Timing with 2,000 imported BibTeX items (best of five, in process): any sort 2.4 to 2.8 ms for 200 rows, offset 1800 descending 6.4 ms, 500 rows 5.4 ms, `q=bayesian` 4.4 ms (570 hits), unfiled 3.4 ms; over HTTP about 10 ms for 200 rows after the first call. The plan uses `idx_items_trashed` and a temporary sort B-tree; at this size that is cheaper than an index per sort column, so no migration was added.
+
+### app/services/opener.py · open_attachment
+- refers-to: app/services/opener.py :: formpdf_install, stored_path, system_argv, open_system, open_attachment
+- kind: warning-context
+- logged: v0.7.0 · 2026-11-27
+
+FormTxt hands a PDF to FormPDF by POSTing `{"path"}` to `http://127.0.0.1:8198/api/pdf/open-path` (`formtxt/backend/app/services/versions_docs.py :: sign_handoff`). FormPDF's `WindowKeyGuard` refuses every POST without its own window key, and `/api/pdf/open-path` is not in its `OPEN` list, so that handoff is refused today; FormCite also may not open connections outside `app/net`, which is https only. So FormCite only reports whether a FormPDF install is present (`FORMCITE_FORMPDF_APP`, or `FormPDF.app` under `/Applications` or `~/Applications`) and always opens with the system viewer. The viewer is started from an argument list (`xdg-open`, `open`) or `os.startfile`, never a shell string, detached with `start_new_session` and no standard streams. The route sits behind `window_only` as well as the global guard, so a reader token can never open files.
