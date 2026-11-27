@@ -23,7 +23,9 @@
 .fc-dt-btn { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dt-row-h); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; cursor: pointer; }
 .fc-dt-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .fc-dt-btn:disabled { opacity: 0.5; cursor: default; }
-.fc-dt-trash { width: 88px; justify-content: center; }
+.fc-dt-trash { width: 88px; justify-content: flex-start; }
+.fc-dt-trash-text { display: inline-grid; }
+.fc-dt-trash-text::after { content: "Confirm"; grid-area: 1 / 1; visibility: hidden; height: 0; }
 .fc-dt-trash.is-armed { border-color: var(--danger); color: var(--danger-text); }
 
 .fc-dt-fields { display: flex; flex-direction: column; gap: var(--space-1); }
