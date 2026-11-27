@@ -33,6 +33,9 @@ backend/
     │   ├── runtime.py         log files, engine lock claim and release
     │   ├── startup.py         process checks, lock rules, shell watch
     │   └── window_key.py      window key, launch code exchange, write guard
+    ├── formats/
+    │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
+    │   └── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -45,7 +48,9 @@ backend/
     │   └── system.py          system group: health, window key, ping
     ├── services/
     │   ├── __init__.py        package marker
-    │   └── library.py         command layer: one connection per library, composes the store
+    │   ├── formatting.py      citations, bibliographies, style list through get_engine()
+    │   ├── library.py         command layer: one connection per library, composes the store
+    │   └── transfer.py        import batches, duplicate skip, export through the format registry
     ├── style/
     │   ├── __init__.py        get_engine(), the one shared style engine
     │   ├── engine.py          StyleEngine protocol, StyleEngineUnavailable
@@ -93,6 +98,8 @@ backend/
 - [app/core/runtime.py](#app-core-runtime)
 - [app/core/startup.py](#app-core-startup)
 - [app/core/window_key.py](#app-core-window-key)
+- [app/formats/__init__.py](#app-formats-init)
+- [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -100,7 +107,9 @@ backend/
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
+- [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
+- [app/services/transfer.py](#app-services-transfer)
 - [app/store/attachments.py](#app-store-attachments)
 - [app/store/batches.py](#app-store-batches)
 - [app/store/collections.py](#app-store-collections)
@@ -307,6 +316,17 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - logged: v0.1.0 · 2026-11-26
 
 `STDOUT_ENV`, `LINE`, `stdout_mode`, `require` (FastAPI dependency), `socket_window` (websocket first-message key check), the `secondClaim` flag and the `/mcp` and `/api/reports/run` open paths were not ported: no stdout key handoff, websocket, MCP or reports route exists in FormCite yet.
+
+---
+
+## app/formats/bibtex_lex.py {#app-formats-bibtex-lex}
+
+### app/formats/bibtex_lex.py · read, _Reader
+- refers-to: app/formats/bibtex_lex.py :: _Reader.entries, value, string_def
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as btxdoc allows comments outside entries. `@comment` skips one balanced block, `@preamble` is read and dropped, `@string` defines a macro usable after it. Values are braces, quotes (a `"` inside must sit in braces), bare digits or a macro, joined with `#`. Month macros `jan` to `dec` expand to their own three letters so the mapper can turn them into numbers. Values keep inner braces and LaTeX; bibtex_text.py cleans them. Entry types and field names are lowercased. Any syntax fault raises `Invalid` with the line counted from the start of the text.
 
 ---
 
