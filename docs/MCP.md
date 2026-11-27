@@ -72,6 +72,8 @@ The current revision on modelcontextprotocol.io is 2026-07-28, which replaces th
 
 ## Over local HTTP
 
+The same tools are served by the running engine at `POST /mcp`, for a client that speaks the Streamable HTTP transport. There a service token decides what is offered: a token that may only read gets the read-only tools, and a token that may write gets the write tools too. The address, the headers, a curl walk through `initialize`, `tools/list` and `tools/call`, and what is not offered (no stream, no sessions) are in [MCP_HTTP.md](MCP_HTTP.md). How a token is asked for and approved is in [SERVICE_TOKENS.md](SERVICE_TOKENS.md).
+
 ## Specification pages used
 
 Fetched from modelcontextprotocol.io on 2026-11-27:
