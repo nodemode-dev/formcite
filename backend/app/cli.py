@@ -132,13 +132,37 @@ def _search(sub) -> None:
     p.set_defaults(run=lambda a: svc.search_text(" ".join(a.text), a.limit), say=lambda r, a: f"Found {_items_of(r)}.")
 
 
+def _titles(sub) -> None:
+    titles = __import__("app.services.titles", fromlist=["suggest"])
+    group = sub.add_parser("titles", help="find entries without a title and give them one")
+    verbs = group.add_subparsers(dest="verb", required=True, metavar="VERB")
+    lst = verbs.add_parser("list", help="list live entries whose title is empty")
+    lst.add_argument("--limit", type=int, default=50, metavar="N")
+    lst.add_argument("--offset", type=int, default=0, metavar="N")
+    lst.set_defaults(run=lambda a: titles.untitled_list(a.limit, a.offset),
+                     say=lambda r, a: f"{r['total']} entries need a title; showing {len(r['items'])}.")
+    sug = verbs.add_parser("suggest", help="suggest up to five titles from what the entry already holds")
+    sug.add_argument("item_id", metavar="ID")
+    sug.set_defaults(run=lambda a: titles.suggestions(a.item_id), say=lambda r, a: "\n".join(
+        [f"{len(r['suggestions'])} suggestions for {r['id']}"] + [f"  {n}. {s['title']}  ({s['reason']})" for n, s in enumerate(r["suggestions"], 1)]))
+    put = verbs.add_parser("set", help="give an entry its title")
+    put.add_argument("item_id", metavar="ID")
+    put.add_argument("title", metavar="TITLE")
+    def _set(a):
+        if not a.title.strip():
+            raise Invalid("A title is required")
+        return svc.item_edit(a.item_id, {"title": a.title.strip()})
+
+    put.set_defaults(run=_set, say=lambda r, a: f"Item {r['id']} is now titled {r['title']!r}.")
+
+
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(
         prog=PROG,
         description="Work on the current FormCite library without the engine. Prints JSON on stdout and a sentence on stderr.",
     )
     sub = top.add_subparsers(dest="group", required=True, metavar="GROUP")
-    for build in (_library, _item, _collection, _tag, _note, _search, cli_duplicates.register):
+    for build in (_library, _item, _collection, _tag, _note, _search, _titles, cli_duplicates.register):
         build(sub)
     __import__("app.cli_format", fromlist=["register"]).register(sub)
     __import__("app.cli_transfer", fromlist=["register"]).register(sub)
