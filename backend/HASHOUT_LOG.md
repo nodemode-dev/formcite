@@ -600,6 +600,13 @@ Strips an `ISBN`, `ISBN-10` or `ISBN-13` prefix with or without a colon, then sp
 
 Reads the `jscmd=data` shape of the Open Library Books API. `title` and `subtitle` join as `Title: Subtitle` with `title-short` the title alone, as CSL has no subtitle variable. An author name with a comma splits there; else the last word is the family name and the rest the given name, so the duplicate check (which matches on the first author's family name) has one; a one-word name stays `literal`. Several publishers or places join with `; `. `publish_date` is kept as given: `Mar 01, 2009`, `1 March 2009` and `March 2009` become date-parts, a year or ISO date is left for `normalize`, anything else stays raw text. `number_of_pages` becomes `number-of-pages`. Subjects become one comma-separated `keyword`, at most 10. The data form carries no edition, so `edition` is left out rather than costing a second call. No `URL`: a printed book's citation should not print a catalogue address; `source` says `Open Library` instead. Only fields present in the answer are written; nothing is filled in.
 
+### app/lookup/isbn.py · fetch, net.register
+- refers-to: app/lookup/isbn.py :: SERVICE, BOOKS_URL, net.register call, fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One call per lookup: `GET https://openlibrary.org/api/books?bibkeys=ISBN:<13>[,ISBN:<10>]&jscmd=data&format=json`. The `data` form carries author names, so no second call per author key, which the plain `/isbn/<ISBN>.json` edition form would need (it gives author keys only, and it answers through a redirect to `/books/<id>.json`). Both keys of a 978 ISBN go in the same call; the first key the answer holds wins, the ISBN-13 first. An unknown ISBN answers 200 with an empty object, seen on a real call, so an answer with neither key is `NotFound`. The record is stamped with the cleaned ISBN-13, never the catalogue's own identifiers. `interval=1.0` follows Open Library's one request a second for unidentified callers. Errors of the net layer (`NetworkOff`, `NetworkError`, `RemoteNotFound`) pass through untouched.
+
 ---
 
 ## app/lookup/arxiv.py and arxiv_*.py {#app-lookup-arxiv}
@@ -647,6 +654,13 @@ Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or th
 - logged: v0.5.0 · 2026-11-27
 
 One host, `eutils.ncbi.nlm.nih.gov`, registered as service `pubmed` at import. One GET to `efetch.fcgi` with `db=pubmed`, `id`, `retmode=xml` and `tool=formcite` (the E-utilities usage policy asks for `tool` and `email`). No API key is used. Without a key NCBI allows no more than three requests a second, so the interval passed to `net.register` is 0.4 s. The answer is read by `pubmed_xml.load`; the `PubmedArticle` whose `PMID` matches is mapped and run through `normalize`. An answer with no matching article is `NotFound`.
+
+### app/lookup/pubmed.py · fetch, book records
+- refers-to: app/lookup/pubmed.py :: fetch (the PubmedBookArticle branch)
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+A `PubmedBookArticle` (`BookDocument` with a `Book` holding publisher, book title, date, authors, ISBN) is refused with `Invalid` and a plain sentence rather than mapped as a chapter: the DTD element page documents the `Book` part only by example, not the chapter title, location label or pagination, so a chapter mapping would rest on guesses.
 
 ### app/lookup/pubmed_xml.py · load
 - refers-to: app/lookup/pubmed_xml.py :: load, MAX_CHARS, DECLARATION
