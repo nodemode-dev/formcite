@@ -8,7 +8,7 @@ Nothing is answered without a service token a person approved. The engine listen
 
 - Base address: `http://127.0.0.1:8330/api/cite/v1` (8330 is the engine's default port; `FORMCITE_ENGINE_PORT` changes it).
 - Every request, `GET` included, carries the token in the `Authorization` header: `Authorization: Bearer fc_...`.
-- A token is per host and has a scope, `read` or `write`. Every route on this page needs `read`; a `write` token can read too.
+- A token is per host and has a scope, `read` or `write`. The read and formatting routes on this page need `read`, and a `write` token can read too; the routes that add to the library need `write`, and each says so.
 - A host gets a token by pairing (a person approves it in the FormCite window or with `./formcite cli service approve ID`), or a person at the terminal issues one with `./formcite cli service issue HOST`.
 
 ```
