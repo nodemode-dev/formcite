@@ -10,6 +10,7 @@ import { mountItemList } from './itemlist';
 import { mountPreferences } from './preferences';
 import { mountSide } from './side';
 import { mountTrash } from './trash';
+import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
 import { applyTheme, readChoice, saveChoice } from './themes';
 import { toast } from './toast';
@@ -53,6 +54,10 @@ const SHELL = `
       <h2 class="fc-pane-head">${icon('trash', 14)}<span>Trash</span></h2>
       <div class="fc-pane-body" data-mount="trash"></div>
     </section>
+    <section class="fc-pane fc-view" data-pane="titles" aria-label="Needs a title">
+      <h2 class="fc-pane-head">${icon('info', 14)}<span>Needs a title</span></h2>
+      <div class="fc-pane-body" data-mount="titles"></div>
+    </section>
     <section class="fc-pane fc-view" data-pane="preferences" aria-label="Preferences">
       <h2 class="fc-pane-head">${icon('sliders', 14)}<span>Preferences</span></h2>
       <div class="fc-pane-body" data-mount="preferences"></div>
@@ -77,6 +82,7 @@ export function mountApp(engine: Engine): void {
   mountAdd(engine, at('tools'));
   mountDuplicates(engine, at('duplicates'));
   mountTrash(engine, at('trash'));
+  mountTitles(engine, at('titles'));
   mountPreferences(engine, at('preferences'));
   engine.events.on('theme:changed', (theme) => {
     const choice = { ...readChoice(), theme };

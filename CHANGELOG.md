@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.10.0
+
+### New
+- Keywords can become tags. Tick "Turn keywords into tags" in the Add dialog's Import tab, or pass `--keywords-as-tags` to `./formcite cli import`. It is off unless you ask. The keywords also stay on the item as text, so an export is unchanged.
+- For a library you already imported: `./formcite cli tags from-keywords`, with `--dry-run` to see the tags it would make first.
+- "Needs a title": an imported entry with no title is no longer left blank and unnoticed. After an import a notice says how many need a title, and a new view lists them. For each you can type a title or pick one of up to five suggestions made from what the entry already holds (its journal and year, the first author, an attached file's name, the start of its abstract). "Look it up" asks the lookup service only when you press it, for entries with a DOI or ISBN.
+- The same from the command line: `./formcite cli titles list`, `titles suggest ID` and `titles set ID "..."`.
+
+### Fixed
+- After a large import the list could stay empty and read "0 items" for many seconds on a slow connection. It asked the engine about every new entry one by one; more than twelve new entries, or an import into an empty library, now read the list once.
+- A new tag typed in the item pane appears in the tag list at once, where it used to arrive late and push the rows under it down.
+
+### Changed
+- The tag list shows twelve rows and scrolls inside its own box.
+- Lists move only the rows that are out of place when they update.
+
+### Known issues
+- The loss of keyboard focus after a tag rename, reported in 0.9.0, could not be reproduced in seventeen tries and its cause is still unknown. Two guards were added; it is not claimed fixed.
+- A suggested title is a starting point, not a real title, when an entry holds only an author and a year. An entry with nothing at all gets no suggestions.
+- "Look it up" was not run against a live service in this release, and a BibTeX `eprint` is not yet read as an arXiv id.
+- An entry skipped as a duplicate on import is not tagged; run `tags from-keywords` for those.
+- "Open in FormPDF" still opens the system viewer.
+- The desktop app has not been built yet; the window runs in a browser against the engine.
+
 ## 0.9.0
 
 A small release that closes what the library window had left open.

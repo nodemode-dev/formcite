@@ -37,7 +37,7 @@ The **Items** view has three panes side by side.
 The **Add** button opens a dialog with three ways in:
 
 - **By identifier.** Paste a DOI, an arXiv id, an ISBN or a PubMed ID. FormCite looks it up and shows what it found before you add it, and says plainly when the item is already in your library. Looking something up is the only time FormCite goes on the network, and only when you ask.
-- **Import.** Paste text or pick a file in BibTeX, RIS or CSL-JSON. The format can be picked or left for FormCite to recognise.
+- **Import.** Paste text or pick a file in BibTeX, RIS or CSL-JSON. The format can be picked or left for FormCite to recognise. Tick **Turn keywords into tags** (off by default, remembered until the window is closed) to also tag each new item with its keywords; it applies to pasted and dropped files alike, the result line says how many tags were added, and the tag list in the library pane fills in place.
 - **Export.** Save the items you are looking at in one of those formats.
 
 You can also drop PDF files anywhere on the window. The window sends each dropped file's bytes to the engine, which reads it, finds its identifier, looks it up and attaches the file to the new item; no file path is needed, and progress shows in place. If the item is already in the library and already holds a file with the same content, the file is not attached a second time. Other files that FormCite can import are imported.
@@ -75,3 +75,7 @@ Only the window can open files: the request is refused without the window's key.
 ## For developers
 
 The item list reads `GET /api/library/rows` (`scope` all, unfiled, collection, tag or batch, with `id` for the last three; `q`; `sort` title, creator, year, type, added or updated; `desc`; `offset`; `limit` up to 500) and `GET /api/library/rows/{id}` for one row. Each row is `{id, type, title, creator, year, container, added, updated, attachments, tags}`. Opening an attachment is `POST /api/library/attachments/{id}/open`, answering `{id, path, opened_with, formpdf: {found, path, used, reason}}`.
+
+## Needs a title
+
+Entries imported without a title wait in **Needs a title**, under Trash; its count is hidden at zero. After an import that brought some in, one notice offers to open the view. Each row shows what is known, a title field and up to five suggestions built from the entry itself; pick one to edit it, or type your own, then press Enter. **Look it up** appears only for entries with a DOI, ISBN, arXiv id or PMID and calls the network only when clicked. See [TITLES.md](TITLES.md).

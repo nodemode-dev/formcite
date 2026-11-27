@@ -20,7 +20,7 @@ Two ways, in this order of preference.
 1. **The MCP server.** When the client lists a `formcite` server, use its tools. `./formcite agents install` registers it; it runs `./formcite mcp` on stdio and is read-only unless the person registered it with `--allow-write`. Its tools:
    - Read-only, no network: `search` (`text`), `get_item` (`id`), `list_items` (`collection` or `tag`), `list_collections`, `list_tags`, `list_styles`, `cite`, `bibliography`, `format_document` (several citations in document order plus their bibliography).
    - Read-only, reaches the network: `lookup_preview` (an identifier; shows the record and whether the library has it, adds nothing).
-   - Write, listed only when the person allowed writing (the server runs with `--allow-write`, or over HTTP the token may write): `add_item`, `add_by_identifier` (also reaches the network), `import_references` (`text` and `format`: bibtex, ris, csljson, formtxt), `tag_item`.
+   - Write, listed only when the person allowed writing (the server runs with `--allow-write`, or over HTTP the token may write): `add_item`, `add_by_identifier` (also reaches the network), `import_references` (`text` and `format`: bibtex, ris, csljson, formtxt; `keywords_as_tags` only when the person asked for keywords as tags), `tag_item`.
 2. **The command line.** From the FormCite folder, `./formcite cli [group] ...` works on the current library without the engine. It prints JSON on stdout and one plain sentence on stderr. Run `./formcite cli [group] --help` before a verb you have not used in this conversation, because flags are not guessed.
 
 If the MCP tool list has fewer tools than a task needs, use the command line for the rest. Do not call a tool name that the server did not list.
@@ -34,7 +34,8 @@ If the MCP tool list has fewer tools than a task needs, use the command line for
 | Cite these in a style, make a bibliography | MCP `list_styles` then `cite`, `bibliography` or `format_document`; or `cli styles` then `cli format` | nothing, formatting changes nothing |
 | Add this DOI, arXiv id, ISBN, PubMed ID | MCP `lookup_preview`, or `cli lookup` (both reach the network: ask first) | MCP `add_by_identifier`, or `cli add` |
 | Identify this PDF | nothing reads it without the network | `cli identify` |
-| Import this .bib, .ris or CSL-JSON file | `cli formats` | `cli import` |
+| Import this .bib, .ris or CSL-JSON file | `cli formats` | `cli import` (add `--keywords-as-tags` only if the person wants keywords as tags) |
+| Turn keywords of items already imported into tags | `cli tags from-keywords --dry-run` | `cli tags from-keywords` |
 | Export as BibTeX, RIS or CSL-JSON | `cli export` prints to stdout | `cli export --out FILE` writes a file the person named |
 | Duplicates | `cli duplicates` (find) | merging |
 | Tag, collect, note | `cli tag`, `cli collection`, `cli note` listings | any change |

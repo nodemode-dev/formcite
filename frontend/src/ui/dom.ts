@@ -29,19 +29,67 @@ export function patchList<T>(container: HTMLElement, items: T[], opts: PatchList
   }
   const seen = new Set<string>(items.map((item) => opts.key(item)));
   for (const [k, node] of byKey) if (!seen.has(k)) node.remove();
-  let cursor: Element | null = container.firstElementChild;
+  const order = new Map<Element, number>();
+  let tail: Element | null = null;
+  let at = 0;
+  for (const child of Array.from(container.children)) {
+    order.set(child, at++);
+    if (!tail && (child as HTMLElement).dataset.key === undefined) tail = child;
+  }
+  const nodes: HTMLElement[] = [];
   for (const item of items) {
     const k = opts.key(item);
     let node = byKey.get(k);
-    if (node) {
+    if (node && node.parentElement === container) {
       opts.update(node, item);
     } else {
       node = opts.create(item);
       node.dataset.key = k;
     }
-    if (node !== cursor) container.insertBefore(node, cursor);
-    else cursor = cursor.nextElementSibling;
+    nodes.push(node);
   }
+  const stay = longestRun(nodes.map((n) => order.get(n) ?? -1));
+  const was = document.activeElement as HTMLElement | null;
+  let range: [number, number, 'forward' | 'backward' | 'none'] | null = null;
+  if (was instanceof HTMLInputElement || was instanceof HTMLTextAreaElement) {
+    try { range = [was.selectionStart ?? 0, was.selectionEnd ?? 0, was.selectionDirection ?? 'none']; } catch { range = null; }
+  }
+  let moved = false;
+  let ref: Element | null = tail;
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i];
+    if (!stay.has(i) && !(node.parentElement === container && node.nextElementSibling === ref)) {
+      container.insertBefore(node, ref);
+      if (was && node.contains(was)) moved = true;
+    }
+    ref = node;
+  }
+  if (moved && was && was.isConnected && document.activeElement !== was) {
+    was.focus({ preventScroll: true });
+    if (range && (was instanceof HTMLInputElement || was instanceof HTMLTextAreaElement)) {
+      try { was.setSelectionRange(range[0], range[1], range[2]); } catch { void 0; }
+    }
+  }
+}
+
+function longestRun(seq: number[]): Set<number> {
+  const tails: number[] = [];
+  const prev: number[] = new Array(seq.length).fill(-1);
+  for (let i = 0; i < seq.length; i++) {
+    if (seq[i] < 0) continue;
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (seq[tails[mid]] < seq[i]) lo = mid + 1; else hi = mid;
+    }
+    if (lo > 0) prev[i] = tails[lo - 1];
+    tails[lo] = i;
+  }
+  const out = new Set<number>();
+  let at = tails.length ? tails[tails.length - 1] : -1;
+  while (at >= 0) { out.add(at); at = prev[at]; }
+  return out;
 }
 
 export function swapMedia(img: HTMLImageElement, nextSrc: string): Promise<void> {

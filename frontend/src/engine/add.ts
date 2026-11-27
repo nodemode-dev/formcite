@@ -23,6 +23,7 @@ export function scopeForExport(scope: Scope): io.ExportScope | null {
 
 export class Adding {
   formats: io.FormatInfo[] = [];
+  keywordsAsTags = false;
 
   constructor(private readonly library: Library) {}
 
@@ -62,9 +63,11 @@ export class Adding {
 
   async importText(text: string, format: string | null): Promise<Outcome> {
     try {
-      const r = await io.importText(text, format);
+      const r = await io.importText(text, format, this.keywordsAsTags);
       this.library.itemsAdded(r.added);
+      if (r.items_tagged) this.library.tagsChanged();
       const parts = [`Imported ${r.added.length} as ${r.format}`];
+      if (r.keywords_as_tags) parts.push(`${(r.tags_created ?? 0) + (r.tags_reused ?? 0)} tags added`);
       if (r.skipped.length) parts.push(`${r.skipped.length} already in the library`);
       if (r.failed.length) parts.push(`${r.failed.length} failed: ${r.failed[0].error}`);
       return { ok: true, ids: r.added, text: parts.join(', ') + '.' };

@@ -21,6 +21,10 @@ export interface ImportResult {
   added: string[];
   skipped: { index: number; title: string; duplicate_of: string }[];
   failed: { index: number; title: string; error: string }[];
+  keywords_as_tags?: boolean;
+  tags_created?: number;
+  tags_reused?: number;
+  items_tagged?: number;
 }
 export interface FormatInfo { name: string; available: boolean; extensions: string[] }
 export interface IdentifyResult {
@@ -35,8 +39,8 @@ export interface ExportScope { collection?: string; tag?: string; ids?: string[]
 
 export const lookupPreview = (text: string) => api.post<LookupPreview>('/library/lookup', { text });
 export const addFromIdentifier = (text: string) => api.post<AddResult>('/library/items/from-identifier', { text });
-export const importText = (text: string, format: string | null) =>
-  api.post<ImportResult>('/library/import', { text, format: format || null });
+export const importText = (text: string, format: string | null, keywordsAsTags = false) =>
+  api.post<ImportResult>('/library/import', { text, format: format || null, keywords_as_tags: keywordsAsTags });
 export const listFormats = () => api.get<FormatInfo[]>('/library/formats');
 export const identifyPath = (path: string) => api.post<IdentifyResult>('/library/identify', { path });
 

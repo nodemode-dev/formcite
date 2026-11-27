@@ -28,7 +28,12 @@ interface Pane {
   tags: HTMLUListElement;
   tagMsg: HTMLElement;
   collapsed: Set<string>;
+  want: { coll: number; tags: number };
+  pending: Map<string, number>;
 }
+
+const PENDING = 'new:';
+const PENDING_MS = 10000;
 
 const EDIT_PARTS = `<input class="fc-side-edit" type="text" tabindex="-1" maxlength="200" aria-label="Name" spellcheck="false">
     <span class="fc-side-actions">
@@ -157,8 +162,11 @@ function treeKey(pane: Pane, ev: KeyboardEvent): void {
 
 async function loadCollections(pane: Pane): Promise<void> {
   const done = pendingClass(pane.tree);
+  const mine = pane.want.coll;
   try {
-    const entries = flattenTree(await sideApi.collections());
+    const rows = await sideApi.collections();
+    if (mine !== pane.want.coll) return;
+    const entries = flattenTree(rows);
     keepFocus(() => patchList(pane.tree, entries, {
       key: (e) => e.id,
       create: (e) => { const n = rowShell('collection', 'folder'); updateCollection(n, e, pane); return n; },
@@ -180,13 +188,51 @@ function updateTag(node: HTMLElement, tag: TagRow, pane: Pane): void {
   setText(node.querySelector('.fc-side-count'), formatCount(tag.item_count));
   setData(node, 'scope', scopeKey({ kind: 'tag', id: tag.id }));
   setData(node, 'name', tag.name);
+  setClass(node, 'is-pending', tag.id.startsWith(PENDING));
   setCurrent(node, node.dataset.scope === scopeKey(pane.engine.library.scope));
+}
+
+function settlePending(pane: Pane, read: TagRow[]): TagRow[] {
+  const out = [...read];
+  const nodes = Array.from(pane.tags.children) as HTMLElement[];
+  for (const [name, since] of Array.from(pane.pending)) {
+    const real = read.find((t) => t.name === name);
+    const node = nodes.find((n) => n.dataset.key === PENDING + name);
+    if (real) {
+      pane.pending.delete(name);
+      if (node && !nodes.some((n) => n.dataset.key === real.id)) node.dataset.key = real.id;
+    } else if (Date.now() - since < PENDING_MS) {
+      out.push({ id: PENDING + name, name, item_count: 1 });
+    } else {
+      pane.pending.delete(name);
+    }
+  }
+  return out;
+}
+
+function addPendingTag(pane: Pane, raw: string): void {
+  const name = cleanName(raw);
+  if (!name || pane.pending.has(name)) return;
+  if ((Array.from(pane.tags.children) as HTMLElement[]).some((r) => r.dataset.name === name)) return;
+  const tag: TagRow = { id: PENDING + name, name, item_count: 1 };
+  const row = rowShell('tag', 'tag');
+  updateTag(row, tag, pane);
+  row.dataset.key = tag.id;
+  row.classList.add('is-pending');
+  pane.pending.set(name, Date.now());
+  const others = Array.from(pane.tags.children) as HTMLElement[];
+  const next = others.find((r) => (r.dataset.name ?? '').localeCompare(name, undefined, { sensitivity: 'base' }) > 0) ?? null;
+  pane.tags.insertBefore(row, next);
+  setText(pane.tagMsg, '');
 }
 
 async function loadTags(pane: Pane): Promise<void> {
   const done = pendingClass(pane.tags);
+  const mine = pane.want.tags;
   try {
-    const tags = sortTags(await sideApi.tags());
+    const read = await sideApi.tags();
+    if (mine !== pane.want.tags) return;
+    const tags = sortTags(settlePending(pane, read));
     keepFocus(() => patchList(pane.tags, tags, {
       key: (t) => t.id,
       create: (t) => { const n = rowShell('tag', 'tag'); updateTag(n, t, pane); return n; },
@@ -273,7 +319,7 @@ async function commitRename(pane: Pane, row: HTMLElement): Promise<void> {
   const lib = pane.engine.library;
   const before = row.dataset.name ?? '';
   const tagged = row.dataset.kind === 'tag';
-  if (tagged) { setData(row, 'name', name); setText(row.querySelector('.fc-side-name'), name); placeTag(pane, row, name); }
+  if (tagged) { pane.want.tags++; setData(row, 'name', name); setText(row.querySelector('.fc-side-name'), name); placeTag(pane, row, name); }
   try {
     if (row.dataset.kind === 'collection') await sideApi.renameCollection(id, name);
     else await sideApi.renameTag(id, name);
@@ -370,6 +416,7 @@ async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
 function pick(pane: Pane, node: HTMLElement): void {
   const lib = pane.engine.library;
   const kind = node.dataset.kind;
+  if ((node.dataset.key ?? '').startsWith(PENDING)) return;
   if (kind === 'all') lib.setScope(ALL);
   else if (kind === 'unfiled') lib.setScope({ kind: 'unfiled', id: '', label: 'Unfiled' });
   else if (kind === 'collection') lib.setScope({ kind: 'collection', id: node.dataset.key ?? '', label: node.dataset.name ?? '' });
@@ -406,7 +453,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
   tagMsg.before(tags);
 
-  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set() };
+  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set(), want: { coll: 0, tags: 0 }, pending: new Map() };
   tree.addEventListener('keydown', (ev) => treeKey(pane, ev));
 
   host.addEventListener('click', (ev) => {
@@ -446,13 +493,19 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   engine.library.events.on('scope', (s) => { markActive(pane, s); applyTree(pane); });
   markActive(pane, engine.library.scope);
   const ev = engine.library.events;
-  const refreshCollections = coalesce(() => loadCollections(pane));
-  const refreshTags = coalesce(() => loadTags(pane));
+  const scheduleCollections = coalesce(() => loadCollections(pane));
+  const scheduleTags = coalesce(() => loadTags(pane));
   const refreshTotals = coalesce(() => loadTotals(pane));
+  const refreshCollections = (): void => { pane.want.coll++; scheduleCollections(); };
+  const refreshTags = (): void => { pane.want.tags++; scheduleTags(); };
   const refreshAll = (): void => { refreshCollections(); refreshTags(); refreshTotals(); };
   ev.on('collections:changed', refreshTotals);
   ev.on('collections:changed', refreshCollections);
   ev.on('tags:changed', refreshTags);
+  document.addEventListener('keydown', (e) => {
+    const input = e.target instanceof HTMLInputElement && e.target.classList.contains('fc-dt-tag-input') ? e.target : null;
+    if (input && e.key === 'Enter' && !e.isComposing) addPendingTag(pane, input.value);
+  }, true);
   ev.on('items:added', refreshAll);
   ev.on('items:removed', refreshAll);
   ev.on('items:restored', refreshAll);

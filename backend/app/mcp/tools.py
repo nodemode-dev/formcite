@@ -183,9 +183,13 @@ def _add_by_identifier(args: dict) -> tuple[str, dict]:
 
 
 def _import_references(args: dict) -> tuple[str, dict]:
-    out = transfer.run_import_text(args["text"], args["format"], args.get("on_duplicate") or "skip")
+    out = transfer.run_import_text(args["text"], args["format"], args.get("on_duplicate") or "skip",
+                                   bool(args.get("keywords_as_tags")))
     counts = {k: len(v) if isinstance(v, list) else v for k, v in out.items() if k in ("added", "skipped", "failed")}
-    return f"Imported from {out['format']}: added {counts['added']}, skipped {counts['skipped']}, failed {counts['failed']}.", out
+    said = f"Imported from {out['format']}: added {counts['added']}, skipped {counts['skipped']}, failed {counts['failed']}."
+    if out["keywords_as_tags"]:
+        said += f" Tags: {out['tags_created']} created, {out['tags_reused']} reused, {out['items_tagged']} items tagged."
+    return said, out
 
 
 def _tag_item(args: dict) -> tuple[str, dict]:
@@ -234,6 +238,7 @@ WRITE_TOOLS: list[dict] = [
             "text": {"type": "string", "description": "The references, as text."},
             "format": {"type": "string", "enum": ["bibtex", "ris", "csljson", "formtxt"], "description": "The format of the text."},
             "on_duplicate": ON_DUPLICATE,
+            "keywords_as_tags": {"type": "boolean", "description": "Also add each entry's keywords as tags on the new item. Off unless the person asks."},
         }, ("text", "format")),
         "read_only": False,
         "run": _import_references,
