@@ -1,6 +1,6 @@
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.service.auth import Caller, require
 from app.services import cite_view as view
@@ -24,3 +24,13 @@ def _run(fn: Callable, *args, **kwargs) -> Any:
 @router.get("/status")
 def status(caller: Caller = Depends(reader)) -> dict:
     return _run(view.status, caller.host, caller.scope)
+
+
+@router.get("/search")
+def search(
+    q: str = Query(..., min_length=1),
+    limit: int = Query(25, ge=1),
+    offset: int = Query(0, ge=0),
+    caller: Caller = Depends(reader),
+) -> dict:
+    return _run(view.search, q, limit, offset)

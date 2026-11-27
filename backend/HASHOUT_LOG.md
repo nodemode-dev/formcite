@@ -1430,6 +1430,13 @@ Shapes the answers of `/api/cite/v1` reads from the existing services; nothing h
 
 Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every route takes `Depends(reader)`, the `require("read")` dependency of `app/service/auth.py`; a missing, unknown or revoked token is a 403 before the route runs. `_run` maps errors as `routers/library.py` does: `NotFound` to 404 with a plain `detail`, `Invalid` to 422. Registered as group `cite_read` in `registry.py`.
 
+### app/services/cite_view.py · search, summary, creators_short, cap
+- refers-to: app/services/cite_view.py :: cap, _name, creators_short, summary, search
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`cap` clamps a `limit` to `MAX_LIMIT` (100) instead of refusing it, so a caller asking for 1000 gets 100 and reads the `limit` the answer carries; a limit below 1 is still a 422 from the route. `creators_short` is the display string a picker shows: the authors (or, with none, the first role present), family name or literal, `A`, `A and B`, or `A et al.` from three on. `summary` is the one short item shape shared by search hits and item lists. `search` runs the library's full-text search unchanged and adds the store's snippet to each hit.
+
 ### app/services/formatting.py · document, format_document
 - refers-to: app/services/formatting.py :: document, format_document
 - kind: explainer
