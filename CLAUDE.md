@@ -10,9 +10,9 @@ A local-first personal research library: a Python 3.12 and FastAPI engine, a van
 - Each of `backend/`, `frontend/`, `setup/` and `src-tauri/` keeps a `HASHOUT_LOG.md` for the context code comments would carry.
 - `DEV_PLAN.md` and `BUILD_NOTES.md` live in a planning sidecar outside this repository.
 
-## Not here yet
+## Agents using FormCite
 
-FormCite has no MCP server, no command-line interface for agents and no agent-facing tool. They are later phases, so there is no `.mcp.json` and no skill for using the app.
+An agent reaches FormCite two ways: the MCP server on stdio, `./formcite mcp` (read-only unless started with `--allow-write`), and the command line, `./formcite cli ...` (`./formcite cli --help`). `./formcite agents install [--dry-run]` registers the server for the person's own agent clients and `./formcite agents check` reports what is registered; `docs/AGENTS_INSTALL.md` lists every file it writes. The repository carries no `.mcp.json`.
 
 ## Rules in brief
 
@@ -21,5 +21,6 @@ Existing files change only by hand-made single-region edits (no sed, scripts, pa
 ## Skills
 
 - `.claude/skills/formcite-harness/` · the map for changing this repository: layout, commands, ports and data folder, the window key, the version sites, the rules of the build, and how work is handed back.
+- `.claude/skills/formcite/` · for an agent using FormCite on a person's library (search, add, import, cite, bibliography), not changing its code. `./formcite agents install` copies it to the person's clients.
 
 Route every change to this repository through `formcite-harness` first.
