@@ -1661,3 +1661,7 @@ New in v0.7.0 (2026-11-27). `POST /api/library/identify/upload?name=` reads the 
 ## app/routers/window.py, app/services/window_rows.py {#app-window-row-position}
 
 New in v0.8.0 (2026-11-27). `GET /api/library/rows/{id}/position` takes the same `scope`, `id`, `q`, `sort` and `desc` as `GET /api/library/rows` and returns `{index, total}`. The index is `ROW_NUMBER() OVER (ORDER BY ...) - 1` built from the same `SORTS` expression, direction and `i.id` tie-break, under the same `_where`, so it can never disagree with the rows route. It is `-1` when the item exists but is outside the scope or filter (a trashed item is always `-1`), and the route answers 404 when no item has that id. Checked against `list_rows` on 2,002 items: year descending at offsets 700 to 702 and title with `q=river` at offsets 100 and 101 all matched.
+
+## app/routers/window.py, app/services/window_rows.py {#app-window-position-trashed}
+
+New in v0.9.0 (2026-11-27). `include_trashed=true` on the position route replaces the first `_where` clause (`i.trashed_at IS NULL`) with `(i.trashed_at IS NULL OR i.id = ?)` for the ranking only, so a just-trashed item is ranked among the live rows under the same `SORTS` order and `i.id` tie-break, and `total` still counts live rows. The answer then carries `include_trashed: true` so a window can tell an engine that ignored the flag. A purged item has no row and answers 404 `no item {id}`; Starlette's missing-route 404 says `Not Found`, which is how the window tells them apart.
