@@ -40,12 +40,20 @@
 .fc-dt-row.is-error .fc-dt-mark { background: var(--danger); }
 .fc-dt-row.is-error .fc-dt-input { border-color: var(--danger); }
 
-.fc-dt-cr-sec { --dt-cr-h: 120px; --dt-cr-btn: 22px; --dt-cr-role-w: 96px; display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
+.fc-dt-cr-sec { --dt-cr-h: 144px; --dt-cr-btn: 22px; --dt-cr-role-w: 96px; display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
 .fc-dt-cr-head { display: flex; align-items: center; justify-content: space-between; height: var(--dt-row-h); }
 .fc-dt-cr-head.is-saving .fc-dt-mark { background: var(--text-muted); }
 .fc-dt-cr-box { display: flex; flex-direction: column; gap: var(--space-1); box-sizing: border-box; height: var(--dt-cr-h); padding: var(--space-1); overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-sm); }
-.fc-dt-cr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--dt-cr-role-w) repeat(4, var(--dt-cr-btn)); align-items: center; gap: var(--space-1); flex: none; height: var(--dt-row-h); }
-.fc-dt-cr.is-single .fc-dt-cr-family { grid-column: 1 / 3; }
+.fc-dt-cr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 4 * var(--dt-cr-btn) - 4 * var(--space-1))) repeat(4, var(--dt-cr-btn)); grid-template-rows: var(--dt-row-h) var(--dt-row-h); grid-template-areas: "fam giv giv giv giv giv" "role role single up down x"; align-items: center; gap: var(--space-1); flex: none; padding-bottom: var(--space-1); border-bottom: 1px solid var(--line-1); }
+.fc-dt-cr:last-child { border-bottom-color: transparent; }
+.fc-dt-cr-family { grid-area: fam; }
+.fc-dt-cr-given { grid-area: giv; }
+.fc-dt-cr-role { grid-area: role; }
+.fc-dt-cr-single { grid-area: single; }
+.fc-dt-cr-up { grid-area: up; }
+.fc-dt-cr-down { grid-area: down; }
+.fc-dt-cr-x { grid-area: x; }
+.fc-dt-cr.is-single .fc-dt-cr-family { grid-column: 1 / -1; }
 .fc-dt-cr.is-single .fc-dt-cr-given { display: none; }
 .fc-dt-cr.is-error .fc-dt-input { border-color: var(--danger); }
 .fc-dt-cr-btn { display: inline-grid; place-items: center; width: var(--dt-cr-btn); height: var(--dt-cr-btn); padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); cursor: pointer; }
