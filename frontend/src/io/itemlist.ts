@@ -84,6 +84,20 @@ export async function fetchRows(rq: RowQuery, signal?: AbortSignal): Promise<Row
   return fromItems(rq, signal);
 }
 
+export interface RowPosition { index: number; total: number }
+
+export async function fetchPosition(id: string, rq: Omit<RowQuery, 'offset' | 'limit'>): Promise<RowPosition | null> {
+  if (rowsRoute === false) return null;
+  const p = scopeParams(rq.scope, false);
+  if (rq.q) p.set('q', rq.q);
+  p.set('sort', rq.sort.key);
+  p.set('desc', String(rq.sort.desc));
+  try { return await api.get<RowPosition>(`/library/rows/${encodeURIComponent(id)}/position?${p}`); } catch (e) {
+    if (e instanceof EngineError && (e.status === 404 || e.status === 405)) return null;
+    throw e;
+  }
+}
+
 export async function fetchRow(id: string): Promise<Row> {
   if (rowsRoute !== false) {
     try { return await api.get<Row>(`/library/rows/${encodeURIComponent(id)}`); } catch (e) {

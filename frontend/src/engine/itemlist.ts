@@ -1,5 +1,5 @@
 import type { Library } from './library';
-import { fetchRow, fetchRows, type Row } from '../io/itemlist';
+import { fetchPosition, fetchRow, fetchRows, type Row } from '../io/itemlist';
 
 export const PAGE = 200;
 
@@ -106,19 +106,6 @@ export class ItemListModel {
     this.sink.reset(this.total);
   }
 
-  private guess(r: Row): number {
-    const { key, desc } = this.lib.sort;
-    const val = (x: Row): string | number => key === 'added' ? x.added : key === 'updated' ? x.updated : key === 'year' ? Number(x.year) || 0 : String(x[key] ?? '').toLowerCase();
-    const v = val(r);
-    const keys = Array.from(this.cache.keys()).sort((a, b) => a - b);
-    for (const i of keys) {
-      const w = val(this.cache.get(i) as Row);
-      const c = typeof v === 'number' ? v - (w as number) : String(v).localeCompare(String(w));
-      if (desc ? c > 0 : c < 0) return i;
-    }
-    return keys.length ? keys[keys.length - 1] + 1 : 0;
-  }
-
   async insert(ids: string[]): Promise<void> {
     if (!this.ready) return;
     const gen = this.generation;
@@ -127,23 +114,21 @@ export class ItemListModel {
       try {
         const r = await fetchRow(id);
         if (gen !== this.generation) return;
-        const off = Math.max(0, this.guess(r) - 4);
-        const res = await fetchRows({ scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort, offset: off, limit: 9 });
+        const pos = await fetchPosition(id, { scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort });
         if (gen !== this.generation) return;
-        if (res.total === this.total) continue;
-        const k = res.rows.findIndex((x) => x.id === id);
-        if (k < 0 || res.total !== this.total + 1) { this.reload(); return; }
-        const at = off + k;
+        if (!pos || (pos.index >= 0 && pos.total !== this.total + 1)) { this.reload(); return; }
+        if (pos.index < 0) continue;
+        const at = pos.index;
         const next = new Map<number, Row>();
         for (const [i, x] of this.cache) next.set(i >= at ? i + 1 : i, x);
-        next.set(at, res.rows[k]);
+        next.set(at, r);
         this.cache = next;
         this.index.clear();
         for (const [i, x] of this.cache) this.index.set(x.id, i);
         for (const c of this.pending.values()) c.abort();
         this.pending.clear();
         this.spans.clear();
-        this.total = res.total;
+        this.total = pos.total;
         this.lib.setCounts({ shown: this.total, total: this.total });
         this.sink.reset(this.total);
       } catch (e) {
