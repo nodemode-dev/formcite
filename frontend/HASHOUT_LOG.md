@@ -176,6 +176,15 @@ Headless, no DOM access. Holds `AppState`, a `CommandRegistry` and an `Emitter` 
 
 Typed `Emitter<E>`; `on` returns an unsubscribe. Handlers are iterated over a copy so a handler may unsubscribe itself.
 
+## src/engine/connections.ts {#src-engine-connections}
+
+### src/engine/connections.ts · Connections slice
+- refers-to: src/engine/connections.ts :: Connections, registerConnectionCommands
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The window's side of pairing (Phase 5): pending requests and connected apps, keyed by id, plus loading and error state. New in this repo. It has no DOM access and no I/O of its own: a `ConnectionsTransport` is attached by the ui layer. `refresh` merges both lists and emits one event per row that was added, changed or removed (`request:add|update|remove`, `app:add|update|remove`), never a whole list, so the view patches single rows. `request:arrived` fires only for requests seen after the first load, which is what the toast listens to. `approve` removes the request row and then re-reads the app list (the server issues the token on approval, with its own id); `revoke` flips `revoked` on one app row. `busy` events let the view disable a row's buttons while its call runs; a second action on a busy id is ignored. Commands: `connections.refresh`, `connections.approve {id, scope}`, `connections.deny {id}`, `connections.revoke {id}`.
+
 ---
 
 ## src/extensions/registry.ts {#src-extensions-registry}
@@ -203,6 +212,17 @@ From formtxt `src/io/api.ts`; `upload` and the template types were dropped and `
 - logged: v0.1.0 · 2026-11-26
 
 From formtxt `src/io/window-key.ts`. If `location.hash` has `launch=CODE`, the hash parameter is removed with `history.replaceState` and `{"code": CODE}` is POSTed once to `/api/window/key`. Otherwise it POSTs with no body, as the donor does (dev mode). The key lives in memory only. Removed from the donor: the injected global key, the sessionStorage copy and its `stillWorks` probe (it hit a formtxt route), and `keyedSocket` (no sockets yet). After a failed launch exchange no dev request is made, since the code is single-use.
+
+---
+
+## src/io/service.ts {#src-io-service}
+
+### src/io/service.ts · toRequest, toApp
+- refers-to: src/io/service.ts :: toRequest, toApp, serviceTransport
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The one adapter between the engine's routes under `/api/service/` and the `Connections` slice, so a renamed server field is a one-line change here. Built while the backend was being written: token rows match `public_token` in `backend/app/service/store.py` (`id, host, name, scope, created_at, last_used_at, revoked`, times as Eastern ISO strings); request rows accept `id` or `request_id`, and `requested_at`, `asked_at`, `created_at` or `created` for when it was asked, `expires_at` or `expires` for the expiry. Times may be ISO strings or Unix seconds. A list answer may be a bare array or wrapped in `{requests}` / `{tokens}`. All calls carry the window key through `api`.
 
 ---
 
