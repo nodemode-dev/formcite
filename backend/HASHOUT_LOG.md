@@ -616,6 +616,73 @@ Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or th
 
 The standard library's ElementTree is used, guarded: any `<!ENTITY` declaration is refused before parsing (no internal or external entities, no entity expansion), and text over 5 MB (the net layer's own cap) is refused. The `<!DOCTYPE ... pubmed_*.dtd>` line E-utilities sends is harmless: expat through ElementTree never fetches an external DTD. A body that is not XML is a `NetworkError`, since the service, not the person, caused it.
 
+### app/lookup/pubmed_xml.py · flat, authors, journal
+- refers-to: app/lookup/pubmed_xml.py :: flat, _author, authors, journal
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`flat` joins all text of an element, so the inline markup PubMed allows in `ArticleTitle`, `AbstractText` and `CollectiveName` (`b`, `i`, `sup`, `sub`, `u`, `mml:math`) is dropped and its text kept. An `Author` is either `LastName, ForeName?, Initials?, Suffix?` or a `CollectiveName` (PubMed DTD 2019 element pages); `ForeName` is preferred and `Initials` stand in only when it is missing. An author or `ELocationID` with `ValidYN="N"` is skipped, since PubMed marks it as not valid. `journal` reads `Journal/Title`, `Journal/ISOAbbreviation`, `JournalIssue/Volume` and `Issue`, `Pagination/MedlinePgn` and the first `ELocationID` of each `EIdType` (`doi`, `pii`).
+
+## app/net/ {#app-net}
+
+### app/net/__init__.py · the public seam
+- refers-to: app/net/__init__.py :: register, fetch_json, fetch_text, NetworkOff, NetworkError, RemoteNotFound
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The only code in FormCite that opens an outbound connection. Lookup modules call `register(name, host, purpose, docs, *, interval=1.0)` at import and then `fetch_json` or `fetch_text`; they never import `urllib.request`, `http.client`, `socket`, `requests` or `httpx`. Nothing here runs on its own: no thread, timer or start-up call fetches anything. `docs/NETWORK.md` is the person-facing page.
+
+### app/net/errors.py · the three errors
+- refers-to: app/net/errors.py :: NetworkOff, NetworkError, RemoteNotFound
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`NetworkOff` and `NetworkError` subclass `Invalid` (422, a plain sentence on the command line); `RemoteNotFound` subclasses `NotFound` (404). Callers that only know the store errors already handle all three.
+
+### app/net/services.py · register, get, hosts
+- refers-to: app/net/services.py :: Service, register, get, hosts
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+In-process table, filled at import of each lookup module. Re-registering a name replaces it, so a module reload is harmless. A host is a bare lower-case name, no scheme, port or path. `hosts()` is the set every redirect target is checked against. `interval` is the polite gap in seconds, default 1.0; a module whose service asks for slower traffic passes its own.
+
+### app/net/fetch.py · _request, _call, _once
+- refers-to: app/net/fetch.py :: _request (order of checks), _call (redirect loop), _once, _read
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Order: look up the service, add `params`, refuse a non-https URL or a host other than the registered one (`Invalid`, no log line, no socket), `switches.check` (`NetworkOff`, no socket), `pace.wait_turn`, then the call, then one log line whatever the outcome. The opener's redirect handler returns None so urllib never follows a redirect itself; `_call` follows at most `MAX_REDIRECTS` (3), only to https on a host in `services.hosts()`. The body is read up to 5 MB plus one byte; more is refused, also after gzip decoding. `Accept-Encoding: gzip` is sent and decoded by hand. One `User-Agent`: `FormCite/VERSION (+https://github.com/nodemode-dev/formcite)`. A DNS failure (`socket.gaierror` inside `URLError`) and a time-out get their own sentences. `_with_status` hangs the HTTP status on the error so the log line keeps it.
+
+### app/net/switches.py · state, check, set_network, set_service
+- refers-to: app/net/switches.py :: whole file
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`<data>/network.json`: `{enabled: bool, services_off: [names]}`, absent means on. Written through a temp file, fsync and `os.replace`, the same way as `libraries.json`. `FORMCITE_OFFLINE=1` wins over the file and is read on every call, never stored. A service is switched by name; the name must be registered at the time, which is why `overview.set_service` loads the lookup modules first.
+
+### app/net/pace.py · wait_turn
+- refers-to: app/net/pace.py :: wait_turn
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One lock per service, held across the sleep, so two threads of the engine never send to one service inside its interval. In-process only: the engine and a command-line run are separate processes and do not share the gap. The gap counts from the start of the previous call.
+
+### app/net/calllog.py · record, recent
+- refers-to: app/net/calllog.py :: record, recent, _rotate
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`<data>/network-log.jsonl`, one JSON object per line: `time` (US Eastern, ISO), `service`, `host`, `path` with its query, `status`, `error`, `ms`. Query values are kept on purpose: they are the identifier the person asked about. At 1 MB the file is renamed to `network-log.jsonl.1` (replacing an older one) before the next append. `recent` reads both files, newest first.
+
+### app/net/overview.py · listing, set_network, set_service, log
+- refers-to: app/net/overview.py :: load_declared
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Shared by the routes and the verbs. `load_declared` calls `app.lookup.available()` so every lookup module that exists has registered its services before a list or a switch; a broken lookup module is logged as a warning, never raised, so the switches stay usable.
+
+---
+
 ## app/record/fields.py {#app-record-fields}
 
 ### app/record/fields.py · FIELDS, ITEM_TYPES
@@ -1180,3 +1247,10 @@ Limits: 100 MB, a `%PDF-` header in the first 1024 bytes, the first five pages p
 - logged: v0.5.0 · 2026-11-27
 
 The network call happens before the library session, so a failed lookup has touched neither the database nor the files folder. `_resolve` walks the ranked identifiers: a kind whose module has not landed, or a service that answers not found, moves on to the next identifier; `NetworkOff` answers the identifiers with `OFFLINE` and adds nothing; any other network error is raised as the plain `Invalid` it is. The item, its import batch and the attachment are written in one `db.tx`; a stored file is released again when the transaction fails, unless another attachment shares it. `move` is done as a copy inside the transaction and the source is removed only after the commit, so a failure never loses the person's file. With a duplicate and `on_duplicate="skip"` the file goes to the first match. `add=False` looks up and reports duplicates without writing. The flow mirrors `services/lookup.add` (batch, then `items.create`) rather than calling it, bc `add` commits the item before a file could be attached in the same transaction. `app.lookup` and `app.net.errors` load lazily.
+
+### app/routers/identify.py · identify_file, identify_scan
+- refers-to: app/routers/identify.py :: identify_file, identify_scan
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`POST /api/library/identify` `{path, attach?, add?, on_duplicate?}` and `POST /api/library/identify/scan` `{path}`, which only reads the file and never goes to the network. Both sit under `/api`, so the window-key guard in `app/main.py` covers them like every other route. Registered as group `identify` in `registry.py`.
