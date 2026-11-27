@@ -93,6 +93,13 @@ Ported from formsubstrate `frontend/index.html`, with its storage migration, app
 
 `#app` stays hidden until `revealApp()` in `src/ui/dom.ts` adds `app-ready` two frames after mount, so the shell paints once, whole. No web font is loaded: the UI font stack is system fonts only, so there is no font swap or reflow.
 
+### index.html · empty favicon link
+- refers-to: index.html :: `link rel="icon" href="data:,"` in head
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+The first browser check logged a console error on every load: the browser asked for `/favicon.ico` and got 404, as `public/` holds no icon. The empty data URL stops that request. Replace it with a real icon when the app has one.
+
 ---
 
 ## vite.config.ts {#vite-config}
@@ -216,6 +223,13 @@ The shell is mounted once with `mountOnce`; after that only `textContent` and cl
 - logged: v0.1.0 · 2026-11-26
 
 The status line has a fixed width (`--size-st-engine`) and tabular numerals, so text changes never move anything. On first load it shows nothing; "Checking engine" appears only if the first answer takes over 300 ms, and then stays at least 250 ms (`delayedIndicator`). Polls every 10 s; in dev mode a missing key is requested again on each poll, so an engine started after the window still issues one.
+
+### src/ui/status.ts · engine link toast
+- refers-to: src/ui/status.ts :: bindStatus (the `link` tracker in the `engine:status` handler)
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Added after the first browser check: the engine stopping while the window was open changed only the status line, with no notice. A change of link from up to down now raises an error toast that stays until dismissed; down to up raises "The engine is back." Both use the toast key `engine-link`, so the back notice rewrites the stopped notice in place (text and class) instead of stacking a second one. The first answer after load (`checking` to up or down) raises nothing; the status line covers it. Toasts live in `#toast-root` (fixed, height 0, children absolutely placed), so they cause no layout shift.
 
 ---
 

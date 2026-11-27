@@ -2,6 +2,7 @@ import type { Engine, EngineStatus } from '../engine';
 import { readHealth } from '../io/api';
 import { hasWindowKey, loadWindowKey, wasLaunched } from '../io/window-key';
 import { delayedIndicator, q, setClass, setText } from './dom';
+import { toast } from './toast';
 
 const POLL_MS = 10000;
 
@@ -26,7 +27,14 @@ export function bindStatus(engine: Engine, host: HTMLElement): void {
     () => { shown = true; setText(text, 'Checking engine'); },
     () => { ready = true; paint(); },
   );
+  let link = engine.getState().engine.link;
   engine.events.on('engine:status', () => {
+    const next = engine.getState().engine.link;
+    if (next !== link) {
+      if (next === 'down' && link === 'up') toast('The engine stopped. FormCite will reconnect when it is back.', 'error', { ms: 0, key: 'engine-link' });
+      else if (next === 'up' && link === 'down') toast('The engine is back.', 'info', { key: 'engine-link' });
+      link = next;
+    }
     if (ready) { paint(); return; }
     if (!shown) { ready = true; stop(); paint(); return; }
     stop();
