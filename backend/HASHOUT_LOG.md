@@ -51,6 +51,7 @@ backend/
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
     ├── lookup/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
+    │   ├── arxiv_atom.py      arXiv API Atom answer to plain dicts, guarded XML reading
     │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
     │   ├── guess.py           guess(): the kind and value of a free string, no network
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
@@ -525,6 +526,13 @@ Order: a `kind=` or `kind:` prefix wins; then `PMID 123` forms; then a doi.org a
 
 ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted alternately 1 and 3, check digit is `(10 - sum mod 10) mod 10`, so a remainder of 0 gives 0. Takes the 12 digits as text, answers one digit as text.
 
+### app/lookup/isbn_digits.py · check10, to13
+- refers-to: app/lookup/isbn_digits.py :: check10, to13
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+ISBN-10: the first 9 digits weighted 10 down to 2; the check is `(11 - sum mod 11) mod 11`, and 10 is written `X`. The agency's current manuals (6th and 7th editions) give only the ISBN-13 rule, so this one rests on Wolfram MathWorld's ISBN entry, cross-checked against its worked examples (`0-306-40615-2`, `0-309-09657-X`). `to13` prefixes 978 to the first 9 digits and recomputes the check digit; it trusts its caller to have checked the ISBN-10 first.
+
 ---
 
 ## app/lookup/arxiv.py and arxiv_*.py {#app-lookup-arxiv}
@@ -535,6 +543,13 @@ ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted altern
 - logged: v0.5.0 · 2026-11-27
 
 Rules from arXiv's identifier pages (see `docs/LOOKUP_ARXIV.md`): the new form `YYMM.NNNN` runs from 0704 to 1412 and `YYMM.NNNNN` from 1501; the old form is `archive(.SC)/YYMMNNN` from 1991 to March 2007; `vN` starts at v1. A leading `arXiv:` and an `arxiv.org/abs/` or `/pdf/` address (with `.pdf`, a query or a fragment) are stripped. An old id loses its subject class (`math.CA/0611800v2` becomes `math/0611800v2`) because arXiv's services page gives that as the preferred external form. The version is kept when given. `base()` drops it. The year and month checks refuse ids that cannot exist; they do not prove the id exists.
+
+### app/lookup/arxiv_atom.py · parse, _root, _entry
+- refers-to: app/lookup/arxiv_atom.py :: _root (the guard) and _entry (the fields)
+- kind: warning-context
+- logged: v0.5.0 · 2026-11-27
+
+The standard library's expat parser is used. It does not fetch external entities, but it would expand internal ones, so `_root` refuses any answer holding `<!DOCTYPE` or `<!ENTITY` before parsing, and any answer over 2 MB (one record is a few kB). Elements and the `http://arxiv.org/schemas/atom` namespace come from the arXiv API user manual: `title`, `summary`, `author/name` with `arxiv:affiliation`, `published` (v1), `updated` (this version), `arxiv:primary_category`, `category`, `arxiv:journal_ref`, `arxiv:comment`, `arxiv:doi`, `link`. Title and summary are folded to one line. An entry whose `id` holds `arxiv.org/api/errors` is arXiv's error entry and is marked `error`; its `summary` is the message.
 
 ## app/record/fields.py {#app-record-fields}
 
