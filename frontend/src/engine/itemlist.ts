@@ -29,25 +29,39 @@ export class ItemListModel {
     this.generation++;
     for (const c of this.pending.values()) c.abort();
     this.pending.clear();
-    void this.load(0, true);
+    this.spans.clear();
+    void this.load(0, PAGE, true);
   }
 
   ensure(first: number, last: number): void {
     if (!this.ready) return;
-    const lo = Math.floor(Math.max(0, first) / PAGE);
-    const hi = Math.floor(Math.max(0, Math.min(last, this.total - 1)) / PAGE);
-    for (let p = lo; p <= hi; p++) {
-      if (!this.cache.has(p * PAGE) && !this.pending.has(p)) void this.load(p, false);
+    const lo = Math.max(0, first);
+    const hi = Math.min(last, this.total - 1);
+    let i = lo;
+    while (i <= hi) {
+      if (this.cache.has(i) || this.covered(i)) { i++; continue; }
+      let j = i;
+      while (j <= hi && j - i < PAGE && !this.cache.has(j) && !this.covered(j)) j++;
+      void this.load(i, j - i, false);
+      i = j;
     }
   }
 
-  private async load(page: number, fresh: boolean): Promise<void> {
+  private covered(i: number): boolean {
+    for (const [o, [, n]] of this.spans) if (i >= o && i < o + n) return true;
+    return false;
+  }
+
+  private spans = new Map<number, [AbortController, number]>();
+
+  private async load(offset: number, limit: number, fresh: boolean): Promise<void> {
     const gen = this.generation;
     const ctl = new AbortController();
-    this.pending.set(page, ctl);
+    this.pending.set(offset, ctl);
+    this.spans.set(offset, [ctl, limit]);
     if (fresh) this.sink.busy(true);
     try {
-      const res = await fetchRows({ scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort, offset: page * PAGE, limit: PAGE }, ctl.signal);
+      const res = await fetchRows({ scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort, offset, limit }, ctl.signal);
       if (gen !== this.generation) return;
       if (fresh) { this.cache.clear(); this.index.clear(); }
       res.rows.forEach((r, k) => { this.cache.set(res.offset + k, r); this.index.set(r.id, res.offset + k); });
@@ -61,9 +75,36 @@ export class ItemListModel {
     } catch (e) {
       if (gen === this.generation && !ctl.signal.aborted) this.sink.error(e instanceof Error ? e.message : String(e));
     } finally {
-      if (this.pending.get(page) === ctl) this.pending.delete(page);
+      if (this.pending.get(offset) === ctl) { this.pending.delete(offset); this.spans.delete(offset); }
       if (fresh && gen === this.generation) this.sink.busy(false);
     }
+  }
+
+  remove(ids: string[]): void {
+    if (!this.ready) return;
+    const gone = new Set<number>();
+    let unknown = 0;
+    for (const id of ids) { const i = this.indexOf(id); if (i >= 0) gone.add(i); else unknown++; }
+    if (unknown) { this.reload(); return; }
+    if (!gone.size) return;
+    const order = Array.from(gone).sort((a, b) => a - b);
+    const next = new Map<number, Row>();
+    for (const [i, r] of this.cache) {
+      if (gone.has(i)) continue;
+      let lo = 0, hi = order.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (order[m] < i) lo = m + 1; else hi = m; }
+      next.set(i - lo, r);
+    }
+    this.cache = next;
+    this.index.clear();
+    for (const [i, r] of this.cache) this.index.set(r.id, i);
+    this.generation++;
+    for (const c of this.pending.values()) c.abort();
+    this.pending.clear();
+    this.spans.clear();
+    this.total =Math.max(0, this.total - gone.size);
+    this.lib.setCounts({ shown: this.total, total: this.total });
+    this.sink.reset(this.total);
   }
 
   async refreshOne(id: string): Promise<void> {

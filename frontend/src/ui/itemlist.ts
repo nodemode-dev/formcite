@@ -193,7 +193,7 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
   lib.events.on('selected', () => { for (const node of pool) if (!node.hidden) fill(node, Number(node.dataset.index)); });
   lib.events.on('item:changed', (id) => { void model.refreshOne(id); });
   lib.events.on('items:added', () => model.reload());
-  lib.events.on('items:removed', () => model.reload());
+  lib.events.on('items:removed', (ids) => model.remove(ids));
   lib.events.on('items:restored', () => model.reload());
 
   markSort();
