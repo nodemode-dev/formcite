@@ -1,0 +1,90 @@
+import gzip
+import json
+import socket
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any
+
+from app.core.config import APP_TITLE, VERSION
+from app.net import services
+from app.net.errors import NetworkError, RemoteNotFound
+from app.store.errors import Invalid
+
+USER_AGENT = f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite)"
+MAX_BYTES = 5 * 1024 * 1024
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _check_url(service: services.Service, url: str) -> urllib.parse.SplitResult:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https":
+        raise Invalid(f"{service.name}: FormCite only calls https addresses, not {url!r}.")
+    if (parts.hostname or "").lower() != service.host:
+        raise Invalid(f"{service.name}: the address {url!r} is not on its registered host {service.host}.")
+    return parts
+
+
+def _with_params(url: str, params: dict | None) -> str:
+    if not params:
+        return url
+    query = urllib.parse.urlencode([(k, v) for k, v in params.items() if v is not None], doseq=True)
+    return url + ("&" if "?" in url else "?") + query
+
+
+def _read(response) -> bytes:
+    body = response.read(MAX_BYTES + 1)
+    if len(body) > MAX_BYTES:
+        raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+    if (response.headers.get("Content-Encoding") or "").lower() == "gzip":
+        body = gzip.decompress(body)
+        if len(body) > MAX_BYTES:
+            raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+    return body
+
+
+def _request(service_name: str, url: str, params: dict | None, headers: dict | None, timeout: float, accept: str) -> tuple[bytes, str]:
+    service = services.get(service_name)
+    url = _with_params(url, params)
+    _check_url(service, url)
+    sent = {"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}
+    sent.update(headers or {})
+    request = urllib.request.Request(url, headers=sent, method="GET")
+    try:
+        with _OPENER.open(request, timeout=timeout) as response:
+            return _read(response), response.headers.get_content_charset() or "utf-8"
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise RemoteNotFound(f"{service.name} has no record at that address (404).") from None
+        raise NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}.") from None
+    except (socket.timeout, TimeoutError):
+        raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
+    except urllib.error.URLError as exc:
+        raise NetworkError(f"FormCite could not reach {service.name} at {service.host}: {exc.reason}.") from None
+    except NetworkError as exc:
+        raise NetworkError(f"{service.name}: {exc}.") from None
+    except (OSError, EOFError) as exc:
+        raise NetworkError(f"The connection to {service.name} failed: {exc}.") from None
+
+
+def fetch_text(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> str:
+    body, charset = _request(service, url, params, headers, timeout, "text/plain, */*")
+    try:
+        return body.decode(charset, errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
+
+
+def fetch_json(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> Any:
+    body, charset = _request(service, url, params, headers, timeout, "application/json")
+    try:
+        return json.loads(body.decode(charset if charset else "utf-8", errors="replace"))
+    except (ValueError, LookupError):
+        raise NetworkError(f"{service} answered, but not with JSON FormCite could read.") from None
