@@ -24,3 +24,4 @@
 | [MCP.md](MCP.md) | the MCP server: its tools, which are read-only, and the stdio transport |
 | [MCP_HTTP.md](MCP_HTTP.md) | the MCP server over local HTTP at `/mcp` |
 | [AGENTS_INSTALL.md](AGENTS_INSTALL.md) | what `./formcite agents install` writes for each agent client and how to undo it |
+| [WINDOW.md](WINDOW.md) | the window: the three panes, adding, trash, duplicates, preferences, opening attachments |
