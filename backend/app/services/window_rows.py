@@ -116,6 +116,7 @@ def position(
     q: str | None = None,
     sort: str = "title",
     desc: bool = False,
+    include_trashed: bool = False,
 ) -> dict:
     if sort not in SORTS:
         raise Invalid(f"sort must be one of {', '.join(SORTS)}")
@@ -125,11 +126,15 @@ def position(
     where = " WHERE " + " AND ".join(clauses)
     total = conn.execute("SELECT COUNT(*) FROM items i" + where, args).fetchone()[0]
     direction = "DESC" if desc else "ASC"
+    ranked_where, ranked_args = where, args
+    if include_trashed:
+        ranked_where = " WHERE " + " AND ".join(["(i.trashed_at IS NULL OR i.id = ?)", *clauses[1:]])
+        ranked_args = [item_id, *args]
     ranked = (
         f"SELECT n FROM (SELECT i.id AS id, ROW_NUMBER() OVER (ORDER BY {SORTS[sort]} {direction}, "
-        f"i.id {direction}) - 1 AS n FROM items i{where}) WHERE id = ?"
+        f"i.id {direction}) - 1 AS n FROM items i{ranked_where}) WHERE id = ?"
     )
-    found = conn.execute(ranked, [*args, item_id]).fetchone()
+    found = conn.execute(ranked, [*ranked_args, item_id]).fetchone()
     return {"index": found[0] if found else -1, "total": total}
 
 

@@ -49,8 +49,18 @@ def row_position(
     q: str | None = None,
     sort: str = "title",
     desc: bool = False,
+    include_trashed: bool = False,
 ) -> dict:
-    return _run(window_rows.row_position, item_id, scope=scope, scope_id=id, q=q, sort=sort, desc=desc)
+    return _run(
+        window_rows.row_position,
+        item_id,
+        scope=scope,
+        scope_id=id,
+        q=q,
+        sort=sort,
+        desc=desc,
+        include_trashed=include_trashed,
+    )
 
 
 @router.get("/rows/{item_id}")
