@@ -113,6 +113,8 @@ backend/
 - [app/formats/__init__.py](#app-formats-init)
 - [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
 - [app/formats/bibtex_text.py](#app-formats-bibtex-text)
+- [app/formats/csljson.py](#app-formats-csljson)
+- [app/formats/ris.py and ris_*.py](#app-formats-ris)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -367,6 +369,38 @@ Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as 
 `to_unicode` order matters: escaped `\{ \}` become private-use placeholders first so the final brace strip (protective braces, as btxdoc describes for case protection) keeps them; style commands such as `\emph` lose their name and keep their argument; `\ss`, `\o`, `\i` and friends become letters; accent commands (symbol and letter forms, braced or bare) become a base letter plus a combining mark, NFC-composed, with `\i` and `\j` turned back into i and j first. `--` and `---` become the en and em dash, TeX quotes become curly quotes, `~` a space. Other commands and math stay as typed. `to_latex` escapes only `\ & % $ # _ { }` and keeps every other Unicode character as is.
 
 ---
+
+## app/formats/csljson.py {#app-formats-csljson}
+
+### app/formats/csljson.py · parse, dump
+- refers-to: app/formats/csljson.py :: _split, _check, parse, dump
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Shape rules come from the CSL project's `csl-data.json` schema (see `docs/FORMAT_CSLJSON.md`). A top-level list is walked with `JSONDecoder.raw_decode` one element at a time so every record error can name the line the record starts on. `id` is not required on read, although the schema requires it, because the store assigns ids. Unknown fields are kept as they are. The writer puts `id` and `type` first and sorts every other key, two-space indent, UTF-8 without escapes.
+
+## app/formats/ris.py and ris_*.py {#app-formats-ris}
+
+### app/formats/ris_reader.py · records, render
+- refers-to: app/formats/ris_reader.py :: records, render
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+A tag line is two characters (a capital letter, then a capital or digit), two spaces, a hyphen, then a space and the value. A line that is not a tag line inside a record continues the last field, joined with one space. Blank lines are skipped. A byte-order mark and CR or CRLF line ends are accepted. Errors name the line: text before `TY`, a second `TY` before `ER`, `ER` without `TY`, a record with no `ER`.
+
+### app/formats/ris_tags.py · to_csl, from_csl
+- refers-to: app/formats/ris_tags.py :: to_csl, from_csl, WRITE_ORDER
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The first value of a single-valued tag wins; later repeats are dropped. `DA` fills `issued` only when `PY` or `Y1` gave nothing. `JO`, `JA`, `J1`, `J2` become `container-title-short`, and also `container-title` when no full name came. `SN` goes to ISSN for 8 characters, ISBN for 10 or 13, else by type. Keywords join with ", " into CSL `keyword`; notes join with a newline. The writer uses `JF` for the container of journal types and `T2` for the rest. The full mapping and the lossy list live in `docs/FORMAT_RIS.md`.
+
+### app/formats/ris_values.py · parse_date, format_date
+- refers-to: app/formats/ris_values.py :: parse_date, format_date
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
 
 ## app/record/fields.py {#app-record-fields}
 
