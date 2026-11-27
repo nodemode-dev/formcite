@@ -64,3 +64,58 @@ def _crossref(doi: str) -> dict:
 
 def _datacite(doi: str) -> dict:
     return doi_datacite.to_csl(net.fetch_json("datacite", f"https://api.datacite.org/dois/{_path(doi)}"))
+
+
+def missing(record: dict) -> list[str]:
+    wanted = ["type", "title", "issued"]
+    if not any(record.get(k) for k in ("author", "editor")):
+        wanted.append("author")
+    if record.get("type") in SERIAL + IN_BOOK:
+        wanted.append("container-title")
+    return [k for k in wanted if not record.get(k)]
+
+
+def merge(better: dict, other: dict) -> dict:
+    out = dict(better)
+    for key, value in other.items():
+        if key not in out:
+            out[key] = value
+    return out
+
+
+def _agency(doi: str, failures: list[Exception]) -> dict:
+    for route in (_crossref, _datacite):
+        try:
+            found = route(doi)
+        except net.RemoteNotFound:
+            continue
+        except (net.NetworkOff, net.NetworkError) as exc:
+            failures.append(exc)
+            continue
+        if found:
+            return found
+    return {}
+
+
+def fetch(value: str) -> dict:
+    doi = clean(value)
+    failures: list[Exception] = []
+    record: dict = {}
+    try:
+        record = _negotiated(doi)
+    except net.RemoteNotFound:
+        raise NotFound(f"No DOI registration agency knows the DOI {doi} (doi.org answered 404).") from None
+    except (net.NetworkOff, net.NetworkError) as exc:
+        failures.append(exc)
+    first_failures = len(failures)
+    if not record or missing(record):
+        record = merge(record, _agency(doi, failures))
+    if not record:
+        off = [f for f in failures if isinstance(f, net.NetworkOff)]
+        if len(failures) > first_failures:
+            raise (off or failures)[0]
+        raise NotFound(f"Neither Crossref nor DataCite has a record for the DOI {doi}.")
+    record["DOI"] = doi
+    record = normalize(record)
+    validate(record)
+    return record

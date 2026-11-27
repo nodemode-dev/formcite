@@ -1329,6 +1329,13 @@ Maps `api.datacite.org/dois/{doi}` (`data.attributes`) to CSL. `TYPES` covers th
 
 Four services, one per host. One real call on 2026-11-27 showed doi.org answering a CSL-JSON request with a 302 to `api.crossref.org/v1/works/{doi}/transform` for a Crossref DOI and to `data.crosscite.org/{doi}` for a DataCite DOI, so both hosts are registered or the net layer would refuse the redirect. The net layer checks the switch of the service the call started with: a redirect from `doi-org` reaches `api.crossref.org` even when the `crossref` switch is off. `contact` reads `FORMCITE_CONTACT_EMAIL` (the net layer has no contact setting) and sends it only as Crossref's `mailto` query parameter, only on the Crossref REST route; it is ignored unless it holds an `@` and no spaces. The DOI goes into a path with its slash kept and everything else percent-encoded.
 
+### app/lookup/doi.py · fetch, missing, merge
+- refers-to: app/lookup/doi.py :: fetch, _agency, missing, merge
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Route 1 is doi.org content negotiation. A 404 there is final (`NotFound`): the doi.org documentation says it means the DOI does not exist, so no agency is asked. Routes 2 and 3 (Crossref, then DataCite on a Crossref 404) run only when route 1 failed or `missing` names a gap: type, title, issued, an author or editor, and a container title for serial and in-book types. `merge` keeps every field of the better record and only adds keys it lacks, so route 1 wins on conflict. With nothing found, a failure from the agency routes is raised (a `NetworkOff` first, so an offline machine reads one plain sentence); with only 404s from both agencies, `NotFound`. `DOI` is always the cleaned DOI; `URL` appears only when a source sent one. The result runs through `normalize` and `validate`, so the store takes it as is.
+
 ### app/lookup/pdf.py · identify
 - refers-to: app/lookup/pdf.py :: identify, _open, _checked
 - kind: explainer
