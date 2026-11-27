@@ -1,13 +1,16 @@
 import { CommandRegistry } from './commands';
+import { Connections, registerConnectionCommands } from './connections';
 import { Emitter } from './events';
 import { initialState, isEngineStatus, sameStatus, type AppState, type EngineStatus, type StateEvents } from './state';
 
 export type { AppState, EngineStatus, EngineLink, WindowMode, StateEvents } from './state';
 export type { Command } from './commands';
+export type { ConnectedApp, ConnectionsStatus, Grant, PendingRequest } from './connections';
 
 export class Engine {
   readonly events = new Emitter<StateEvents>();
   readonly commands = new CommandRegistry();
+  readonly connections = new Connections();
   private state: AppState;
 
   constructor(theme: string) {
@@ -28,6 +31,7 @@ export class Engine {
         this.setTheme(args);
       },
     });
+    registerConnectionCommands(this.commands, this.connections);
   }
 
   getState(): Readonly<AppState> {

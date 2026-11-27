@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.5.0
-Last updated: 2026-11-27 (US Eastern) · the network layer, lookup by DOI, arXiv id, ISBN and PubMed ID, and identifying a PDF
+Current build version: v0.6.0
+Last updated: 2026-11-27 (US Eastern) · service tokens and pairing, the cite service, and the MCP server on stdio and local HTTP
 
 ---
 
@@ -29,6 +29,7 @@ backend/
     ├── cli_format.py          cli verbs format, styles over services/formatting.py
     ├── cli_lookup.py          cli verbs add, lookup, lookup-kinds over services/lookup.py
     ├── cli_network.py         cli verbs network list, on, off, enable, disable, log
+    ├── cli_service.py         cli verbs service requests, approve, deny, tokens, revoke, issue
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -51,6 +52,11 @@ backend/
     │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
     │   ├── ris_types.py       RIS reference types to CSL types and back
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
+    ├── mcp/
+    │   ├── __init__.py        package marker
+    │   ├── tools.py           MCP tool table: TOOLS, listing(allow_write), call(name, arguments, allow_write)
+    │   ├── protocol.py        one JSON-RPC message in, one answer or None out: initialize, ping, tools/*
+    │   └── stdio.py           ./formcite mcp: newline-delimited JSON-RPC on stdin/stdout, logs on stderr
     ├── lookup/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
     │   ├── arxiv.py           arXiv lookup: KIND, SERVICES, clean, fetch, export.arxiv.org registered
@@ -82,10 +88,18 @@ backend/
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
+    │   ├── mcp_http.py        POST /mcp at the root: MCP over local HTTP; GET and DELETE answer 405
     │   ├── network.py         network group: /api/network services, switches, log
+    │   ├── pair.py            pair group: /api/cite/v1/pair ask and collect a token
     │   ├── registry.py        command-group registry, the one place groups are registered
+    │   ├── service.py         service group: /api/service requests and tokens, window key on every method
     │   ├── system.py          system group: health, window key, ping
     │   └── transfer.py        transfer group: /api/library import, export, formats, batches
+    ├── service/
+    │   ├── __init__.py        package marker
+    │   ├── auth.py            Caller, check, require, Forbidden: service token checks
+    │   ├── pairing.py         pairing requests: ask, approve, deny, collect once
+    │   └── store.py           service.json: hashed tokens and pairing requests
     ├── services/
     │   ├── duplicates.py      duplicate match, groups and merge over stored match keys
     │   ├── __init__.py        package marker
@@ -161,6 +175,7 @@ backend/
 - [app/lookup/guess.py](#app-lookup-guess)
 - [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
 - [app/lookup/pubmed.py and pubmed_*.py](#app-lookup-pubmed)
+- [app/mcp/](#app-mcp): tools.py, protocol.py, stdio.py
 - [app/net/](#app-net)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
@@ -171,6 +186,7 @@ backend/
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/lookup.py](#app-routers-lookup)
 - [app/routers/network.py](#app-routers-network)
+- [Phase 5 · service credentials (slice C1)](#phase-5-service-credentials): app/service/, app/routers/pair.py, app/routers/service.py, app/cli_service.py
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
 - [app/routers/transfer.py](#app-routers-transfer)
@@ -1319,6 +1335,29 @@ The switch was checked only for the service a call starts with, so `doi-org` sti
 
 `main` adds a period to a refusal; the net and lookup refusals are whole sentences that already end in one, so `_fail` drops a doubled period.
 
+## Phase 5 follow-ups by the orchestrator {#phase-5-follow-ups}
+
+### app/mcp/tools.py, app/mcp/protocol.py · the read-only wording
+- refers-to: app/mcp/tools.py :: call; app/mcp/protocol.py :: INSTRUCTIONS
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The refusal of a write tool and the server's instructions named only the stdio flag. Over HTTP the service token's scope decides `allow_write`, so both now name the two ways a person allows writing.
+
+### app/cli_service.py · service log
+- refers-to: app/cli_service.py :: register; app/cli_servicelog.py :: _say
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`service log` reads the write log under the `service` verbs, as the plan names it, reusing the `service-log` verb's reader and sentence. Both verbs stay.
+
+### Known gap · an approved request that is not collected yet
+- refers-to: app/service/pairing.py :: listing; frontend/src/ui/connections.ts
+- kind: todo
+- logged: v0.6.0 · 2026-11-27
+
+A token is made when the host collects it, not when a person approves. Between the two, the request is in neither of the window's lists. Showing it needs `listing` to answer approved requests still waiting to be collected and the Connections view to draw them; it was left for the window phase bc a change to that view needs its throttled check.
+
 ## Phase 4 · identify a dropped PDF (slice C6) {#phase-4-identify-pdf}
 
 ### app/lookup/pdf_find.py · finders, rank
@@ -1406,3 +1445,193 @@ The network call happens before the library session, so a failed lookup has touc
 - logged: v0.5.0 · 2026-11-27
 
 `./formcite cli identify FILE [--no-add] [--move|--link] [--add-duplicate] [--scan]`. A relative FILE resolves against `FORMCITE_CALLER_DIR` as `item attach` does. `--scan` is the command-line twin of the scan route and never goes to the network. Hooked into `app/cli.py` with one `__import__` line.
+
+### app/service/writelog.py · record, recent
+- refers-to: app/service/writelog.py :: record, recent, _rotate
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The log of what token holders wrote, mirroring `app/net/calllog.py`: `service-log.jsonl` in the data folder (not in one library, bc tokens are not tied to one library), one JSON line per write by a token, time in US Eastern, the caller's host, name and token id, the route, the ids created and changed, the outcome (`ok` or `refused`) and the refusal sentence. The token itself is never passed in, so it can never be written. One rotation at 1 MiB to `service-log.jsonl.1`; `recent` reads both, newest first. Appends hold a process lock; nothing ever rewrites or trims a line.
+
+## Phase 5 · cite service reads (slice C2) {#phase-5-cite-read}
+
+### app/services/cite_view.py · status
+- refers-to: app/services/cite_view.py :: API, MAX_LIMIT, status
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Shapes the answers of `/api/cite/v1` reads from the existing services; nothing here touches the store directly. `API` is the version field a caller checks: inside `v1` fields may be added, never removed or renamed. `status` gives the current library's name and counts only, never its root, database or files path, and never another library: a token holder does not learn where the person keeps things.
+
+### app/routers/cite_read.py · status
+- refers-to: app/routers/cite_read.py :: router, reader, _run, status
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every route takes `Depends(reader)`, the `require("read")` dependency of `app/service/auth.py`; a missing, unknown or revoked token is a 403 before the route runs. `_run` maps errors as `routers/library.py` does: `NotFound` to 404 with a plain `detail`, `Invalid` to 422. Registered as group `cite_read` in `registry.py`.
+
+### app/services/cite_view.py · search, summary, creators_short, cap
+- refers-to: app/services/cite_view.py :: cap, _name, creators_short, summary, search
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`cap` clamps a `limit` to `MAX_LIMIT` (100) instead of refusing it, so a caller asking for 1000 gets 100 and reads the `limit` the answer carries; a limit below 1 is still a 422 from the route. `creators_short` is the display string a picker shows: the authors (or, with none, the first role present), family name or literal, `A`, `A and B`, or `A et al.` from three on. `summary` is the one short item shape shared by search hits and item lists. `search` runs the library's full-text search unchanged and adds the store's snippet to each hit.
+
+### app/services/cite_view.py · items, item, csl, attachments
+- refers-to: app/services/cite_view.py :: _formtxt, item_list, attachment, attachment_list, item_show, item_csl
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`item_list` is `services.library.item_list` with the limit capped, each row the short `summary` plus tags and the notes and attachments counts. `item_show` is `services.library.item_show` without the note bodies (the count `note_count` stays; notes are the person's own writing and no caller asked for them) and with attachments in the cite shape. `attachment` answers name, mime type as `type`, size, `sha256`, mode, whether the file is present, and the absolute `path` only for a `write` token: a path tells a reader where the person's files live and lets it open them outside FormCite, which reading through the service should not grant. `?as=formtxt` answers FormTxt's `sources` shape through `app.record.formtxt.to_sources`, from `items.to_csl`, so the source id is the FormCite item id; on the list it replaces `items` with `sources`.
+
+### app/routers/cite_read.py · items routes
+- refers-to: app/routers/cite_read.py :: AS_PATTERN, item_list, item_show, item_csl
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`as` is a reserved word in Python, so the parameter is `as_` with the query alias `as`; `AS_PATTERN` admits only `formtxt`, anything else is a 422. An unknown `sort` is the store's `Invalid`, so a 422 naming the sorts. An unknown item id is the store's `NotFound`, a 404.
+
+### app/routers/cite_read.py · attachments, collections, tags
+- refers-to: app/routers/cite_read.py :: attachment_list, collection_list, tag_list
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`collections` and `tags` call `services.library` directly with no shaping: their store rows carry no paths. `tree=true` answers the nested tree, else the flat list. Attachments go through `cite_view.attachment_list` for the scope rule on `path`.
+
+### app/routers/cite_read.py · styles, locales
+- refers-to: app/routers/cite_read.py :: _engine, styles, locales
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Both answer `services.formatting.styles` and `locales` unchanged. With the style engine unavailable the answer is 503 with the engine's own reason as `detail`, not the 422 of the window's `/api/format` routes: nothing the caller sent was wrong, and a caller can retry later or read `style_engine.available` on `/status` first.
+
+### app/services/formatting.py · document, format_document
+- refers-to: app/services/formatting.py :: document, format_document
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+A whole document in one engine `render`: each `{ids, locators?}` becomes one citation group, in order, and the records are every id cited, in order of first citation. One render is what makes numeric styles number by first citation (a repeated source reuses its number) and lets author-date styles disambiguate across the document; rendering citation by citation would restart both. The answer pairs each group's ids with its text and html, plus one bibliography of everything cited. A bad citation is `Invalid` naming its position.
+
+### app/routers/cite_write.py · formatting routes
+- refers-to: app/routers/cite_write.py :: router, reader, _run, cite, bibliography, preview, own_style, document
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The cite service's formatting routes under `/api/cite/v1`, each `Depends(reader)` (`require("read")`, held at module level so a check script can override it) bc they change nothing. Same bodies and answers as `/api/format`, through `services/formatting.py` only. `_run` maps `NotFound` to 404 and `Invalid` to 422, as `routers/format.py` does. Registered as group `cite_write` in `registry.py` with one `__import__` line.
+
+### app/routers/cite_write.py · writes
+- refers-to: app/routers/cite_write.py :: writer, _write, item_add, item_from_identifier, import_records, tag_add
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`writer` is the write guard: the same sentences and 403 as `require("write")`, built on `auth.check` and `auth.bearer`, bc a FastAPI dependency that raises cannot be wrapped from outside and the write log must also hold a write refused for scope. When the token is good for reading but not writing, that refusal is logged under the holder's host and name; a missing or unknown token has no holder and is not logged. `_write` runs the service call and logs the outcome either way: `ok` with the ids created and changed, or `refused` with the 404 or 422 sentence. Writes are thin skins over `services/library.py`, `services/lookup.py` and `services/transfer.py`. No delete, trash or file attach is offered to a token in this phase.
+
+### app/cli_servicelog.py · register
+- refers-to: app/cli_servicelog.py :: register, _say
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`./formcite cli service-log [--limit N]` prints `writelog.recent` as JSON on stdout and one line a write on stderr. A top-level verb of its own, so the `service` verbs of `app/cli_service.py` stay with their owner. Hooked into `app/cli.py` with one `__import__` line.
+
+## Phase 5 · MCP over local HTTP (slice C5) {#phase-5-mcp-http}
+
+### app/mcp/http.py · parse, check_version, origin_ok, accepts_json
+- refers-to: app/mcp/http.py :: whole module
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The Streamable HTTP rules as pure functions, no FastAPI. Written to the fetched transport page of revision 2025-11-25, the newest revision `protocol.SUPPORTED_VERSIONS` speaks (it also speaks 2025-06-18; that revision's transport page was not fetched, so these rules are the 2025-11-25 ones for both). Revision 2026-07-28 drops `initialize` and changes the headers; it is not offered. One message per POST: an array is refused with -32600 bc batches left the protocol after 2025-03-26. A body that is not JSON is -32700 with `id: null` and HTTP 400. A client response (an `id` and no `method`) and a notification answer 202 with no body. The version header: `initialize` may come without it; any other message without it is read as 2025-03-26, as the specification asks, and refused with 400 bc the handler does not speak it. `origin_ok` admits no Origin or an http(s) Origin on a loopback host (`LOOPBACK` from `core/local_guard.py`); `LocalGuard` already refuses foreign origins for the whole engine, so this is the endpoint's own second check that holds even if the window's allowed origin list grows. `accepts_json` refuses only an Accept header that names neither `application/json`, `application/*` nor `*/*`. `MAX_BODY` is 1 MiB and `CALL_SECONDS` 30; a call that runs over is answered with -32603 while its thread finishes in the background (a Python thread cannot be stopped).
+
+### app/routers/mcp_http.py · mcp_post, mcp_no_stream
+- refers-to: app/routers/mcp_http.py :: _caller, _body, mcp_post, mcp_no_stream
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Order of refusals on every method: a foreign Origin (403), then the token through `service.auth.check(token, "read")` (403), and only then anything else, so no token gets no answer, a GET included. 403 and not 401: the app's rule for its service token is 403 for missing, unknown, revoked or out-of-scope, and the MCP authorisation page describes 401 with a `WWW-Authenticate` challenge that starts OAuth discovery, which FormCite does not offer; a 401 would send clients looking for an authorisation server that does not exist. Refusals before the protocol carry `{"detail": sentence}` like the rest of the engine; refusals of the message itself carry a JSON-RPC error. `allow_write` is true only for a write-scope `Caller`. `protocol.handle` is sync and runs in a worker thread under `asyncio.wait_for`. GET and DELETE answer 405 with `Allow: POST`: no stream, no sessions, and an `Mcp-Session-Id` header is ignored. Mounted at the root, not under `/api`, by one line in `registry.mount` after the prefixed groups (so before the static mount in `main.py`).
+
+## Phase 5 · service credentials (slice C1) {#phase-5-service-credentials}
+
+### app/service/store.py · token store
+- refers-to: app/service/store.py :: path, _locked, _read, _write, issue, tokens, revoke, find
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+One JSON file, `service.json` in the data folder, not SQLite: a handful of tokens and at most ten live requests, read whole on every check so the engine sees a change the terminal made without a restart, and the same atomic temp-and-rename pattern as `net/switches.py`. Not in a library database, so a token survives switching library. `mkstemp` makes the file 0600. `_locked` is a thread lock plus `fcntl.flock` on `service.lock`, because the engine and `./formcite cli service` are two processes; on a system without `fcntl` only the thread lock applies (written in the doc). `find` hashes the presented token and compares against every stored hash with `hmac.compare_digest`, without stopping early. `last_used` is rewritten only when the stored value is at least `TOUCH_SECONDS` (60) old, so a busy caller does not rewrite the file on every call. Times are stored as epoch seconds and shown in US Eastern by `stamp`. `label` limits host and name to 64 plain characters.
+
+### app/service/auth.py · check, require, bearer
+- refers-to: app/service/auth.py :: Forbidden, Caller, check, bearer, require
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The seam other slices import. The first commit refused everything so imports worked before the store existed. `check` refuses in this order with one sentence each: no token, unknown (including any string without the `fc_` prefix, which is never hashed), revoked, read token asked to write. `require(scope)` returns a dependency that reads `Authorization: Bearer` and turns `Forbidden` into 403 `{"detail": sentence}`; an unknown scope name is a programming error and raises `ValueError` at import.
+
+### app/service/pairing.py · ask, collect, approve, deny
+- refers-to: app/service/pairing.py :: _expire, ask, listing, _decide, collect, SAY
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Requests live in the same file as tokens, under the same lock. The per-request secret is kept only as a SHA-256 hash. A repeat ask from the same host and name returns the waiting request with a fresh secret (the old one stops working) and the newest scope: the secret cannot be shown again, and any local process could open its own request anyway, so this gives no extra power. The token is not made at approval but at the first poll after it, inside the lock, so no token ever sits in clear in the file; a later poll answers `delivered`. Approval restarts the fifteen-minute clock for collection. `_expire` marks pending or approved requests past `expires` as `expired` and drops any request older than a day. No environment switch shortens the expiry; the verification edited the stored time in a throwaway script instead.
+
+### app/core/window_key.py · token_checked
+- refers-to: app/core/window_key.py :: SERVICE_PREFIX, MCP_PATH, token_checked, WindowKeyGuard.__call__
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+Paths under `/api/cite/v1/` and exactly `/mcp` skip the window-key check for every method and must carry their own `require` or `auth.check`; a route added under that prefix without one is open to any local caller. A path holding `/.`, `//` or a backslash is never exempt, so a dot-segment path cannot borrow the exemption. Every other path keeps the old rule unchanged.
+
+### app/routers/pair.py · ask, collect
+- refers-to: app/routers/pair.py :: router, _run, ask, collect
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`/api/cite/v1/pair` needs no token (it is how a token is got). Errors: unknown request 404, wrong or missing `X-FormCite-Pair-Secret` 403, an eleventh pending request 429 (`store.TooMany`), bad host, name or scope 422. Registered as group `pair` in `registry.py`.
+
+### app/routers/service.py · window_only
+- refers-to: app/routers/service.py :: window_only, router
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The guard lets GETs through without the window key, and these routes list credentials, so the router carries `dependencies=[Depends(window_only)]`, which reads `x-formcite-window-key` and checks it with `window_key.valid` on every method, GET included; refusal is the guard's own 403 sentence. Registered as group `service` in `registry.py`.
+
+### app/cli_service.py · register
+- refers-to: app/cli_service.py :: register, _scope
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`./formcite cli service requests|approve ID [--write|--read]|deny ID|tokens|revoke ID|issue HOST [--name N] [--write]`, working on the store directly so they need no engine. `issue` prints the token once in the JSON on stdout. Hooked into `app/cli.py` with one `__import__` line.
+
+## app/mcp/ {#app-mcp}
+
+### app/mcp/protocol.py · revision and handshake
+- refers-to: app/mcp/protocol.py :: PROTOCOL_VERSION, SUPPORTED_VERSIONS, _initialize
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Built to the `initialize`-based revision 2025-11-25 (fetched lifecycle, tools, transports and schema pages), also answering 2025-06-18, the first revision with `structuredContent`. Any other asked revision gets 2025-11-25 back, as that lifecycle page's negotiation rule says. The current revision on modelcontextprotocol.io is 2026-07-28, which drops the handshake for per-request `_meta` and requires `server/discover`; this server is legacy-era only and a modern-only client cannot use it. Making it dual-era is a later decision.
+
+### app/mcp/protocol.py · handle
+- refers-to: app/mcp/protocol.py :: handle, _call, _dispatch
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+A message without `id` (a notification such as `notifications/initialized`) and a stray response answer `None`. Not an object or no `"jsonrpc": "2.0"`: -32600 with id null. Unknown method -32601. `params` not an object, `tools/call` without a name or with non-object arguments, or an unknown tool: -32602, matching the tools page's own unknown-tool example. Anything unexpected is logged to stderr and answered -32603 with a plain sentence, never a traceback. `error()` is public so a transport can answer a parse error (-32700).
+
+### app/mcp/tools.py · TOOLS and listing
+- refers-to: app/mcp/tools.py :: TOOLS, FORMAT_TOOLS, NET_TOOLS, WRITE_TOOLS, _describe, listing
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Each entry: `name`, `title`, `description`, `input_schema`, `read_only`, optional `open_world` and `idempotent`, and `run(args) -> (text, data)`. `_describe` turns it into the spec's Tool shape with `annotations`: `readOnlyHint` and `openWorldHint` always (the schema's defaults are false and true, so both are stated), `destructiveHint: false` and `idempotentHint` on write tools only, where the schema says they mean something. `lookup_preview` and `add_by_identifier` are open world because they reach the lookup services under the person's network switches. `listing(False)` leaves write tools out.
+
+### app/mcp/tools.py · call
+- refers-to: app/mcp/tools.py :: call, _check, _result, UnknownTool
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Unknown name raises `UnknownTool` for the protocol to answer -32602. A write tool without `allow_write` answers `isError: true` with a sentence. `_check` covers the schema subset the tools use (required, unknown keys, type, integer range); its failures are tool errors, as the tools page files input validation under execution errors. `NotFound`, `Invalid`, file store and library errors answer the service's own sentence; anything else is logged to stderr and answered as a short tool error. A success carries a short plain text block, then the same data as serialized JSON in a second text block (the tools page's backward-compatibility SHOULD), and `structuredContent` with the service's dict. `format_document` is listed because `formatting.format_document` exists.
+
+### app/mcp/stdio.py · serve, _pin
+- refers-to: app/mcp/stdio.py :: serve, _pin, main
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+`serve` keeps the real stdout for replies and points `sys.stdout` at stderr, so a stray print from a service cannot corrupt the stream (the transports page forbids non-MCP output on stdout). Replies are compact JSON, one per line, so no embedded newline. `--library NAME` replaces `libraries.current` in this process only, so the person's current library in the data folder is not switched; it reaches into `libraries._prepare`, so a change to that function's contract must be checked here. Blank lines are skipped; end of input closes the library connections and exits 0.

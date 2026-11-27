@@ -4,7 +4,7 @@
 
 A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
 
-**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF ([`docs/`](docs/README.md)). The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
+**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF; and a cite service and an MCP server that other apps and agents use with a token you approve ([`docs/`](docs/README.md)). The window shows the Connections view for those approvals but does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
 
 ## Run it from source
 
@@ -37,6 +37,15 @@ A local-first personal research library from the FormAI family of apps: collect 
 | 8330 | the engine, on this computer only | `FORMCITE_ENGINE_PORT` |
 | 5330 | the window's dev server | `FORMCITE_UI_PORT` |
 | 5331 | the window's preview server | |
+
+## Other apps and agents
+
+Another app on this computer, or an agent you run, can use your library only with a token you approved.
+
+- An app asks; the request shows in the window's Connections view (and in `./formcite cli service requests`), where you approve it to read, or to read and add, or deny it. You can remove its access there at any time.
+- With a token, an app searches, reads and formats citations through the cite service at `/api/cite/v1` ([`docs/CITE_SERVICE.md`](docs/CITE_SERVICE.md)). Without one it gets no answer.
+- Agents use the MCP server: `./formcite mcp` (read-only unless you start it with `--allow-write`), or `POST /mcp` on the running engine with a token ([`docs/MCP.md`](docs/MCP.md)). `./formcite agents install` registers it with the agent clients it knows; `--dry-run` shows what it would write.
+- `./formcite cli service log` shows everything a token holder added.
 
 ## What FormCite sends over the network
 

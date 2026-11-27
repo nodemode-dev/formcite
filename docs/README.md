@@ -19,3 +19,8 @@
 | [LOOKUP_ISBN.md](LOOKUP_ISBN.md) | lookup by ISBN through Open Library, with the check digit rules |
 | [LOOKUP_PUBMED.md](LOOKUP_PUBMED.md) | lookup by PubMed ID through NCBI E-utilities |
 | [IDENTIFY_PDF.md](IDENTIFY_PDF.md) | finding an identifier in a dropped PDF, looking it up and attaching the file |
+| [SERVICE_TOKENS.md](SERVICE_TOKENS.md) | how another app or an agent asks for a token, how a person approves, denies and revokes |
+| [CITE_SERVICE.md](CITE_SERVICE.md) | the cite service at `/api/cite/v1`: reads, formatting, writes, the write log |
+| [MCP.md](MCP.md) | the MCP server: its tools, which are read-only, and the stdio transport |
+| [MCP_HTTP.md](MCP_HTTP.md) | the MCP server over local HTTP at `/mcp` |
+| [AGENTS_INSTALL.md](AGENTS_INSTALL.md) | what `./formcite agents install` writes for each agent client and how to undo it |

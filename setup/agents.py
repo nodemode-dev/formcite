@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SOURCE = os.path.join(ROOT, ".claude", "skills")
+SKIP_DIRS = {"__pycache__", "node_modules", ".git"}
+SKIP_FILES = {".DS_Store"}
+LAUNCHER = "formcite"
+USE_SKILLS = ("formcite",)
+CLIENTS = ("claude", "codex", "cursor", "antigravity")
+LAUNCH = os.path.join(ROOT, LAUNCHER)
+if os.name == "nt":
+    LAUNCH = os.path.join(ROOT, LAUNCHER + ".bat")
+
+
+def server_args(write):
+    return ["mcp", "--allow-write"] if write else ["mcp"]
+
+
+def files_under(base):
+    found = {}
+    if not os.path.isdir(base):
+        return found
+    for folder, dirs, names in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(names):
+            if name in SKIP_FILES or name.endswith(".pyc"):
+                continue
+            full = os.path.join(folder, name)
+            found[os.path.relpath(full, base).replace(os.sep, "/")] = full
+    return found
+
+
+def read_bytes(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def ours(entry):
+    args = entry.get("args") if isinstance(entry, dict) else None
+    return isinstance(args, list) and args[:1] == ["mcp"] and Path(str(entry.get("command", ""))).name == Path(LAUNCH).name
+
+
+def backup(path, dry):
+    if path.exists() and not dry:
+        stamp = time.strftime('%Y%m%d-%H%M%S')
+        kept = path.with_name(path.name + f".bak-{stamp}")
+        count = 1
+        while kept.exists():
+            count += 1
+            kept = path.with_name(path.name + f".bak-{stamp}-{count}")
+        shutil.copy2(path, kept)
+        return kept
+    return None
+
+
+def copy_skills(root, dry, said):
+    for name in USE_SKILLS:
+        source = Path(SOURCE) / name
+        to = root / name
+        if to.exists() and files_under(str(to)).keys() == files_under(str(source)).keys() and all(
+                read_bytes(p) == read_bytes(str(to / rel)) for rel, p in files_under(str(source)).items()):
+            said.append(f"  skill already at {to}")
+            continue
+        said.append(f"  skill -> {to}")
+        if not dry:
+            shutil.rmtree(to, ignore_errors=True)
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(source, to)
+
+
+def claude_bin():
+    return os.environ.get("FORMCITE_CLAUDE_BIN") or shutil.which("claude")
+
+
+def install_claude(home, dry, write, said):
+    said.append("Claude Code:")
+    args = server_args(write)
+    line = subprocess.list2cmdline([LAUNCH, *args])
+    claude = claude_bin()
+    if claude:
+        env = dict(os.environ, HOME=str(home))
+        have = subprocess.run([claude, "mcp", "get", LAUNCHER], env=env, capture_output=True, text=True, timeout=60)
+        if have.returncode == 0 and LAUNCH in have.stdout:
+            said.append(f"  MCP server {LAUNCHER} already set (user scope)")
+        elif have.returncode == 0:
+            said.append(f"  Claude Code has a server named {LAUNCHER} that FormCite did not write; left alone")
+        else:
+            said.append(f"  claude mcp add --scope user {LAUNCHER} -- {line}")
+            if not dry:
+                subprocess.run([claude, "mcp", "add", "--scope", "user", LAUNCHER, "--", LAUNCH, *args], env=env, timeout=60).check_returncode()
+    else:
+        said.append(f"  the claude command was not found; once it runs: claude mcp add --scope user {LAUNCHER} -- {line}")
+    copy_skills(home / ".claude" / "skills", dry, said)
+
+
+def codex_config(home):
+    return Path(os.environ.get("CODEX_HOME", home / ".codex")) / "config.toml"
+
+
+def codex_block(text):
+    return re.search(rf"(?ms)^\[mcp_servers\.{LAUNCHER}\]\n.*?(?=^\[|\Z)", text)
+
+
+def install_codex(home, dry, write, said):
+    said.append("Codex:")
+    cfg = codex_config(home)
+    args = server_args(write)
+    block = f'[mcp_servers.{LAUNCHER}]\ncommand = {json.dumps(LAUNCH, ensure_ascii=False)}\nargs = {json.dumps(args, ensure_ascii=False)}\nstartup_timeout_sec = 90\ntool_timeout_sec = 600\n'
+    text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+    found = codex_block(text)
+    if found and found.group(0).strip() == block.strip():
+        said.append(f"  MCP server {LAUNCHER} already in {cfg}")
+    elif found and json.dumps(LAUNCH, ensure_ascii=False) not in found.group(0):
+        said.append(f"  {cfg} has a server named {LAUNCHER} that FormCite did not write; left alone")
+    else:
+        said.append(f"  MCP server {LAUNCHER} -> {cfg} (args {args})")
+        if not dry:
+            kept = backup(cfg, dry)
+            if kept:
+                said.append(f"  backup {kept}")
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            new = text[:found.start()] + block + "\n" + text[found.end():] if found else (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+            cfg.write_text(new, encoding="utf-8")
+    copy_skills(home / ".agents" / "skills", dry, said)
+
+
+def install_json(label, cfg, dry, write, said):
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+        said.append(f"  {cfg} is not an MCP servers file FormCite can read; left alone")
+        return
+    entry = {"command": LAUNCH, "args": server_args(write)}
+    have = data.get("mcpServers", {}).get(LAUNCHER)
+    if have == entry:
+        said.append(f"  MCP server {LAUNCHER} already in {cfg}")
+    elif have is not None and not ours(have):
+        said.append(f"  {cfg} has a server named {LAUNCHER} that FormCite did not write; left alone")
+    else:
+        said.append(f"  MCP server {LAUNCHER} -> {cfg} (args {entry['args']})")
+        if not dry:
+            kept = backup(cfg, dry)
+            if kept:
+                said.append(f"  backup {kept}")
+            data.setdefault("mcpServers", {})[LAUNCHER] = entry
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+            part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(part, cfg)
+
+
+def install_cursor(home, dry, write, said):
+    said.append("Cursor:")
+    install_json("Cursor", home / ".cursor" / "mcp.json", dry, write, said)
+    copy_skills(home / ".agents" / "skills", dry, said)
+
+
+def install_antigravity(home, dry, write, said):
+    said.append("Antigravity:")
+    cfg = home / ".gemini" / "config" / "mcp_config.json"
+    older = home / ".gemini" / "antigravity-cli" / "mcp_config.json"
+    if older.exists() and not cfg.exists():
+        said.append(f"  an older file was seen at {older} and left alone; the documented file is {cfg}")
+    install_json("Antigravity", cfg, dry, write, said)
+
+
+def home_dir():
+    return Path(os.environ.get("HOME", str(Path.home())))
+
+
+def install(clients, dry, write):
+    home = home_dir()
+    said = []
+    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}
+    for client in clients or CLIENTS:
+        steps[client](home, dry, write, said)
+    print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
+    if not dry:
+        mode = "with write tools (--allow-write)" if write else "read-only"
+        print(f"\nThe server is registered {mode}. Restart the clients to pick it up.")
+    return 0
+
+
+def describe(entry):
+    if entry is None:
+        return "not registered"
+    if not ours(entry):
+        return "a server named formcite that FormCite did not write"
+    return "registered, " + ("write-enabled" if "--allow-write" in entry.get("args", []) else "read-only")
+
+
+def check():
+    home = home_dir()
+    lines = []
+    claude = claude_bin()
+    if claude:
+        have = subprocess.run([claude, "mcp", "get", LAUNCHER], env=dict(os.environ, HOME=str(home)), capture_output=True, text=True, timeout=60)
+        lines.append(f"Claude Code: {'registered' if have.returncode == 0 else 'not registered'} (claude mcp get {LAUNCHER})")
+    else:
+        lines.append("Claude Code: the claude command was not found, so its list cannot be read")
+    cfg = codex_config(home)
+    text = cfg.read_text(encoding="utf-8") if cfg.exists() else ""
+    found = codex_block(text)
+    state = "not registered"
+    if found:
+        state = "registered, " + ("write-enabled" if "--allow-write" in found.group(0) else "read-only") if json.dumps(LAUNCH, ensure_ascii=False) in found.group(0) else "a server named formcite that FormCite did not write"
+    lines.append(f"Codex: {state} ({cfg})")
+    for label, path in (("Cursor", home / ".cursor" / "mcp.json"), ("Antigravity", home / ".gemini" / "config" / "mcp_config.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
+            entry = (data.get("mcpServers") or {}).get(LAUNCHER)
+            lines.append(f"{label}: {describe(entry)} ({path})")
+        except (ValueError, AttributeError):
+            lines.append(f"{label}: {path} is not JSON FormCite can read")
+    for name in USE_SKILLS:
+        for root in (home / ".claude" / "skills", home / ".agents" / "skills"):
+            lines.append(f"skill {name}: {'present' if (root / name / 'SKILL.md').is_file() else 'absent'} ({root / name})")
+    print("\n".join(lines))
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog=f"{LAUNCHER} agents", description="register FormCite's MCP server and skill with agent clients")
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("check", help="report what is registered for this user")
+    inst = sub.add_parser("install", help="register FormCite's MCP server with Claude Code, Codex, Cursor and Antigravity for this user, and its skill with the first three")
+    inst.add_argument("clients", nargs="*", choices=list(CLIENTS), help="which clients (default all four)")
+    inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
+    inst.add_argument("--allow-write", action="store_true", help="register the server with its write tools on (./formcite mcp --allow-write)")
+    args = parser.parse_args()
+    if args.action == "install":
+        return install(args.clients, args.dry_run, args.allow_write)
+    return check()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

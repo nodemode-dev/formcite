@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.5.0
+Current build version: v0.6.0
 Last updated: 2026-11-26 (US Eastern) · window skeleton: shell, engine store, window key, health status
 
 ---
@@ -176,6 +176,15 @@ Headless, no DOM access. Holds `AppState`, a `CommandRegistry` and an `Emitter` 
 
 Typed `Emitter<E>`; `on` returns an unsubscribe. Handlers are iterated over a copy so a handler may unsubscribe itself.
 
+## src/engine/connections.ts {#src-engine-connections}
+
+### src/engine/connections.ts · Connections slice
+- refers-to: src/engine/connections.ts :: Connections, registerConnectionCommands
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The window's side of pairing (Phase 5): pending requests and connected apps, keyed by id, plus loading and error state. New in this repo. It has no DOM access and no I/O of its own: a `ConnectionsTransport` is attached by the ui layer. `refresh` merges both lists and emits one event per row that was added, changed or removed (`request:add|update|remove`, `app:add|update|remove`), never a whole list, so the view patches single rows. `request:arrived` fires only for requests seen after the first load, which is what the toast listens to. `approve` removes the request row and then re-reads the app list (the server issues the token on approval, with its own id); `revoke` flips `revoked` on one app row. `busy` events let the view disable a row's buttons while its call runs; a second action on a busy id is ignored. Commands: `connections.refresh`, `connections.approve {id, scope}`, `connections.deny {id}`, `connections.revoke {id}`.
+
 ---
 
 ## src/extensions/registry.ts {#src-extensions-registry}
@@ -206,6 +215,17 @@ From formtxt `src/io/window-key.ts`. If `location.hash` has `launch=CODE`, the h
 
 ---
 
+## src/io/service.ts {#src-io-service}
+
+### src/io/service.ts · toRequest, toApp
+- refers-to: src/io/service.ts :: toRequest, toApp, serviceTransport
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The one adapter between the engine's routes under `/api/service/` and the `Connections` slice, so a renamed server field is a one-line change here. Built while the backend was being written: token rows match `public_token` in `backend/app/service/store.py` (`id, host, name, scope, created_at, last_used_at, revoked`, times as Eastern ISO strings); request rows accept `id` or `request_id`, and `requested_at`, `asked_at`, `created_at` or `created` for when it was asked, `expires_at` or `expires` for the expiry. Times may be ISO strings or Unix seconds. A list answer may be a bare array or wrapped in `{requests}` / `{tokens}`. All calls carry the window key through `api`.
+
+---
+
 ## src/ui/app.ts {#src-ui-app}
 
 ### src/ui/app.ts · SHELL and mountApp
@@ -214,6 +234,34 @@ From formtxt `src/io/window-key.ts`. If `location.hash` has `launch=CODE`, the h
 - logged: v0.1.0 · 2026-11-26
 
 The shell is mounted once with `mountOnce`; after that only `textContent` and classes change. Title bar with the app name; three panes (Library with Collections and Tags, Items, Details), each with a plain empty state; status footer. No action buttons exist because no features exist. `theme:changed` saves and applies the theme. `start` exchanges the window key, shows an error notice if a launch code was refused, then begins the health poll.
+
+### src/ui/app.ts · Connections view in the shell
+- refers-to: src/ui/app.ts :: SHELL, mountApp, start
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The Library pane now opens with two view entries (Items, Connections), and the Connections pane is part of the shell from first paint, so switching views never mounts anything: `.fc-panes[data-view]` decides by CSS which panes show. `bindConnections` runs at mount; `watchConnections` starts after the window key exchange, beside the health poll.
+
+---
+
+## src/ui/connections.ts {#src-ui-connections}
+
+### src/ui/connections.ts · the consent prompt
+- refers-to: src/ui/connections.ts :: bindConnections, watchConnections, CHECK_MS
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+The Phase 5 consent prompt: a person approves or denies an app that asks to use the library, and removes an app's access. Two lists side by side (they wrap to one column under about 660 px), each with reserved room for two rows and an empty sentence held in that room, shown by CSS only once the first answer has arrived. Rows are created once per id from engine events and after that only their text, classes and `disabled` change: a new request appends one row, approving removes one row and appends one app row, denying removes one row, removing access changes one row in place (it stays, marked "Access removed", until the engine stops listing it). Buttons are disabled while their call runs.
+
+Checking: every 5 s (`CHECK_MS`), plus on window focus and when the page becomes visible, and only while the page is visible and holds a window key. This is a call to the local engine (`GET /api/service/requests` and `/tokens`), never the network. A 1 s ticker rewrites the expiry and last-used text of visible rows only while the Connections view is open; `setText` skips equal text, so most ticks write nothing.
+
+A count on the Connections entry (tabular numerals, reserved width, hidden by `visibility`) shows how many requests wait. Requests that arrive after the first load raise one notice, keyed so a second arrival updates the same notice rather than stacking. Removing access asks first, inside the row: the confirm group sits in the same grid cell as the button and is swapped by `visibility`, so nothing moves and no browser dialog is used.
+
+Wording: no word "token" or "scope" reaches the person. Read is "read your library", write is "read and add to your library". A write request offers "Approve reading only" beside Approve.
+
+The engine issues an app's key only when the app collects it (`GET /api/cite/v1/pair/{id}` with its secret), so after Approve the request row leaves at once and the connected row appears at the next check after the app collects. An approved request the app never collects shows in neither list.
+
+Verified 2026-11-27 against the real engine on 8330 and 5330, Chrome with 4x CPU throttling and a 400 ms, 500 kbit/s network: open view, two requests arrive (two row inserts, the count, one notice), approve reading only, the app collects, deny, a third request ("Expires in 15 minutes"), remove access with the in-row confirm. Cumulative layout shift 0.0000 at every step; a MutationObserver saw only the named rows, the count and the notice change.
 
 ---
 
@@ -292,6 +340,10 @@ The only place a numeric z-index exists.
 | --z-debug | 1000 | development only |
 
 The rest is formsubstrate's token set reduced to what the shell uses, with `--fc-*` layout sizes added.
+
+## src/styles/connections.css {#src-styles-connections}
+
+New in v0.6.0 (2026-11-27). The view entries and their count badge, the view switch on `.fc-panes[data-view]`, the Connections pane, its rows and the shared `.fc-btn`. Row height is reserved by `--fc-conn-row-h` (104 px) in `tokens.css`; each list reserves two rows. No z-index. Also linked from `index.html` after `shell.css`. `src/ui/icons.ts` gained `link`, drawn in the same 24 box, 1.6 stroke style.
 
 ## src/styles/shell.css {#src-styles-shell}
 

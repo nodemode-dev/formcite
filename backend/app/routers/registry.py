@@ -7,6 +7,7 @@ from app.routers import format as format_routes
 from app.routers import lookup as lookup_routes
 from app.routers import network
 from app.routers import identify as identify_routes
+from app.routers import cite_read
 
 PREFIX = "/api"
 GROUPS: dict[str, APIRouter] = {}
@@ -21,6 +22,7 @@ def register(name: str, router: APIRouter) -> None:
 def mount(app: FastAPI) -> None:
     for router in GROUPS.values():
         app.include_router(router, prefix=PREFIX)
+    app.include_router(__import__("app.routers.mcp_http", fromlist=["router"]).router)
 
 
 register(system.GROUP, system.router)
@@ -31,3 +33,7 @@ register(format_routes.GROUP, format_routes.router)
 register(lookup_routes.GROUP, lookup_routes.router)
 register(network.GROUP, network.router)
 register(identify_routes.GROUP, identify_routes.router)
+register(cite_read.GROUP, cite_read.router)
+register("pair", __import__("app.routers.pair", fromlist=["router"]).router)
+register("service", __import__("app.routers.service", fromlist=["router"]).router)
+register("cite_write", __import__("app.routers.cite_write", fromlist=["router"]).router)

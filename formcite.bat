@@ -17,13 +17,15 @@ if /i "%CMD%"=="build" ( call setup\build_frontend.bat %REST% & goto :eof )
 if /i "%CMD%"=="install-desktop" ( call setup\install_desktop.bat %REST% & goto :eof )
 if /i "%CMD%"=="freeze" ( call setup\freeze_backend.bat %REST% & goto :eof )
 if /i "%CMD%"=="cli" ( pushd backend & venv\Scripts\python.exe -m app.cli %REST% & popd & goto :eof )
+if /i "%CMD%"=="mcp" ( pushd backend & venv\Scripts\python.exe -m app.mcp.stdio %REST% & popd & goto :eof )
+if /i "%CMD%"=="agents" ( python setup\agents.py %REST% & goto :eof )
 if /i "%CMD%"=="desktop" goto :desktop
 if /i "%CMD%"=="help" goto :usage
 if /i "%CMD%"=="--help" goto :usage
 if /i "%CMD%"=="-h" goto :usage
 echo [formcite] unknown command: %CMD%
 :usage
-echo usage: formcite.bat [boot^|serve^|install^|backend^|frontend^|build^|install-desktop^|freeze^|desktop build^|cli ...^|help]
+echo usage: formcite.bat [boot^|serve^|install^|backend^|frontend^|build^|install-desktop^|freeze^|desktop build^|cli ...^|mcp [--allow-write]^|agents install^|agents check^|help]
 exit /b 2
 :desktop
 set "SUB=build"

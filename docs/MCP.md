@@ -1,0 +1,85 @@
+# FormCite over MCP
+
+FormCite offers its library to a person's agents through the Model Context Protocol (MCP): an agent can search the library, read items, format citations and bibliographies, and look up an identifier. Tools that change the library are offered only when the person starts the server with `--allow-write`.
+
+The code is in `backend/app/mcp/`: `tools.py` (the tool table), `protocol.py` (one JSON-RPC message in, one answer out) and `stdio.py` (the stdio transport). Standard library only, no MCP SDK.
+
+## Starting it
+
+```
+./formcite mcp                     read-only tools
+./formcite mcp --allow-write       read-only tools plus the four write tools
+./formcite mcp --library Thesis    serve the library named Thesis (the current library is not switched)
+formcite.bat mcp [--allow-write]   the same on Windows
+```
+
+The server reads one JSON-RPC message per line on stdin and writes one answer per line on stdout. Its log lines go to stderr only. It opens the library in the same process, the way `./formcite cli` does, so the engine does not need to be running and nothing listens on a port. It stops cleanly when its input closes. It needs `backend/venv` from `./formcite install`; formatting also needs the style engine module built.
+
+An agent client normally starts it for you. For a client that reads an `mcpServers` file, the entry is:
+
+```json
+{
+  "mcpServers": {
+    "formcite": {
+      "command": "/path/to/formcite/formcite",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Add `"--allow-write"` to `args` only if you want that agent to add items, import references and tag. On Windows the command is the full path of `formcite.bat`. `./formcite agents install` writes this entry for the clients it knows (see `docs/AGENTS_INSTALL.md`).
+
+## Tools
+
+Every tool carries the specification's annotations. `readOnlyHint` is true for the tools that never change the library. `openWorldHint` is true for the two tools that reach outside services.
+
+| Tool | Read-only | Reaches the network | What it does |
+| - | - | - | - |
+| `search` | yes | no | full-text search over titles, creators, notes and tags (`text`, `limit`) |
+| `get_item` | yes | no | one item with its record, notes, attachments and collections (`id`) |
+| `list_items` | yes | no | items, newest change first, optionally in one collection or with one tag (`collection`, `tag`, `limit`) |
+| `list_collections` | yes | no | every collection with id, name and parent |
+| `list_tags` | yes | no | every tag with its item count |
+| `cite` | yes | no | one in-text citation of items (`ids`, `style`, `locale`, `locators`) |
+| `bibliography` | yes | no | bibliography entries of items (`ids`, `style`, `locale`) |
+| `format_document` | yes | no | several citations in document order plus their bibliography (`citations`, `style`, `locale`) |
+| `list_styles` | yes | no | the styles FormCite can format with, common ones first |
+| `lookup_preview` | yes | yes | fetch the record for a DOI, arXiv id, ISBN or PubMed ID without adding it (`identifier`) |
+| `add_item` | no | no | add an item from CSL-JSON (`csl`) or simple fields (`fields`) |
+| `add_by_identifier` | no | yes | look up an identifier and add the record unless it is already there (`identifier`, `on_duplicate`) |
+| `import_references` | no | no | import BibTeX, RIS, CSL-JSON or FormTxt text as one import batch (`text`, `format`, `on_duplicate`) |
+| `tag_item` | no | no | add tags to an item (`id`, `tags`) |
+
+The two network tools go through FormCite's network layer, so they obey the person's network switches: with the network or the service turned off, or `FORMCITE_OFFLINE=1`, they answer a tool error that says so and fetch nothing (see `docs/NETWORK.md` and `docs/LOOKUP.md`). The write tools carry `destructiveHint: false`, as they only add; `tag_item` also carries `idempotentHint: true`.
+
+Without `--allow-write`, `tools/list` does not show the four write tools, and a `tools/call` to one of them answers a tool error: "The tool add_item changes the library, and this FormCite server was started read-only. Ask the person to start it with --allow-write."
+
+## Results and errors
+
+A tool result holds a short plain text block a model can read (an item line is `id · first author (year) title`; a citation or bibliography is its formatted text), a second text block with the same data as JSON, and `structuredContent` with the service's own answer.
+
+- Bad arguments (a missing or unknown argument, a wrong type) and every refusal by a service (an item that is not found, a style that does not exist, the network turned off) answer a result with `isError: true` and the service's own sentence.
+- An unknown tool, a `tools/call` without a name, or arguments that are not an object answer JSON-RPC error -32602.
+- An unknown method answers -32601, a message that is not a JSON-RPC 2.0 object -32600, a line that is not JSON -32700. An unexpected failure answers -32603 with a plain sentence; the detail goes to stderr, never a traceback to the client.
+- A notification, such as `notifications/initialized`, gets no answer.
+
+## Protocol revision
+
+The server speaks the revision 2025-11-25 with the `initialize` handshake, and also accepts 2025-06-18. When the client asks for one of those, the server answers the same; otherwise it answers 2025-11-25, and the client decides whether to go on. The `initialize` answer carries `capabilities: {"tools": {"listChanged": false}}`, `serverInfo` with FormCite's version, and short `instructions`. `ping` answers an empty result.
+
+The current revision on modelcontextprotocol.io is 2026-07-28, which replaces the handshake with per-request metadata and a `server/discover` method. This server does not implement that revision yet: a client that speaks only 2026-07-28 cannot use it.
+
+## Over local HTTP
+
+The same tools are served by the running engine at `POST /mcp`, for a client that speaks the Streamable HTTP transport. There a service token decides what is offered: a token that may only read gets the read-only tools, and a token that may write gets the write tools too. The address, the headers, a curl walk through `initialize`, `tools/list` and `tools/call`, and what is not offered (no stream, no sessions) are in [MCP_HTTP.md](MCP_HTTP.md). How a token is asked for and approved is in [SERVICE_TOKENS.md](SERVICE_TOKENS.md).
+
+## Specification pages used
+
+Fetched from modelcontextprotocol.io on 2026-11-27:
+
+- Lifecycle, revision 2025-11-25: `https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle` (the `initialize` request and answer, `notifications/initialized`, version negotiation)
+- Tools, revision 2025-11-25: `https://modelcontextprotocol.io/specification/2025-11-25/server/tools` (`tools/list` and `tools/call`, structured content, protocol errors and tool execution errors)
+- Transports, revision 2025-11-25: `https://modelcontextprotocol.io/specification/2025-11-25/basic/transports` (stdio: newline-delimited messages, no embedded newlines, logs on stderr, nothing but MCP messages on stdout)
+- Schema, revision 2025-11-25: `https://modelcontextprotocol.io/specification/2025-11-25/schema` (`ToolAnnotations`: `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` and their defaults; `CallToolResult.isError`)
+- Versioning, current revision: `https://modelcontextprotocol.io/specification/latest/basic/lifecycle` (2026-07-28 and its handshake-free model)

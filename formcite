@@ -22,6 +22,8 @@ usage: ./formcite [command] [options]
   desktop build       build the window, freeze the engine and bundle the app (./build_app does all of it)
   clean [--all]       remove build output (--all also venv and node_modules)
   cli ...             work on the current library from the command line (./formcite cli --help)
+  mcp [--allow-write] [--library NAME]  MCP server on stdin and stdout, read-only unless --allow-write
+  agents install|check  register the MCP server with agent clients for this user (--dry-run, --allow-write)
   help                this text
 USAGE
 }
@@ -45,6 +47,8 @@ case "$cmd" in
     esac ;;
   clean) exec setup/clean "$@" ;;
   cli) cd backend && exec venv/bin/python -m app.cli "$@" ;;
+  mcp) cd backend && exec venv/bin/python -m app.mcp.stdio "$@" ;;
+  agents) exec python3 setup/agents.py "$@" ;;
   help|-h|--help) usage ;;
   *) printf '[formcite] unknown command: %s\n\n' "$cmd"; usage; exit 2 ;;
 esac
