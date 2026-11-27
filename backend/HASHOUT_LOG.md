@@ -71,10 +71,11 @@ backend/
     │   ├── hayagriva_engine.py  backend over the formcite_style Rust module, lazy import
     │   └── regression/
     │       ├── __init__.py    package marker
-    │       ├── references.json  18 invented CSL-JSON references
-    │       ├── citations.json   11 citations: single, locator, multi-source
-    │       ├── expected/      one rendered JSON per style, from the pinned engine
-    │       └── run.py         PASS or FAIL per style, --update, --diff
+    │       ├── references.json  20 invented CSL-JSON references
+    │       ├── citations.json   19 citations: single, locators, multi-source, suppress-author
+    │       ├── custom/        independent .csl files rendered through render_with_style
+    │       ├── expected/      one rendered JSON per case, from the pinned engine
+    │       └── run.py         PASS or FAIL per case, --update, --diff, --expected DIR
     └── store/
         ├── __init__.py        package marker
         ├── attachments.py     attachment rows: record, get, list, remove
