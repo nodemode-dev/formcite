@@ -32,6 +32,12 @@ class ImportBody(BaseModel):
     path: str | None = None
     format: str | None = None
     on_duplicate: str = "skip"
+    keywords_as_tags: bool = False
+
+
+class FromKeywordsBody(BaseModel):
+    collection: str | None = None
+    dry_run: bool = False
 
 
 @router.post("/import", status_code=201)
@@ -39,13 +45,18 @@ def import_records(body: ImportBody) -> dict:
     if (body.text is None) == (body.path is None):
         raise HTTPException(422, "give either text or path")
     if body.path is not None:
-        return _run(svc.run_import_file, body.path, body.format, body.on_duplicate)
+        return _run(svc.run_import_file, body.path, body.format, body.on_duplicate, body.keywords_as_tags)
     if not body.format:
         found = svc.formats.sniff(body.text)
         if found is None:
             raise HTTPException(422, "cannot tell the format of the text; pass format")
         body.format = found
-    return _run(svc.run_import_text, body.text, body.format, body.on_duplicate)
+    return _run(svc.run_import_text, body.text, body.format, body.on_duplicate, body.keywords_as_tags)
+
+
+@router.post("/tags/from-keywords")
+def tags_from_keywords(body: FromKeywordsBody) -> dict:
+    return _run(svc.run_tags_from_keywords, body.collection, body.dry_run)
 
 
 @router.get("/export")
