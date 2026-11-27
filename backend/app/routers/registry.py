@@ -39,3 +39,4 @@ register("service", __import__("app.routers.service", fromlist=["router"]).route
 register("cite_write", __import__("app.routers.cite_write", fromlist=["router"]).router)
 register("window", __import__("app.routers.window", fromlist=["router"]).router)
 register("upload", __import__("app.routers.upload", fromlist=["router"]).router)
+register("titles", __import__("app.routers.titles", fromlist=["router"]).router)
