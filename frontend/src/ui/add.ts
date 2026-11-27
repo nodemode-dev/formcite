@@ -49,8 +49,48 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   sections.set('id', mountIdentifier(adding, body));
   const imp = mountImport(adding, body);
   sections.set('import', imp.node);
+  const exp = mountExport(engine, adding, body);
+  sections.set('export', exp.node);
   show('id');
-  void adding.loadFormats().then((fs) => { imp.setFormats(fs.map((f) => f.name)); }).catch(() => undefined);
+  void adding.loadFormats().then((fs) => {
+    const names = fs.map((f) => f.name);
+    imp.setFormats(names);
+    exp.setFormats(names);
+  }).catch(() => undefined);
+}
+
+function mountExport(engine: Engine, adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="export" hidden>
+  <p class="fc-add-label">Export <span class="fc-add-scope"></span></p>
+  <div class="fc-add-row">
+    <select class="fc-add-select" aria-label="Format"></select>
+    <button type="button" class="fc-btn is-primary" data-act="export">Export</button>
+  </div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const sel = q<HTMLSelectElement>(s, 'select');
+  const scope = q<HTMLElement>(s, '.fc-add-scope');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  setText(scope, engine.library.scope.label);
+  engine.library.events.on('scope', (sc) => setText(scope, sc.label));
+  q(s, '[data-act="export"]').addEventListener('click', () => {
+    if (!sel.value) { say(line, false, 'No export format is available.'); return; }
+    const stop = busy(s);
+    void adding.exportScope(sel.value).then((r) => {
+      stop();
+      say(line, r.ok, r.text);
+      if (!r.ok) return;
+      const url = URL.createObjectURL(new Blob([r.body], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = r.name;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  });
+  return { node: s, setFormats: (names) => fillSelect(sel, names) };
 }
 
 function fillSelect(sel: HTMLSelectElement, names: string[]): void {
