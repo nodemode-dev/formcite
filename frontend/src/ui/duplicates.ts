@@ -120,14 +120,14 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     if (!g || !gnode) return;
     const keep = keepOf(g);
     const others = g.members.filter((m) => m.id !== keep).map((m) => m.id);
-    gnode.classList.add('is-busy');
+    const before = groups;
+    groups = groups.filter((x) => x.key !== g.key);
+    render();
     mergeGroup(keep, others).then((res) => {
-      groups = groups.filter((x) => x.key !== g.key);
-      render();
       engine.library.itemsRemoved(res.trashed);
       engine.library.itemChanged(res.kept);
       toast(`Merged ${plural(res.trashed.length, 'copy', 'copies')}. The extras are in the trash.`, 'info');
-    }).catch((e: Error) => { gnode.classList.remove('is-busy'); showNote(e.message, true); });
+    }).catch((e: Error) => { groups = before; render(); showNote(e.message, true); });
   });
 
   engine.library.events.on('view', (view) => { if (view === 'duplicates') void load(); });

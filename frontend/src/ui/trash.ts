@@ -116,24 +116,30 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
         toast('The trash is empty.', 'info');
       }).catch((e: Error) => showNote(e.message, true));
     } else if (row && id) {
-      if (act === 'purge') setConfirm(row, true);
+      if (act === 'purge') {
+        setConfirm(row, true);
+        window.setTimeout(() => { if (row.isConnected) setConfirm(row, false); }, 3000);
+      }
       else if (act === 'purge-no') setConfirm(row, false);
       else if (act === 'restore') {
-        row.classList.add('is-busy');
+        const before = items;
+        drop(id);
         restoreItem(id).then(() => {
-          drop(id);
           engine.library.itemsRestored([id]);
-        }).catch((e: Error) => { row.classList.remove('is-busy'); showNote(e.message, true); });
+        }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
       } else if (act === 'purge-yes') {
-        row.classList.add('is-busy');
+        const before = items;
+        drop(id);
         purgeItem(id).then(() => {
-          drop(id);
           engine.library.itemsRemoved([id]);
-        }).catch((e: Error) => { row.classList.remove('is-busy'); setConfirm(row, false); showNote(e.message, true); });
+        }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
       }
     }
   });
 
   engine.library.events.on('view', (view) => { if (view === 'trash') void load(); });
+  const refreshHidden = (): void => { if (engine.library.view !== 'trash') void load(); };
+  engine.library.events.on('items:removed', refreshHidden);
+  engine.library.events.on('items:restored', refreshHidden);
   if (engine.library.view === 'trash') void load();
 }
