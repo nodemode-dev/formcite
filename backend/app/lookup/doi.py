@@ -1,4 +1,3 @@
-import os
 import urllib.parse
 
 from app import net
@@ -12,7 +11,6 @@ from app.store.errors import NotFound
 KIND = "doi"
 SERVICES = ("doi-org", "crossref", "crosscite", "datacite")
 CSL_ACCEPT = "application/vnd.citationstyles.csl+json"
-CONTACT_ENV = "FORMCITE_CONTACT_EMAIL"
 
 net.register(
     "doi-org", "doi.org",
@@ -39,10 +37,7 @@ __all__ = ["KIND", "SERVICES", "clean", "fetch"]
 
 
 def contact() -> str | None:
-    value = os.environ.get(CONTACT_ENV, "").strip()
-    if "@" in value and not any(c.isspace() for c in value):
-        return value
-    return None
+    return net.contact()
 
 
 def _path(doi: str) -> str:
