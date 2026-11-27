@@ -655,6 +655,13 @@ The standard library's ElementTree is used, guarded: any `<!ENTITY` declaration 
 
 `flat` joins all text of an element, so the inline markup PubMed allows in `ArticleTitle`, `AbstractText` and `CollectiveName` (`b`, `i`, `sup`, `sub`, `u`, `mml:math`) is dropped and its text kept. An `Author` is either `LastName, ForeName?, Initials?, Suffix?` or a `CollectiveName` (PubMed DTD 2019 element pages); `ForeName` is preferred and `Initials` stand in only when it is missing. An author or `ELocationID` with `ValidYN="N"` is skipped, since PubMed marks it as not valid. `journal` reads `Journal/Title`, `Journal/ISOAbbreviation`, `JournalIssue/Volume` and `Issue`, `Pagination/MedlinePgn` and the first `ELocationID` of each `EIdType` (`doi`, `pii`).
 
+### app/lookup/pubmed_xml.py · pub_date, abstract, article_ids, article
+- refers-to: app/lookup/pubmed_xml.py :: _month, pub_date, abstract, article_ids, article
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`PubDate` is `(Year, ((Month, Day?) | Season)?) | MedlineDate`; `Month` is a number or the first three letters of the month's name. `MedlineDate` (such as `1998 Dec-1999 Jan`) is kept whole as a raw date; `normalize` turns it into date-parts only if it is a plain ISO date. A `Season` is kept in the CSL-JSON date's `season` key beside the year. Structured abstracts carry one `AbstractText` per section with an optional `Label`: each becomes `LABEL: text`, sections joined by a blank line; `CopyrightInformation` is left out. `article_ids` reads `PubmedData/ArticleIdList` (IdType `pubmed`, `doi`, `pmc`, `pii`, among others; the default IdType is `pubmed`), the first value of each kind. `article` gathers one `PubmedArticle` into a plain dict that `pubmed_csl.to_csl` maps.
+
 ## app/net/ {#app-net}
 
 ### app/net/__init__.py · the public seam

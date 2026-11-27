@@ -59,3 +59,75 @@ def journal(article: ET.Element) -> dict:
         "pages": flat(article.find("Pagination/MedlinePgn")),
         "elocations": elocations,
     }
+
+
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def _month(text: str) -> int | None:
+    text = text.strip().lower()
+    if text.isdigit() and 1 <= int(text) <= 12:
+        return int(text)
+    return MONTHS.index(text[:3]) + 1 if text[:3] in MONTHS else None
+
+
+def pub_date(article: ET.Element) -> dict:
+    date = article.find("Journal/JournalIssue/PubDate")
+    if date is None:
+        return {}
+    medline = flat(date.find("MedlineDate"))
+    if medline:
+        return {"raw": medline}
+    year = flat(date.find("Year"))
+    if not year.isdigit():
+        return {}
+    parts = [int(year)]
+    month = _month(flat(date.find("Month")))
+    day = flat(date.find("Day"))
+    if month:
+        parts.append(month)
+        if day.isdigit() and 1 <= int(day) <= 31:
+            parts.append(int(day))
+    out = {"date-parts": [parts]}
+    season = flat(date.find("Season"))
+    if season and not month:
+        out["season"] = season
+    return out
+
+
+def abstract(article: ET.Element) -> str:
+    sections = []
+    for part in article.findall("Abstract/AbstractText"):
+        text = flat(part)
+        if not text:
+            continue
+        label = (part.get("Label") or "").strip()
+        sections.append(f"{label}: {text}" if label else text)
+    return "\n\n".join(sections)
+
+
+def article_ids(entry: ET.Element) -> dict:
+    ids = {}
+    for found in entry.findall("PubmedData/ArticleIdList/ArticleId"):
+        kind = found.get("IdType", "pubmed")
+        if kind not in ids and flat(found):
+            ids[kind] = flat(found)
+    return ids
+
+
+def article(entry: ET.Element) -> dict:
+    citation = entry.find("MedlineCitation")
+    body = citation.find("Article") if citation is not None else None
+    if body is None:
+        raise NetworkError("PubMed's answer held a PubmedArticle without an Article, so FormCite could not read it.")
+    return {
+        "pmid": flat(citation.find("PMID")),
+        "title": flat(body.find("ArticleTitle")),
+        "authors": authors(body),
+        "journal": journal(body),
+        "date": pub_date(body),
+        "abstract": abstract(body),
+        "languages": [flat(lang) for lang in body.findall("Language") if flat(lang)],
+        "types": [flat(t) for t in body.findall("PublicationTypeList/PublicationType") if flat(t)],
+        "ids": article_ids(entry),
+    }
