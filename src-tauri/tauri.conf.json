@@ -12,7 +12,7 @@
       {
         "label": "splash",
         "title": "FormCite",
-        "url": "splash.html",
+        "url": "splash/index.html",
         "width": 360,
         "height": 200,
         "resizable": false,
