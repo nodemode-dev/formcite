@@ -317,14 +317,23 @@ async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
   if (btn) btn.title = 'Delete';
   const id = row.dataset.key ?? '';
   const lib = pane.engine.library;
+  const gone = new Set([id]);
+  const hide = (Array.from(row.parentElement?.children ?? []) as HTMLElement[]).filter((r) => {
+    if (r === row) return true;
+    if (r.dataset.parent && gone.has(r.dataset.parent)) { gone.add(r.dataset.key ?? ''); return true; }
+    return false;
+  });
+  if (row.contains(document.activeElement)) focusNeighbor(pane, row);
+  for (const r of hide) setClass(r, 'is-folded', true);
   try {
     if (row.dataset.kind === 'collection') await sideApi.deleteCollection(id);
     else await sideApi.deleteTag(id);
-    if (row.contains(document.activeElement)) focusNeighbor(pane, row);
     if (row.classList.contains('is-active')) lib.setScope(ALL);
     if (row.dataset.kind === 'collection') lib.collectionsChanged();
     else lib.tagsChanged();
   } catch (err) {
+    for (const r of hide) setClass(r, 'is-folded', false);
+    if (row.parentElement === pane.tree) applyTree(pane);
     showError(pane, row, err);
   }
 }
@@ -396,7 +405,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     const input = (ev.target as HTMLElement).closest<HTMLInputElement>('.fc-side-edit');
     const row = input?.closest<HTMLElement>('.fc-side-row');
     if (!input || !row) return;
-    if (ev.key === 'Enter') { ev.preventDefault(); void commitEdit(pane, row); }
+    if (ev.key === 'Enter') { ev.preventDefault(); void commitEdit(pane, row); row.querySelector<HTMLElement>('.fc-side-entry')?.focus(); }
     else if (ev.key === 'Escape') { ev.preventDefault(); endEdit(row); row.querySelector<HTMLElement>('.fc-side-entry')?.focus(); }
   });
   host.addEventListener('focusout', (ev) => {
