@@ -45,7 +45,7 @@ Under `/api/format`:
 | `GET /locales` | | `locales()` |
 | `POST /own-style` | `{ids, style_xml, locale?}` | `format_with_style(...)` |
 
-The window key: the engine's guard (`WindowKeyGuard` in `backend/app/core/window_key.py`) lets through GET, HEAD and OPTIONS, and `/api/window/key`, without the key. It does not look at what a route does, so a POST that changes nothing is treated like any write: `POST /cite`, `/bibliography` and `/preview` need the `x-formcite-window-key` header and answer 403 `{"detail": "Only the FormCite window can do this"}` without it. These routes follow the guard as it is; only the two GET routes are open to an agent without the key.
+The window key: the engine's guard (`WindowKeyGuard` in `backend/app/core/window_key.py`) lets through GET, HEAD and OPTIONS, and `/api/window/key`, without the key. It does not look at what a route does, so a POST that changes nothing is treated like any write: `POST /cite`, `/bibliography` and `/preview` need the `x-formcite-window-key` header and answer 403 `{"detail": "Only the FormCite window can do this"}` without it. These routes follow the guard as it is; only the GET routes are open without the key. Another app or an agent does not use these routes at all: since v0.6.0 it formats through the cite service (`POST /api/cite/v1/cite`, `/bibliography`, `/document`; see `CITE_SERVICE.md`) with a token a person approved, or through the MCP tools (`MCP.md`).
 
 ## Command line
 
