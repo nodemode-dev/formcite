@@ -27,7 +27,7 @@ Built only from the entry itself, with no network call, best first, near-duplica
 
 ## Look it up
 
-When the entry has a DOI, ISBN, arXiv id or PMID, a **Look it up** button asks the matching lookup service for the title, only when clicked. It obeys the network switches. The answer appears as one more choice, labelled with the service's name.
+When the entry has a DOI, ISBN, arXiv id or PMID, a **Look it up** button asks the matching lookup service for the title, only when clicked. It obeys the network switches. The answer appears as one more choice, labeled with the service's name.
 
 ## Command line
 

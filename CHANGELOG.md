@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.11.0
+
+### New
+- The window follows your system's light or dark theme. Preferences offers System, Light and Dark.
+- The window has the Form family's frame: a sidebar head with the icon and name, a top bar with the view's name and Add, and the list and details on one sheet.
+- `./formcite install` puts in a prebuilt citation style engine when one fits your machine, and builds from source only when none does. `setup/build_style --wheel` builds a wheel and refuses it unless the twelve style regression cases pass. `docs/STYLE_ENGINE_BUILD.md` has the details.
+- Stored PDFs open in FormPDF when it is installed, handed over by command line. Other files open in your system viewer as before.
+- CI builds the style wheel on five runners and runs the regression set against each.
+- `packaging/formcompiler/apps/formcite.json` is a proposed registry entry for the family's compiler. Nothing reads it yet.
+
+### Fixed
+- The Year column header is whole, and the blank gap above the first row is gone.
+- A creator's names, role and buttons fit on one line in the details pane on a window 1300 px wide or more.
+- The sentence shown when the style engine is missing now says how to install it.
+
+### Changed
+- A light or soft-light theme saved by an older version reads as dark until you pick again in Preferences.
+- Below 1250 px the Type column hides so titles stay readable.
+- The README follows the family's layout. Spelling is American English in the docs and on screen.
+
+### Known issues
+- Not run: the macOS and Windows builds, the `.bat` scripts, the frozen engine, the desktop shell (never compiled; it has no splash screen yet) and the CI workflows.
+- FormPDF was not installed here, so the hand-off was not seen opening a file.
+- The Add dialog still has its old shape, and a long title does not wrap in the details pane.
+- Duplicates, Trash and Connections were not looked at in the light theme.
+
 ## 0.10.0
 
 ### New
@@ -93,7 +119,7 @@ The window shows your library for the first time. This is a first pass: it works
 - An Add button: look up a DOI, arXiv id, ISBN or PubMed ID and add it, import pasted text or a file, and export what you are looking at.
 - A Trash view with Restore, Delete for good and Empty trash.
 - A Duplicates view that shows likely duplicates side by side and merges them, keeping the one you choose.
-- Preferences: theme and accent colour, the network switches and the contact address, and your libraries.
+- Preferences: theme and accent color, the network switches and the contact address, and your libraries.
 
 ### Known issues
 - Dropping a PDF on the window does not identify it in a browser, because a browser does not give the file's location. It needs the desktop app, which has still not been compiled.
@@ -159,7 +185,7 @@ Add a reference by typing its identifier, or by dropping its PDF. FormCite now h
 ### Known issues
 - The window still opens on an empty library and has no Preferences screen, so the network switches are on the command line and the engine's routes only.
 - PubMed book records and PubMed Central ids are refused; use the ISBN or the DOI.
-- An ISBN is looked up in Open Library only, and catalogue records vary in quality.
+- An ISBN is looked up in Open Library only, and catalog records vary in quality.
 - A DOI from an agency other than Crossref or DataCite cannot be looked up yet.
 - A scanned PDF without a text layer gives no identifier.
 - The polite gap between two calls to one service holds inside one running FormCite, not between the engine and a command-line run.
@@ -250,4 +276,4 @@ The first scaffold. The engine and the window start and talk to each other; ther
 
 ## 0.1.0
 
-- The repository's first commit: the licence, the notice and a short README.
+- The repository's first commit: the license, the notice and a short README.

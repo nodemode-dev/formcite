@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 set -e
 source "$(dirname "$0")/lib.sh"
+style_args=(--soft)
+rest=()
+for arg in "$@"; do
+  case "$arg" in
+    --from-source) style_args=(--from-source) ;;
+    *) rest+=("$arg") ;;
+  esac
+done
+set -- ${rest[@]+"${rest[@]}"}
 fc_say "installing backend"
 ( cd "$FORMCITE_ROOT/backend" && ./oc_install "$@" )
+fc_say "installing the citation style engine"
+"$FORMCITE_ROOT/setup/build_style" "${style_args[@]}"
 fc_say "installing frontend"
 ( cd "$FORMCITE_ROOT/frontend" && ./oc_install "$@" )
 fc_say "done. Boot with ./formcite"

@@ -28,7 +28,7 @@ The **Items** view has three panes side by side.
 
 - Shows the selected item: type, title, creators, date, container, volume, issue, pages, DOI, URL, abstract, tags, attachments and notes.
 - Edit a field and leave it (or press Enter) to save that one field. Escape puts the old value back. A title cannot be saved empty: the window refuses with "A title is required."
-- Notes are editable in place: change a note's text and leave it (or press Ctrl or Cmd with Enter) to save it, and Escape puts the old text back. A note cannot be saved empty. Type in the box under the notes and press Enter to add one. **Delete** on a note asks for a second click, labelled Confirm, within 3 seconds.
+- Notes are editable in place: change a note's text and leave it (or press Ctrl or Cmd with Enter) to save it, and Escape puts the old text back. A note cannot be saved empty. Type in the box under the notes and press Enter to add one. **Delete** on a note asks for a second click, labeled Confirm, within 3 seconds.
 - Add a tag by typing it, remove one with its remove button.
 - **Move to trash** asks you to confirm in place, then sends the item to the trash.
 
@@ -37,7 +37,7 @@ The **Items** view has three panes side by side.
 The **Add** button opens a dialog with three ways in:
 
 - **By identifier.** Paste a DOI, an arXiv id, an ISBN or a PubMed ID. FormCite looks it up and shows what it found before you add it, and says plainly when the item is already in your library. Looking something up is the only time FormCite goes on the network, and only when you ask.
-- **Import.** Paste text or pick a file in BibTeX, RIS or CSL-JSON. The format can be picked or left for FormCite to recognise. Tick **Turn keywords into tags** (off by default, remembered until the window is closed) to also tag each new item with its keywords; it applies to pasted and dropped files alike, the result line says how many tags were added, and the tag list in the library pane fills in place.
+- **Import.** Paste text or pick a file in BibTeX, RIS or CSL-JSON. The format can be picked or left for FormCite to recognize. Tick **Turn keywords into tags** (off by default, remembered until the window is closed) to also tag each new item with its keywords; it applies to pasted and dropped files alike, the result line says how many tags were added, and the tag list in the library pane fills in place.
 - **Export.** Save the items you are looking at in one of those formats.
 
 You can also drop PDF files anywhere on the window. The window sends each dropped file's bytes to the engine, which reads it, finds its identifier, looks it up and attaches the file to the new item; no file path is needed, and progress shows in place. If the item is already in the library and already holds a file with the same content, the file is not attached a second time. Other files that FormCite can import are imported.
@@ -58,7 +58,7 @@ The **Connections** view lists the apps and agents that use FormCite's service. 
 
 ## Preferences
 
-- **Appearance:** the theme and the accent colour.
+- **Appearance:** the theme and the accent color.
 - **Network:** the master switch for every outbound service, a switch for each service with what it is for, the contact address sent to services that ask for one, and the recent calls FormCite made.
 - **Libraries:** the libraries on this computer, which one is open, switching to another, and creating a new one.
 
@@ -68,7 +68,9 @@ Each switch saves itself as soon as you change it.
 
 An attachment listed in the detail pane has an **Open** action. FormCite opens the stored file (or, for a linked file, the file where it lives) in the system's own viewer: `xdg-open` on Linux, `open` on macOS, the default program on Windows.
 
-Opening in FormPDF is not available yet. FormCite looks for a FormPDF install (the `FORMCITE_FORMPDF_APP` setting, or `FormPDF.app` in Applications on macOS) and reports whether it found one, but FormPDF can not yet accept a file from another app without its own window key, so the system viewer is used either way. The answer to the open request says which viewer was used and why.
+A stored PDF opens in FormPDF when FormPDF is installed. FormCite looks for it (the `FORMCITE_FORMPDF_APP` setting, or `FormPDF.app` in Applications on macOS) and starts it with the file's path as its argument (`open -a FormPDF.app FILE` on macOS, `FormPDF FILE` elsewhere), which is how FormPDF takes a file from outside: its desktop app reads PDF paths from its command line and passes a second launch to the window already open. FormCite waits two seconds, and if the launch fails or exits with an error it opens the system viewer instead. These files always use the system viewer: a file that is not a PDF, a linked file (it lives outside the library, so FormCite does not hand it to another app), and any file when FormPDF is not found. The answer to the open request says which viewer was used and, when it was the system viewer, why. This was run here with stand-in programs only; FormPDF itself, macOS `open -a` and Windows were not run.
+
+FormPDF's HTTP route `POST /api/pdf/open-path` is not used. FormPDF's `WindowKeyGuard` (`backend/app/core/window_key.py`) refuses every write that lacks FormPDF's own window key, except `/mcp` and `/api/window/key`, so a call from another app gets a 403. That is also why FormTxt's "Sign in FormPDF" hand-off (`sign_handoff` in `backend/app/services/versions_docs.py`, which posts to `127.0.0.1:8198` with no key) is refused today. If the owner wants a route a sibling app can call, the smallest change in FormPDF is a new open route for sibling apps, for example `POST /api/pdf/open-from-app`, taking `{path}` (an absolute path to a `.pdf`), added to `OPEN` in `window_key.py` and guarded by a FormPDF service token that the person approves, as FormCite's cite service does; it would reuse the existing `open_path` handler and tell the window to show the document. The argument route above needs none of this and is what FormCite uses.
 
 Only the window can open files: the request is refused without the window's key.
 

@@ -14,7 +14,7 @@ The CSL 1.0.2 types: `article`, `article-journal`, `article-magazine`, `article-
 
 ## Fields
 
-Kinds: **text** is a string; **name** is a list of names, each `{"family", "given"}` or `{"literal"}` (an organisation), with optional `non-dropping-particle`, `dropping-particle` and `suffix`; **date** is `{"date-parts": [[year, month, day]]}` (a second group makes a range) or `{"raw": "..."}` when the text is not a plain date; **number** is held as text, such as `"12"` or `"101-119"`.
+Kinds: **text** is a string; **name** is a list of names, each `{"family", "given"}` or `{"literal"}` (an organization), with optional `non-dropping-particle`, `dropping-particle` and `suffix`; **date** is `{"date-parts": [[year, month, day]]}` (a second group makes a range) or `{"raw": "..."}` when the text is not a plain date; **number** is held as text, such as `"12"` or `"101-119"`.
 
 "Used by" says which types a form offers the field on. It never refuses a field on another type: CSL-JSON allows any variable on any item. Groups: **serial** is `article-journal`, `article-magazine`, `article-newspaper`, `periodical`, `review`, `review-book`; **in-book** is `chapter`, `entry`, `entry-dictionary`, `entry-encyclopedia`, `paper-conference`; **published** is `book`, `chapter`, `collection`, `dataset`, `entry-dictionary`, `entry-encyclopedia`, `manuscript`, `map`, `musical_score`, `pamphlet`, `paper-conference`, `report`, `software`, `standard`, `thesis`.
 
@@ -71,7 +71,7 @@ Kinds: **text** is a string; **name** is a list of names, each `{"family", "give
 
 Any other key in a record is kept as it is.
 
-## Normalising
+## Normalizing
 
 `normalize(csl)` returns a cleaned copy and never drops a value that holds anything; only empty strings, empty lists and nulls go.
 
@@ -141,7 +141,7 @@ Both directions run `normalize`, so a record that has made one round trip comes 
 - Every CSL variable not in the field mapping above: `title-short`, `container-title-short`, `collection-title`, `event-date`, `original-date`, `event-title`, `event-place`, `medium`, `number-of-volumes`, `number-of-pages`, `collection-number`, `chapter-number`, `ISBN`, `ISSN`, `PMID`, `PMCID`, `language`, `abstract`, `note`, `keyword`, `source`, `archive`, `archive_location`, `call-number`, `license`, and any key outside the field table.
 - Every name role but `author`: `editor`, `translator`, `container-author`, `collection-editor`, `director`, `interviewer`, `recipient`, `reviewed-author`.
 - `genre` on any type but `thesis`, and `number` on a thesis.
-- A `literal` name comes back as `family` (an organisation keeps its whole name, in the family part).
+- A `literal` name comes back as `family` (an organization keeps its whole name, in the family part).
 - `non-dropping-particle` is joined to the front of `family` and `dropping-particle` to the end of `given` (`van` plus `Gogh` comes back as family `van Gogh`). `suffix` is dropped.
 - A date range keeps only its first date. A `literal` date and the `circa` and `season` keys are dropped. A season held as month 13 to 21 comes back, but FormTxt's styles print it as a bare number.
 - Types collapse as in the type table: `article-magazine` comes back as `article-newspaper`, `post` and `post-weblog` as `webpage`, and every type FormTxt lacks as `book`.

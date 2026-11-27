@@ -58,7 +58,7 @@ that yourself if you change `src-tauri`.
 
 FormCite is maintained by:
 
-- the [nodemode-dev](https://github.com/nodemode-dev) organisation on GitHub
+- the [nodemode-dev](https://github.com/nodemode-dev) organization on GitHub
 - [@nodemode-ai](https://github.com/nodemode-ai)
 - [@gbarnai](https://github.com/gbarnai)
 
@@ -77,7 +77,7 @@ Packaging and releases are done by FormCompiler (`nodemode-dev/formcompiler`), n
 FormCite is licensed under the GNU General Public License v3.0 only
 ([LICENSE](LICENSE), SPDX `GPL-3.0-only`). By contributing, you agree that your
 contribution is licensed under the same terms. Only add code you have the right to
-contribute, and name any third-party code and its licence in the pull request.
+contribute, and name any third-party code and its license in the pull request.
 
 ## Patents and other people's IP
 
@@ -86,7 +86,7 @@ This is engineering diligence, not legal advice. The maintainers hold these line
 - Patents: do not add a feature, or a dependency that provides one, that reproduces a method you know to be patented. If you are unsure, open an issue that describes what the feature does, not which patent it resembles. Patent numbers stay out of code, commits, logs and changelogs.
 - Trademarks: other vendors' product and feature names appear only to name a file format or compatibility. No command, menu or panel takes another product's feature name. Describe what the feature does.
 - Copyright: never copy another product's help, tooltip, dialog or documentation text (link to it instead); never trace or import vendor icons; never bundle vendor themes, snippets, sample files or fonts.
-- Licences: every new dependency gets a row in `NOTICE.md` before it is used. AGPL nowhere, LGPL dynamically linked and replaceable, MPL files unedited. Anything whose licence is not compatible with GPL-3.0-only stays out, and no dependency under the GPL or AGPL is added. CC BY credited, CC BY-SA only unmodified, CC NC and ND never.
+- Licenses: every new dependency gets a row in `NOTICE.md` before it is used. AGPL nowhere, LGPL dynamically linked and replaceable, MPL files unedited. Anything whose license is not compatible with GPL-3.0-only stays out, and no dependency under the GPL or AGPL is added. CC BY credited, CC BY-SA only unmodified, CC NC and ND never.
 
 ## Conduct
 

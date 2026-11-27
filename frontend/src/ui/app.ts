@@ -12,18 +12,14 @@ import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
-import { applyTheme, readChoice, saveChoice } from './themes';
+import { setMode } from '../engine/preferences';
 import { toast } from './toast';
 
 const SHELL = `
 <div class="fc-app">
-  <header class="fc-titlebar">
-    <div class="fc-brand">${icon('library', 16)}<span class="fc-brand-name">FormCite</span></div>
-    <div class="fc-tools" data-mount="tools"></div>
-  </header>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
-      <h2 class="fc-pane-head">${icon('library', 14)}<span>Library</span></h2>
+      <div class="fc-sb-head"><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
       <div class="fc-pane-body">
         ${navItems()}
         <div class="fc-side-body" data-mount="side">
@@ -38,6 +34,10 @@ const SHELL = `
         </div>
       </div>
     </nav>
+    <header class="fc-topbar">
+      <h1 class="fc-tb-title"><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="preferences">Preferences</span></h1>
+      <div class="fc-tools" data-mount="tools"></div>
+    </header>
     <section class="fc-pane fc-list" aria-label="Items">
       <h2 class="fc-pane-head">${icon('viewList', 14)}<span>Items</span></h2>
       <div class="fc-pane-body" data-mount="list"><p class="fc-empty fc-empty-center">No items in the library yet.</p></div>
@@ -84,11 +84,7 @@ export function mountApp(engine: Engine): void {
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
   mountPreferences(engine, at('preferences'));
-  engine.events.on('theme:changed', (theme) => {
-    const choice = { ...readChoice(), theme };
-    saveChoice(choice);
-    applyTheme(choice);
-  });
+  engine.events.on('theme:changed', (theme) => setMode(theme));
   revealApp();
   void start(engine);
 }

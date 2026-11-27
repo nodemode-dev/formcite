@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.10.0
+Current build version: v0.11.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -414,3 +414,12 @@ Ported from FormTxt `setup/agents.py`, install half only. Kept: the four clients
 - logged: v0.6.0 · 2026-11-27
 
 Left out: `sync` and the `.agents/skills` mirror inside the repo, `agents/manifest.json`, the dock and extension fields, the shared agent finder module and its hash check, and the repo-side config check (`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `.claude-plugin`). FormCite ships none of those files, and the mirror would be a second copy of one skill with nothing reading it. The finder is replaced by `FORMCITE_CLAUDE_BIN` or `shutil.which("claude")`. Added: `--allow-write`, the only way the server is registered as `./formcite mcp --allow-write`; Cursor now shares Antigravity's careful JSON writer; Codex and Claude Code also refuse to replace a `formcite` entry that does not name this launcher; `check` now reports what is registered in the person's home instead of checking repo files. On Windows the command is `formcite.bat mcp`, which assumes the batch launcher carries an `mcp` arm.
+
+## setup/build_style prebuilt and gated {#setup-build-style-prebuilt}
+
+### setup/build_style · prebuilt first, source by flag, wheel gated
+- refers-to: setup/build_style and setup/build_style.bat :: mode auto, --from-source, --wheel, --soft; setup/install_all(.bat) :: style_args; setup/freeze_backend(.bat) :: build_style --wheel, --hidden-import formcite_style
+- kind: rationale
+- logged: v0.11.0 · 2026-11-27
+
+Replaces the note above that said the style engine is not part of `install_all` and CI does not run it. The owner asked for the module "pre-built like nodemode-dev/formslot through nodemode-dev/formcompiler". formcompiler builds a Python-engine app with a Rust module in contract mode (its `apps/formrig.json`: `./formrig install` builds the maturin module, `desktop build` freezes the engine, no platform crosses), so FormCite follows that and formcompiler needs no maturin step: `freeze_backend` runs `build_style --wheel` (`maturin build --release --locked`, install the wheel, `python -m app.style.regression.run`, stop on any FAIL) and freezes with `--hidden-import formcite_style`, since the engine imports it through `importlib` where PyInstaller cannot see it. `FORMCITE_STYLE_KEEP=1` freezes the module already in the venv. Auto mode tries `$FORMCITE_STYLE_WHEELS`, `wheels/`, `native/formcite-style/dist/` with `pip install --no-index --find-links`, so pip, not FormCite, decides whether a wheel's tags fit; a wheel that does not fit falls through to a Rust build. `--soft` (what `install_all` passes) turns "no wheel and no Rust" into one line and exit 0, so an install without Rust still gives a working library with formatting off. `install_all` takes `--from-source` off the arguments before `oc_install`. The CI `style` job pins `dtolnay/rust-toolchain@stable` (as formslot's `ci.yml`) and `actions/upload-artifact` at formcompiler's `release.yml` pin.

@@ -1,6 +1,6 @@
 # Lookup by ISBN
 
-FormCite can turn an ISBN into a book record. The code is `backend/app/lookup/isbn.py` with its helpers `isbn_digits.py` (check digits) and `isbn_map.py` (the catalogue answer to CSL-JSON). The module follows the lookup contract: `KIND = "isbn"`, `SERVICES = ("openlibrary",)`, `clean(value)` and `fetch(value)`.
+FormCite can turn an ISBN into a book record. The code is `backend/app/lookup/isbn.py` with its helpers `isbn_digits.py` (check digits) and `isbn_map.py` (the catalog answer to CSL-JSON). The module follows the lookup contract: `KIND = "isbn"`, `SERVICES = ("openlibrary",)`, `clean(value)` and `fetch(value)`.
 
 Nothing is fetched unless a person or an agent asks for that ISBN. `clean` never touches the network.
 
@@ -37,7 +37,7 @@ The ISBN-10 key is added only for a 978 ISBN (a 979 ISBN has no ISBN-10). The Bo
 
 Why the `jscmd=data` form: it gives each author's name in the answer. The edition form `https://openlibrary.org/isbn/<ISBN>.json` gives author keys only, so each author would cost a second call, and it answers through a redirect to `/books/<id>.json`. The Books API page marks the `/api/books` endpoint as legacy and says it may be phased out; if it goes, the lookup has to move to the edition form and its extra author calls.
 
-An ISBN the catalogue does not hold answers status 200 with no matching key (seen on a real call, not stated on the page); FormCite raises `NotFound`: `Open Library has no book with ISBN <13 digits>`.
+An ISBN the catalog does not hold answers status 200 with no matching key (seen on a real call, not stated on the page); FormCite raises `NotFound`: `Open Library has no book with ISBN <13 digits>`.
 
 ## Mapping to CSL-JSON
 
@@ -52,9 +52,9 @@ Fields of the `jscmd=data` answer as the Books API page lists them, and where th
 | `publish_date` | `issued` | as given: a year or an ISO date, `Mar 01, 2009`, `1 March 2009` and `March 2009` become date parts; any other text stays as raw text |
 | `number_of_pages` | `number-of-pages` | written as text |
 | `subjects[].name` | `keyword` | the first 10, joined with `; ` (a subject can hold a comma) |
-| (the cleaned ISBN) | `ISBN` | the 13 canonical digits, not the catalogue's own identifiers |
+| (the cleaned ISBN) | `ISBN` | the 13 canonical digits, not the catalog's own identifiers |
 | (fixed) | `source` | `Open Library` |
-| `url` | not kept | a printed book's citation should not print a catalogue address |
+| `url` | not kept | a printed book's citation should not print a catalog address |
 | `identifiers`, `classifications`, `subject_places`, `subject_people`, `subject_times`, `excerpts`, `links`, `cover`, `ebooks`, `weight` | not kept | |
 
 `edition` is not mapped: the `data` form does not list an edition field, and asking the edition form for it would cost a second call.
@@ -71,7 +71,7 @@ Open Library's usage rules ask callers to make requests on behalf of people, to 
 
 ## Limits
 
-- Catalogue records vary in quality. They are entered by many hands: dates come in several written forms, subjects mix languages, and a placeholder number can carry a real book's record (a real call for the ISBN-10 `9999999999` answered with a book). FormCite keeps what the catalogue says and does not correct it.
+- Catalog records vary in quality. They are entered by many hands: dates come in several written forms, subjects mix languages, and a placeholder number can carry a real book's record (a real call for the ISBN-10 `9999999999` answered with a book). FormCite keeps what the catalog says and does not correct it.
 - Editions differ. An ISBN names one edition in one format, so the paperback, the hardback and an ebook of the same work give different records, possibly with different dates and page counts. FormCite does not merge them.
-- Splitting a name on its last word is wrong for some names, such as an organisation or a family name of two words. Correct the record by hand when it is.
+- Splitting a name on its last word is wrong for some names, such as an organization or a family name of two words. Correct the record by hand when it is.
 - Hyphens are not restored; the ISBN is stored as 13 digits.

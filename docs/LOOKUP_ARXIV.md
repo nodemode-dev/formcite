@@ -72,6 +72,6 @@ When the entry carries a DOI, it is the DOI of the published version. The record
 
 - Names come as one string, so a particle (`van der`) or a family name of two words lands in `given`. Check such names by hand.
 - `issued` is the date of version 1 even when a later version is asked for.
-- arXiv may answer an unknown id with a feed with no entry; that is the behaviour seen on 2026-11-27 for `2301.99999`. The manual itself does not describe it.
+- arXiv may answer an unknown id with a feed with no entry; that is the behavior seen on 2026-11-27 for `2301.99999`. The manual itself does not describe it.
 - Nothing here searches arXiv by title or author; only an identifier is looked up.
 - No route or command-line verb is in this module. They come through `app.lookup` and the lookup service.

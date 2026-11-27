@@ -45,7 +45,7 @@ One row per bibliographic record: a paper, a book, a web page.
 
 ## creators
 
-People and organisations on an item, one row per name, copied from the CSL name lists.
+People and organizations on an item, one row per name, copied from the CSL name lists.
 
 | column | meaning |
 | --- | --- |
@@ -54,7 +54,7 @@ People and organisations on an item, one row per name, copied from the CSL name 
 | position | order within that role, starting at 0 |
 | family | family name |
 | given | given name |
-| literal | a single name used as is, such as an organisation |
+| literal | a single name used as is, such as an organization |
 
 ## collections
 

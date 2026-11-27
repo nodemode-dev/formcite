@@ -19,7 +19,7 @@ When no format is given, FormCite picks one from the file extension, then from t
 - Parses the whole text first; a malformed file is refused with the line at fault and nothing is written.
 - A text that is not empty and holds no records in the named format is refused too, with the list of formats, so a RIS file named as BibTeX is an error rather than an import of nothing.
 - Opens one transaction, creates an import batch (its source is the format name, its label the file name), then adds each record.
-- Normalises each record (names, dates, DOI, pages, whitespace) through `app/record/normalize.py`.
+- Normalizes each record (names, dates, DOI, pages, whitespace) through `app/record/normalize.py`.
 - With duplicates set to `skip` (the default), a record that matches an item already in the library, by DOI or else by title, year and first author's family name, is skipped. Records added earlier in the same import count. With `add`, every record is added.
 - A record the library refuses is reported under `failed`, and the rest of the import still goes in.
 - With keywords as tags on (`keywords_as_tags`, off by default), each new item also gets its keywords as tags, in the same per-record transaction. See below.
