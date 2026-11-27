@@ -537,6 +537,13 @@ The incoming CSL-JSON goes through `items.from_csl` so its title, year, DOI and 
 
 `_buckets` asks SQLite only for keys shared by two or more live items (`GROUP BY ... HAVING COUNT(*) > 1` on the indexed key), so a library with no duplicates costs two index scans. A union-find joins every DOI bucket, then every title bucket; a title bucket holding two or more different DOIs joins only its members without a DOI, so two works with different DOIs are never grouped through a shared title. Each group is listed once, oldest item first (`created_at`, then `rowid` for items made in the same second), and groups are ordered by their oldest item.
 
+### app/services/duplicates.py · merge
+- refers-to: app/services/duplicates.py :: merge, _check, _fill, _move_tags, _move_collections, _move_rows, _move_relations
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One outer `tx`, so the store functions it calls (`items.update`, `items.trash`) nest as savepoints and any refusal rolls the whole merge back. `_check` refuses an empty list, the kept id among the others, a kept item in the trash, and unknown ids (404). `_fill` copies every CSL field the kept item lacks (absent, empty string, empty list or object) from the others in the order given, first one wins, and reports which item each came from. Tags and collection memberships are copied with `INSERT OR IGNORE` and removed from the others, so the answer lists only the ones that are new on the kept item. Notes and attachments change owner in place, so the files on disk do not move. A relation touching a merged item is re-pointed at the kept item; one that would end up inside the group (the kept item to itself, or between merged items) is dropped, and the answer lists only relations that were added. The others go to the trash, not purged, so a wrong merge can be undone by restoring them and moving things back by hand.
+
 ---
 
 ## app/services/formatting.py {#app-services-formatting}
