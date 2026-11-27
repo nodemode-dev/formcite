@@ -1,4 +1,5 @@
-from app.service import pairing, store
+from app.cli_servicelog import _say as _log_say
+from app.service import pairing, store, writelog
 
 
 def _requests_say(result: dict, args) -> str:
@@ -62,3 +63,6 @@ def register(sub) -> None:
     issue.add_argument("--name", default=None, metavar="N")
     issue.add_argument("--write", action="store_true", help="let the token read and write")
     issue.set_defaults(run=lambda a: store.issue(a.host, a.name, "write" if a.write else "read"), say=_issued_say)
+    log = verbs.add_parser("log", help="show the most recent writes made by apps and agents holding a token")
+    log.add_argument("--limit", type=int, default=20, metavar="N")
+    log.set_defaults(run=lambda a: writelog.recent(a.limit), say=_log_say)
