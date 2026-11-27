@@ -43,3 +43,14 @@ def cite(body: CiteBody, caller: Caller = Depends(reader)) -> dict:
 @router.post("/bibliography")
 def bibliography(body: BibliographyBody, caller: Caller = Depends(reader)) -> dict:
     return _run(formatting.format_bibliography, body.ids, body.style, body.locale)
+
+
+class PreviewBody(BaseModel):
+    items: list[dict[str, Any]]
+    style: str
+    locale: str | None = None
+
+
+@router.post("/preview")
+def preview(body: PreviewBody, caller: Caller = Depends(reader)) -> dict:
+    return _run(formatting.preview, body.items, body.style, body.locale)
