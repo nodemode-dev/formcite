@@ -319,6 +319,17 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 
 ---
 
+## app/formats/__init__.py {#app-formats-init}
+
+### app/formats/__init__.py · registry and detection
+- refers-to: app/formats/__init__.py :: FORMATS, _load, get, describe, detect, sniff
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`FORMATS` maps each known name (`csljson`, `bibtex`, `ris`) to its module, or `None` until first use. `_load` imports `app.formats.<name>` lazily and returns `None` only when that exact module is missing, so a format that is not written yet answers `Invalid("format not available: NAME")` from `get` while a broken format module still raises its real error. `detect` tries the file extension against each available module's `EXTENSIONS`, then `sniff` on the first 4096 characters: `[` or `{` is CSL-JSON, `@` is BibTeX, `TY  -` is RIS. Each format module provides `NAME`, `EXTENSIONS`, `parse(text) -> list[dict]` and `dump(items) -> str`.
+
+---
+
 ## app/formats/bibtex_lex.py {#app-formats-bibtex-lex}
 
 ### app/formats/bibtex_lex.py · read, _Reader
