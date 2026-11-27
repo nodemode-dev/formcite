@@ -53,6 +53,7 @@ backend/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
     │   ├── arxiv_atom.py      arXiv API Atom answer to plain dicts, guarded XML reading
     │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
+    │   ├── arxiv_map.py       one parsed arXiv entry to a CSL-JSON preprint record
     │   ├── guess.py           guess(): the kind and value of a free string, no network
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
     ├── record/
@@ -65,6 +66,7 @@ backend/
     │   ├── duplicates.py      duplicates group: /api/library/duplicates... over services/duplicates.py
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
+    │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
     │   ├── registry.py        command-group registry, the one place groups are registered
     │   ├── system.py          system group: health, window key, ping
     │   └── transfer.py        transfer group: /api/library import, export, formats, batches
@@ -147,6 +149,7 @@ backend/
 - [app/routers/duplicates.py](#app-routers-duplicates)
 - [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
+- [app/routers/lookup.py](#app-routers-lookup)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
 - [app/routers/transfer.py](#app-routers-transfer)
@@ -551,6 +554,13 @@ Rules from arXiv's identifier pages (see `docs/LOOKUP_ARXIV.md`): the new form `
 
 The standard library's expat parser is used. It does not fetch external entities, but it would expand internal ones, so `_root` refuses any answer holding `<!DOCTYPE` or `<!ENTITY` before parsing, and any answer over 2 MB (one record is a few kB). Elements and the `http://arxiv.org/schemas/atom` namespace come from the arXiv API user manual: `title`, `summary`, `author/name` with `arxiv:affiliation`, `published` (v1), `updated` (this version), `arxiv:primary_category`, `category`, `arxiv:journal_ref`, `arxiv:comment`, `arxiv:doi`, `link`. Title and summary are folded to one line. An entry whose `id` holds `arxiv.org/api/errors` is arXiv's error entry and is marked `error`; its `summary` is the message.
 
+### app/lookup/arxiv_map.py · to_csl, _person
+- refers-to: app/lookup/arxiv_map.py :: to_csl
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Type `article` (CSL's type for a preprint), `publisher` `arXiv`, `genre` `Preprint`. The identifier goes in `number` as `arXiv:ID`: `docs/RECORD.md` lists `number` for all types and maps it to FormTxt's `number`, so it survives the round trip, while `archive_location` would not. The version is kept only when the person asked for one; otherwise the id without its version, so the record names the article. `issued` is `published` (version 1). `keyword` is the primary category first, then the rest, joined with `, `. Journal reference and comment go in `note`, one per line. `arxiv:doi` goes in `DOI`. `_person` splits an Atom name at its last space (given, family); a one-word name is `literal`. A particle such as `van der` lands in `given`: arXiv gives a single name string.
+
 ## app/record/fields.py {#app-record-fields}
 
 ### app/record/fields.py · FIELDS, ITEM_TYPES
@@ -632,6 +642,17 @@ Prefix `/api/format`. `GET /status`, `GET /styles`; `POST /cite`, `/bibliography
 - logged: v0.3.0 · 2026-11-27
 
 Thin HTTP skin over `app/services/library.py`, prefix `/api/library`. Reads are GET; every change is POST, PATCH or DELETE, so `WindowKeyGuard` in `main.py` demands the `x-formcite-window-key` header (403 without it) before the route runs. `_run` maps store `NotFound` and `UnknownLibrary` to 404, `DuplicateLibrary` to 409, and `Invalid`, every `files.FileStoreError` and other `LibraryError` to 422. Creates answer 201. `DELETE /collections/{id}/items`, `/items/{id}/tags` and `/items/{id}/relations` take a JSON body. `GET /searches/preview?rules=<json>` runs unsaved rules as a read. `/searches/preview` is declared before `/searches/{search_id}` so the path matcher does not take `preview` for an id. Batches are not exposed yet (the import slice owns them).
+
+---
+
+## app/routers/lookup.py {#app-routers-lookup}
+
+### app/routers/lookup.py · routes
+- refers-to: app/routers/lookup.py :: lookup_kinds, lookup_preview, add_from_identifier
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Prefix `/library` under the registry's `/api`. `GET /lookup/kinds` lists kinds with `available` and `services`. `POST /lookup` `{text, kind?}` is a preview that writes nothing, yet it is a POST, so `WindowKeyGuard` requires the window key like every other POST. `POST /items/from-identifier` `{text, kind?, on_duplicate?}` answers 201 with the service's answer, also when the item was skipped as a duplicate (`added: false`). `NotFound` maps to 404, `Invalid` (and so `NetworkOff`, `NetworkError`) to 422 with the plain sentence. No POST in the library router matches `/items/from-identifier`, so registration order does not matter. Registered by one import and one `register` line in `registry.py`.
 
 ---
 
