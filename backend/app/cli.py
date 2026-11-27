@@ -165,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _fail(sentence: str) -> int:
+    while sentence.endswith(".."):
+        sentence = sentence[:-1]
     print(sentence[0].upper() + sentence[1:], file=sys.stderr)
     return 1
 
