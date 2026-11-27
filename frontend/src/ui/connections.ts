@@ -1,4 +1,4 @@
-import type { ConnectedApp, Engine, Grant, PendingRequest } from '../engine';
+import type { ConnectedApp, Engine, Grant, PendingRequest, ViewId } from '../engine';
 import { hasWindowKey } from '../io/window-key';
 import { serviceTransport } from '../io/service';
 import { el, q, setClass, setDisabled, setHidden, setText } from './dom';
@@ -149,8 +149,9 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
     const t = e.target instanceof Element ? e.target : null;
     const nav = t?.closest<HTMLButtonElement>('.fc-nav-item');
     if (nav) {
-      const view = nav.dataset.view === 'connections' ? 'connections' : 'library';
+      const view = (nav.dataset.view ?? 'library') as ViewId;
       if (panes.dataset.view !== view) panes.dataset.view = view;
+      engine.library.setView(view);
       for (const b of navs) { setClass(b, 'is-active', b === nav); b.setAttribute('aria-current', b === nav ? 'page' : 'false'); }
       if (view === 'connections') engine.dispatch('connections.refresh');
       return;
@@ -191,6 +192,9 @@ export function watchConnections(engine: Engine): void {
 export function navItems(): string {
   return `<div class="fc-nav" role="navigation" aria-label="Views">
     <button type="button" class="fc-nav-item is-active" data-view="library" aria-current="page">${icon('viewList', 14)}<span>Items</span><span></span></button>
+    <button type="button" class="fc-nav-item" data-view="duplicates" aria-current="false">${icon('duplicates', 14)}<span>Duplicates</span><span></span></button>
+    <button type="button" class="fc-nav-item" data-view="trash" aria-current="false">${icon('trash', 14)}<span>Trash</span><span></span></button>
     <button type="button" class="fc-nav-item" data-view="connections" aria-current="false">${icon('link', 14)}<span>Connections</span><span class="fc-nav-count"></span></button>
+    <button type="button" class="fc-nav-item" data-view="preferences" aria-current="false">${icon('sliders', 14)}<span>Preferences</span><span></span></button>
   </div>`;
 }

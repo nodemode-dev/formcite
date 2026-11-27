@@ -1,8 +1,15 @@
 import type { Engine } from '../engine';
 import { loadWindowKey, wasLaunched } from '../io/window-key';
 import { bindConnections, CONNECTIONS_PANE, navItems, watchConnections } from './connections';
-import { mountOnce, revealApp } from './dom';
+import { mountAdd } from './add';
+import { mountDetail } from './detail';
+import { mountOnce, q, revealApp } from './dom';
+import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
+import { mountItemList } from './itemlist';
+import { mountPreferences } from './preferences';
+import { mountSide } from './side';
+import { mountTrash } from './trash';
 import { bindStatus, watchEngine } from './status';
 import { applyTheme, readChoice, saveChoice } from './themes';
 import { toast } from './toast';
@@ -11,33 +18,49 @@ const SHELL = `
 <div class="fc-app">
   <header class="fc-titlebar">
     <div class="fc-brand">${icon('library', 16)}<span class="fc-brand-name">FormCite</span></div>
+    <div class="fc-tools" data-mount="tools"></div>
   </header>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
       <h2 class="fc-pane-head">${icon('library', 14)}<span>Library</span></h2>
       <div class="fc-pane-body">
         ${navItems()}
-        <section class="fc-section" aria-labelledby="fc-collections-head">
-          <h3 class="fc-section-head" id="fc-collections-head">${icon('collection', 14)}<span>Collections</span></h3>
-          <p class="fc-empty">No collections yet.</p>
-        </section>
-        <section class="fc-section" aria-labelledby="fc-tags-head">
-          <h3 class="fc-section-head" id="fc-tags-head">${icon('tag', 14)}<span>Tags</span></h3>
-          <p class="fc-empty">No tags yet.</p>
-        </section>
+        <div class="fc-side-body" data-mount="side">
+          <section class="fc-section" data-section="collections" aria-labelledby="fc-collections-head">
+            <h3 class="fc-section-head" id="fc-collections-head">${icon('collection', 14)}<span>Collections</span></h3>
+            <p class="fc-empty">No collections yet.</p>
+          </section>
+          <section class="fc-section" data-section="tags" aria-labelledby="fc-tags-head">
+            <h3 class="fc-section-head" id="fc-tags-head">${icon('tag', 14)}<span>Tags</span></h3>
+            <p class="fc-empty">No tags yet.</p>
+          </section>
+        </div>
       </div>
     </nav>
     <section class="fc-pane fc-list" aria-label="Items">
       <h2 class="fc-pane-head">${icon('viewList', 14)}<span>Items</span></h2>
-      <div class="fc-pane-body"><p class="fc-empty fc-empty-center">No items in the library yet.</p></div>
+      <div class="fc-pane-body" data-mount="list"><p class="fc-empty fc-empty-center">No items in the library yet.</p></div>
     </section>
     <aside class="fc-pane fc-detail" aria-label="Item details">
       <h2 class="fc-pane-head">${icon('panelRight', 14)}<span>Details</span></h2>
-      <div class="fc-pane-body"><p class="fc-empty fc-empty-center">No item selected.</p></div>
+      <div class="fc-pane-body" data-mount="detail"><p class="fc-empty fc-empty-center">No item selected.</p></div>
     </aside>${CONNECTIONS_PANE}
+    <section class="fc-pane fc-view" data-pane="duplicates" aria-label="Duplicates">
+      <h2 class="fc-pane-head">${icon('duplicates', 14)}<span>Duplicates</span></h2>
+      <div class="fc-pane-body" data-mount="duplicates"></div>
+    </section>
+    <section class="fc-pane fc-view" data-pane="trash" aria-label="Trash">
+      <h2 class="fc-pane-head">${icon('trash', 14)}<span>Trash</span></h2>
+      <div class="fc-pane-body" data-mount="trash"></div>
+    </section>
+    <section class="fc-pane fc-view" data-pane="preferences" aria-label="Preferences">
+      <h2 class="fc-pane-head">${icon('sliders', 14)}<span>Preferences</span></h2>
+      <div class="fc-pane-body" data-mount="preferences"></div>
+    </section>
   </main>
   <footer class="fc-status">
     <span class="fc-st-engine" role="status" aria-live="polite"><span class="fc-st-dot" aria-hidden="true"></span><span class="fc-st-text"></span></span>
+    <span class="fc-st-count" role="status" aria-live="polite"></span>
   </footer>
 </div>`;
 
@@ -47,6 +70,14 @@ export function mountApp(engine: Engine): void {
   mountOnce(host, SHELL);
   bindStatus(engine, host);
   bindConnections(engine, host);
+  const at = (name: string): HTMLElement => q<HTMLElement>(host, `[data-mount="${name}"]`);
+  mountSide(engine, at('side'));
+  mountItemList(engine, at('list'));
+  mountDetail(engine, at('detail'));
+  mountAdd(engine, at('tools'));
+  mountDuplicates(engine, at('duplicates'));
+  mountTrash(engine, at('trash'));
+  mountPreferences(engine, at('preferences'));
   engine.events.on('theme:changed', (theme) => {
     const choice = { ...readChoice(), theme };
     saveChoice(choice);
