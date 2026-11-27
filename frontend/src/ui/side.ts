@@ -35,11 +35,14 @@ const EDIT_PARTS = `<input class="fc-side-edit" type="text" tabindex="-1" maxlen
       <button type="button" class="fc-side-act" data-act="delete" title="Delete" aria-label="Delete">${sideIcon('remove')}</button>
     </span>`;
 
+const SUB_ACT = `<button type="button" class="fc-side-act" data-act="sub" title="New subcollection" aria-label="New subcollection">${sideIcon('plus')}</button>`;
+
 function rowShell(kind: string, iconName: string): HTMLLIElement {
   const editable = kind === 'collection' || kind === 'tag';
+  const parts = kind === 'collection' ? EDIT_PARTS.replace('<span class="fc-side-actions">', `<span class="fc-side-actions is-three">${SUB_ACT}`) : EDIT_PARTS;
   return el<HTMLLIElement>(`<li class="fc-side-row" data-kind="${kind}">
     <button type="button" class="fc-side-entry">${sideIcon(iconName)}<span class="fc-side-name"></span><span class="fc-side-count"></span></button>
-    ${editable ? EDIT_PARTS : ''}
+    ${editable ? parts : ''}
   </li>`);
 }
 
@@ -192,9 +195,11 @@ async function commitCreate(pane: Pane, row: HTMLElement): Promise<void> {
   if (!input || !row.classList.contains('is-editing')) return;
   const name = cleanName(input.value);
   endEdit(row);
+  const parent = row.dataset.parent || null;
+  delete row.dataset.parent;
   if (!name) return;
   try {
-    const made = await sideApi.createCollection(name);
+    const made = await sideApi.createCollection(name, parent);
     pane.engine.library.collectionsChanged();
     pane.engine.library.setScope({ kind: 'collection', id: made.id, label: made.name });
   } catch (err) {
@@ -283,13 +288,14 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     const act = target.closest<HTMLElement>('.fc-side-act');
     const actRow = act?.closest<HTMLElement>('.fc-side-row');
     if (act && actRow) {
-      if (act.dataset.act === 'rename') startEdit(actRow, actRow.dataset.name ?? '');
+      if (act.dataset.act === 'sub') { newRow.dataset.parent = actRow.dataset.key ?? ''; startEdit(newRow, ''); }
+      else if (act.dataset.act === 'rename') startEdit(actRow, actRow.dataset.name ?? '');
       else if (act.dataset.act === 'delete') void removeRow(pane, actRow);
       return;
     }
     const entry = target.closest('.fc-side-entry');
     if (!entry) return;
-    if (entry.classList.contains('fc-side-add')) { startEdit(newRow, ''); return; }
+    if (entry.classList.contains('fc-side-add')) { delete newRow.dataset.parent; startEdit(newRow, ''); return; }
     const row = entry.closest<HTMLElement>('.fc-side-row');
     if (row) pick(pane, row);
   });

@@ -76,6 +76,7 @@
   opacity: 0;
   pointer-events: none;
 }
+.fc-side-actions.is-three { width: calc(var(--fc-side-actions-w) * 1.5); grid-template-columns: 1fr 1fr 1fr; }
 .fc-side-row:hover > .fc-side-actions,
 .fc-side-row:focus-within > .fc-side-actions,
 .fc-side-row.is-armed > .fc-side-actions { opacity: 1; pointer-events: auto; }
