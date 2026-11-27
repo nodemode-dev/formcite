@@ -169,6 +169,37 @@ def format_both(ids: list[str], style: str, locale: str | None = None) -> dict:
         return {"citation": cite(conn, ids, style, loc), "bibliography": bibliography(conn, ids, style, loc)}
 
 
+def document(conn: sqlite3.Connection, citations: list[dict], style: str, locale: str = DEFAULT_LOCALE) -> dict:
+    if not isinstance(citations, list) or not citations:
+        raise Invalid("a document needs a non-empty list of citations")
+    groups: list[dict] = []
+    cited: list[str] = []
+    for n, raw in enumerate(citations, 1):
+        if not isinstance(raw, dict):
+            raise Invalid(f"citation {n} is not an object with ids")
+        ids = list(dict.fromkeys(str(i).strip() for i in raw.get("ids") or [] if str(i).strip()))
+        if not ids:
+            raise Invalid(f"citation {n} names no item ids")
+        try:
+            groups.extend(_group(ids, raw.get("locators")))
+        except Invalid as exc:
+            raise Invalid(f"citation {n}: {exc}") from exc
+        cited.extend(i for i in ids if i not in cited)
+    records = _records(conn, cited)
+    out = _render(style, records, groups, locale)
+    rendered = out.get("citations") or []
+    answers = [
+        {"ids": [e["id"] for e in g["items"]], "text": c.get("text", ""), "html": c.get("html", "")}
+        for g, c in zip(groups, rendered)
+    ]
+    return {**_head(out), "citations": answers, "bibliography": _bib(out.get("bibliography") or [])}
+
+
+def format_document(citations: list[dict], style: str, locale: str | None = None) -> dict:
+    with library.session() as (_, conn):
+        return document(conn, citations, style, locale or DEFAULT_LOCALE)
+
+
 def format_with_style(ids: list[str], style_xml: str, locale: str | None = None) -> dict:
     if not isinstance(style_xml, str) or not style_xml.strip():
         raise Invalid("no style file text given")

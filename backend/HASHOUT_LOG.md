@@ -1429,3 +1429,10 @@ Shapes the answers of `/api/cite/v1` reads from the existing services; nothing h
 - logged: v0.6.0 · 2026-11-27
 
 Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every route takes `Depends(reader)`, the `require("read")` dependency of `app/service/auth.py`; a missing, unknown or revoked token is a 403 before the route runs. `_run` maps errors as `routers/library.py` does: `NotFound` to 404 with a plain `detail`, `Invalid` to 422. Registered as group `cite_read` in `registry.py`.
+
+### app/services/formatting.py · document, format_document
+- refers-to: app/services/formatting.py :: document, format_document
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+A whole document in one engine `render`: each `{ids, locators?}` becomes one citation group, in order, and the records are every id cited, in order of first citation. One render is what makes numeric styles number by first citation (a repeated source reuses its number) and lets author-date styles disambiguate across the document; rendering citation by citation would restart both. The answer pairs each group's ids with its text and html, plus one bibliography of everything cited. A bad citation is `Invalid` naming its position.
