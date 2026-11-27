@@ -139,3 +139,155 @@ The locales the style engine bundles and the default.
 ```
 
 ## Formatting and writes
+
+These routes take a JSON body (`Content-Type: application/json`) and live in `backend/app/routers/cite_write.py`. The four formatting routes and `/document` change nothing and need a `read` token. The four write routes need a `write` token; a `read` token gets 403. Formatting goes through `backend/app/services/formatting.py` only, so the answers are the same as the window's `/api/format` routes (see `FORMATTING.md`). `style` is any name `/styles` lists, or one of FormTxt's short names (`apa`, `mla`, `chicago`, `ieee`); `locale` defaults to `en-US`. When the style engine is not available, a formatting route answers 422 with the engine's reason.
+
+What a token cannot do in this phase: delete an item, move it to the trash or restore it, edit an item's fields, remove a tag, or attach a file. Those stay with the window and the command line.
+
+### POST /cite · read
+
+`{ids, style, locale?, locators?}`: one in-text citation of the given items. `locators` maps an item id to a locator string (a page) or to `{locator, label}`.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"ids":["gwjrootdx5","yoay7b3fhl"],"style":"apa","locators":{"gwjrootdx5":"4"}}' \
+  http://127.0.0.1:8330/api/cite/v1/cite
+```
+```
+{"engine": "hayagriva 0.10.1", "style": "apa", "locale": "en-US", "ids": ["gwjrootdx5", "yoay7b3fhl"],
+ "text": "(LeCun, 2015, p. 4; Vaswani, 2017)", "html": "(LeCun, 2015, p. 4; Vaswani, 2017)"}
+```
+
+### POST /bibliography · read
+
+`{ids, style, locale?}`: a bibliography of the given items, each entry as text and html, plus the whole list as `text` and `html`.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"ids":["gwjrootdx5","yoay7b3fhl"],"style":"ieee"}' http://127.0.0.1:8330/api/cite/v1/bibliography
+```
+```
+{"engine": "hayagriva 0.10.1", "style": "ieee", "locale": "en-US",
+ "entries": [{"id": "gwjrootdx5", "text": "[1] Y. LeCun, “Deep Learning,” Nature, 2015.", "html": "..."}, ...],
+ "text": "[1] Y. LeCun, ...\n[2] A. Vaswani, ...", "html": "<div class=\"csl-bib-body\">...</div>"}
+```
+
+### POST /preview · read
+
+`{items, style, locale?}`: formats CSL-JSON records the caller sends, which need not be in the library. Nothing is stored.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"items":[{"type":"book","title":"Preview Book","author":[{"family":"Doe","given":"Jane"}],"issued":{"date-parts":[[2020]]}}],"style":"apa"}' \
+  http://127.0.0.1:8330/api/cite/v1/preview
+```
+```
+{"engine": "hayagriva 0.10.1", "style": "apa", "locale": "en-US", "citation": {"text": "(Doe, 2020)", "html": "(Doe, 2020)"},
+ "entries": [{"id": "preview-1", "text": "Doe, J. (2020). Preview Book.", "html": "..."}], "text": "...", "html": "..."}
+```
+
+### POST /own-style · read
+
+`{ids, style_xml, locale?}`: formats library items with an independent CSL style the caller sends as the file's text. The `style` field of the answer is the file's own title. A file that does not parse, or a dependent style, is 422.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d "$(jq -n --rawfile x my-style.csl '{ids:["gwjrootdx5"],style_xml:$x}')" http://127.0.0.1:8330/api/cite/v1/own-style
+```
+```
+{"citation": {"engine": "hayagriva 0.10.1", "style": "FormCite Plain Author-Date", "locale": "en-US", "ids": ["gwjrootdx5"],
+  "text": "[LeCun 2015]", "html": "[LeCun 2015]"},
+ "bibliography": {"engine": "hayagriva 0.10.1", "style": "FormCite Plain Author-Date", "locale": "en-US", "entries": [...], "text": "...", "html": "..."}}
+```
+
+### POST /document · read
+
+`{citations: [{ids, locators?}], style, locale?}`: the call a writing app needs most. It answers every in-text citation of a document, in the order sent, plus one bibliography of everything cited, all from one render. Because the whole document is rendered at once, a numeric style numbers sources in order of first citation and a repeated source keeps its number, and an author-date style disambiguates across the whole document. Formatting the citations one by one with `/cite` would restart both.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"style":"ieee","citations":[{"ids":["gwjrootdx5"]},{"ids":["yoay7b3fhl","l7zjqc4qmd"],"locators":{"l7zjqc4qmd":"12"}},{"ids":["gwjrootdx5"]}]}' \
+  http://127.0.0.1:8330/api/cite/v1/document
+```
+```
+{"engine": "hayagriva 0.10.1", "style": "ieee", "locale": "en-US",
+ "citations": [{"ids": ["gwjrootdx5"], "text": "[1]", "html": "[1]"},
+               {"ids": ["yoay7b3fhl", "l7zjqc4qmd"], "text": "[2], [3, p. 12]", "html": "[2], [3, p. 12]"},
+               {"ids": ["gwjrootdx5"], "text": "[1]", "html": "[1]"}],
+ "bibliography": {"entries": [...], "text": "[1] Y. LeCun, “Deep Learning,” Nature, 2015.\n[2] A. Vaswani, ...\n[3] C. Shannon, ...", "html": "..."}}
+```
+
+The same three citations in `apa` answer `(LeCun, 2015)`, `(Shannon, 1948, p. 12; Vaswani, 2017)`, `(LeCun, 2015)`. An empty `citations`, a citation with no ids, or a locator for an item that citation does not cite is 422 naming the citation's position; an unknown id is 404.
+
+### POST /items · write
+
+`{csl}` (a CSL-JSON record) or `{fields}` (the window's field names: `title`, `author`, `year`, `type`, `container`, `doi`, ...). Answers 201 with the new item.
+
+```
+curl -s -H "Authorization: Bearer $WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"csl":{"type":"book","title":"Written By Token","author":[{"family":"Roe","given":"Ann"}]}}' \
+  http://127.0.0.1:8330/api/cite/v1/items
+```
+```
+{"id": "dtqxwrjgon", "type": "book", "title": "Written By Token", "first_creator": "Roe", "csl": {...}, ...}
+```
+
+### POST /items/from-identifier · write
+
+`{text, on_duplicate?}`: looks up a DOI, arXiv id, ISBN or PubMed id (`text` as `LOOKUP.md` describes) and adds the record. This route can reach the network: it calls the public lookup services, and only under the person's own network switches (`./formcite cli network list`). With the network or that service off, or `FORMCITE_OFFLINE=1`, it answers 422 with a plain sentence and adds nothing. Every outbound call is in the network log. `on_duplicate` is `skip` (default: a match answers `"added": false` and the existing item) or `add`.
+
+```
+curl -s -H "Authorization: Bearer $WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"10.1038/nature14539"}' http://127.0.0.1:8330/api/cite/v1/items/from-identifier
+```
+```
+{"added": true, "duplicate_of": null, "batch_id": "...", "item": {...}, "source": {"kind": "doi", "value": "10.1038/nature14539", ...}}
+```
+Offline: `{"detail": "FormCite is offline (FORMCITE_OFFLINE=1 is set), so it did not call doi-org."}` with 422.
+
+### POST /import · write
+
+`{text, format, on_duplicate?}`: imports BibTeX, RIS or CSL-JSON text (`format` is `bibtex`, `ris` or `csljson`) as one import batch, as `IMPORT_EXPORT.md` describes. Files on disk are not read by this route.
+
+```
+curl -s -H "Authorization: Bearer $WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"@article{k1, title={Imported Paper}, author={Poe, Edgar}, year={2019}, journal={J}}","format":"bibtex"}' \
+  http://127.0.0.1:8330/api/cite/v1/import
+```
+```
+{"batch_id": "wsbdvp6s6j", "format": "bibtex", "added": ["3rhyueycz3"], "skipped": [], "failed": [], "duplicates_checked": true}
+```
+
+### POST /items/{id}/tags · write
+
+`{names}`: adds tags to an item and answers its tags.
+
+```
+curl -s -H "Authorization: Bearer $WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{"names":["draft","chapter-2"]}' http://127.0.0.1:8330/api/cite/v1/items/gwjrootdx5/tags
+```
+```
+{"item_id": "gwjrootdx5", "tags": ["chapter-2", "draft"]}
+```
+
+A `read` token on any write route:
+
+```
+{"detail": "This service token may only read; this call needs a token with write access."}
+```
+
+### The write log
+
+Every write by a token holder is recorded, whether it succeeded or was refused, in an append-only JSON lines file in the data folder: `service-log.jsonl`, rotated once to `service-log.jsonl.1` at 1 MiB. A line holds the time in US Eastern, the caller's host and name, the token's id (never the token), the route, the ids created or changed, the outcome (`ok` or `refused`) and the refusal's sentence. A write refused because the token may only read is logged under that token's holder; a request with no token or an unknown token has no holder and is not logged. Formatting routes are not logged, as they change nothing.
+
+```
+./formcite cli service-log --limit 3
+```
+```
+3 writes by token holders, newest first, from <data folder>/service-log.jsonl
+  2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_read1)  POST /api/cite/v1/items  -  refused: This service token may only read; this call needs a token with write access.
+  2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_write1)  POST /api/cite/v1/items/gwjrootdx5/tags  gwjrootdx5  ok
+  2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_write1)  POST /api/cite/v1/import  3rhyueycz3  ok
+```
+
+The JSON on stdout is `{"file", "entries": [{"time", "host", "name", "token_id", "route", "created", "changed", "outcome", "error"}]}`.
