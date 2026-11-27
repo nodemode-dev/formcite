@@ -135,7 +135,10 @@ def position(
         f"i.id {direction}) - 1 AS n FROM items i{ranked_where}) WHERE id = ?"
     )
     found = conn.execute(ranked, [*ranked_args, item_id]).fetchone()
-    return {"index": found[0] if found else -1, "total": total}
+    answer = {"index": found[0] if found else -1, "total": total}
+    if include_trashed:
+        answer["include_trashed"] = True
+    return answer
 
 
 def row_position(item_id: str, **kwargs) -> dict:
