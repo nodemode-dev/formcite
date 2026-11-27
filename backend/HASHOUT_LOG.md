@@ -149,6 +149,7 @@ backend/
 - [app/lookup/guess.py](#app-lookup-guess)
 - [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
 - [app/lookup/pubmed.py and pubmed_*.py](#app-lookup-pubmed)
+- [app/net/](#app-net)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -157,6 +158,7 @@ backend/
 - [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/lookup.py](#app-routers-lookup)
+- [app/routers/network.py](#app-routers-network)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
 - [app/routers/transfer.py](#app-routers-transfer)
@@ -1244,6 +1246,13 @@ Order: trim surrounding quotes and brackets, drop `doi:` or `urn:doi:`, drop a `
 - logged: v0.5.0 · 2026-11-27
 
 Shared by every DOI route. `tidy` keeps only the record's own field table (`fields.FIELDS`) plus `type`, so agency extras (`reference`, `link`, `indexed`, a `license` list of objects) never reach the store and `validate` passes. Names keep only the CSL name parts; their ORCID goes to `note` as `ORCID Given Family: https://orcid.org/...` through `with_orcids`. ISSN, ISBN and keyword lists join with ", " without repeats; any other list of strings keeps its first (title, container title). A date keeps its first group only, and a group with no year (Crossref sometimes sends `[[null]]`) is dropped rather than guessed. `strip_markup` removes `jats:title` blocks (usually the word Abstract), turns paragraph tags into line breaks, drops every other tag and unescapes entities.
+
+### app/lookup/doi_crossref.py · TYPES, to_csl
+- refers-to: app/lookup/doi_crossref.py :: TYPES, DATE_ORDER, to_csl
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Maps the `message` of `api.crossref.org/works/{doi}` to CSL. `TYPES` covers all 30 ids that `api.crossref.org/types` listed on 2026-11-27; a type not in it leaves `type` out rather than guessing. `issued` is the first of `published`, `issued`, `published-print`, `published-online` that carries a year. A contributor with only `name` (an organisation) becomes `literal`. `article-number` goes to CSL `number`. Crossref's `URL` (a doi.org address) is kept as given.
 
 ### app/lookup/pdf.py · identify
 - refers-to: app/lookup/pdf.py :: identify, _open, _checked
