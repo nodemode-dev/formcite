@@ -5,6 +5,7 @@ import {
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
 import { delayedIndicator, el, escapeHtml, mountOnce, patchList, q, setChecked, setClass, setDisabled, setText, setValue } from './dom';
 import { icon } from './icons';
+import { loadWindowKey } from '../io/window-key';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
 
@@ -137,6 +138,7 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
   const loadNetwork = async (): Promise<void> => {
     const done = busy('network');
     try {
+      await loadWindowKey();
       const [n, log] = await Promise.all([prefs.network(), prefs.log()]);
       showNetwork(n);
       showLog(log);
@@ -149,6 +151,7 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
   const loadLibraries = async (): Promise<void> => {
     const done = busy('libraries');
     try {
+      await loadWindowKey();
       const [list, cur] = await Promise.all([prefs.libraries(), prefs.currentLibrary()]);
       current = cur.name;
       showLibraries(list);
