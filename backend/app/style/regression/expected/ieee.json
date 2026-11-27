@@ -1,0 +1,143 @@
+{
+  "bibliography": [
+    {
+      "html": "[1] O. M. Quillfeather, <span style=\"font-style: italic;\">The Lantern Archives: Memory and Method in Small Libraries</span>. Brindlemoor: Harrowgate Academic Press, 2019.",
+      "id": "book-quillfeather",
+      "text": "[1] O. M. Quillfeather, The Lantern Archives: Memory and Method in Small Libraries. Brindlemoor: Harrowgate Academic Press, 2019."
+    },
+    {
+      "html": "[2] I. Marchetti and T. Dunmore, “Citation Drift in Long-Lived Reference Collections,” <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>, vol. 14, no. 3, pp. 201–224, Sep. 2022, doi: <a href=\"https://doi.org/10.5555/jfis.2022.0143\">10.5555/jfis.2022.0143</a>.",
+      "id": "article-marchetti",
+      "text": "[2] I. Marchetti and T. Dunmore, “Citation Drift in Long-Lived Reference Collections,” Journal of Fictional Information Science, vol. 14, no. 3, pp. 201–224, Sep. 2022, doi: 10.5555/jfis.2022.0143."
+    },
+    {
+      "html": "[3] L. Vantorre, “Indexing the Unwritten,” in <span style=\"font-style: italic;\">Handbook of Imaginary Records</span>, P. Okonkwo-Hale and M. Strand, Eds., Calder Bay: Fenwick House, 2021, pp. 112–139.",
+      "id": "chapter-vantorre",
+      "text": "[3] L. Vantorre, “Indexing the Unwritten,” in Handbook of Imaginary Records, P. Okonkwo-Hale and M. Strand, Eds., Calder Bay: Fenwick House, 2021, pp. 112–139."
+    },
+    {
+      "html": "[4] B. Ashgrove and S. Lindqvist, “Deduplicating Records Across Three Invented Catalogues,” in <span style=\"font-style: italic;\">Proceedings of the Symposium on Made-Up Metadata</span>, Society for Notional Computing, Jun. 2020, pp. 45–52.",
+      "id": "paper-ashgrove",
+      "text": "[4] B. Ashgrove and S. Lindqvist, “Deduplicating Records Across Three Invented Catalogues,” in Proceedings of the Symposium on Made-Up Metadata, Society for Notional Computing, Jun. 2020, pp. 45–52."
+    },
+    {
+      "html": "[5] C. Renwick, “Marginalia as Evidence: A Study of Annotated Copies,” Doctoral dissertation, University of Westmarch, Westmarch, 2018.",
+      "id": "thesis-renwick",
+      "text": "[5] C. Renwick, “Marginalia as Evidence: A Study of Annotated Copies,” Doctoral dissertation, University of Westmarch, Westmarch, 2018."
+    },
+    {
+      "html": "[6] D. Halloran, <span style=\"font-style: italic;\">Shelving Order and Its Discontents</span>. Calder Bay: Gullwing Books, 2020.",
+      "id": "book-halloran-a",
+      "text": "[6] D. Halloran, Shelving Order and Its Discontents. Calder Bay: Gullwing Books, 2020."
+    },
+    {
+      "html": "[7] D. Halloran, “Call Numbers That Never Were,” <span style=\"font-style: italic;\">Quarterly of Invented Cataloguing</span>, vol. 7, no. 1, pp. 9–30, 2020, doi: <a href=\"https://doi.org/10.5555/qic.2020.0701\">10.5555/qic.2020.0701</a>.",
+      "id": "article-halloran-b",
+      "text": "[7] D. Halloran, “Call Numbers That Never Were,” Quarterly of Invented Cataloguing, vol. 7, no. 1, pp. 9–30, 2020, doi: 10.5555/qic.2020.0701."
+    },
+    {
+      "html": "[8] C. Abernethy <span style=\"font-style: italic;\">et al.</span>, “A Multi-Site Trial of Quiet Study Spaces,” <span style=\"font-style: italic;\">Review of Notional Reading Research</span>, vol. 31, pp. 1–18, Mar. 2021, doi: <a href=\"https://doi.org/10.5555/rnrr.2021.031\">10.5555/rnrr.2021.031</a>.",
+      "id": "article-eight",
+      "text": "[8] C. Abernethy et al., “A Multi-Site Trial of Quiet Study Spaces,” Review of Notional Reading Research, vol. 31, pp. 1–18, Mar. 2021, doi: 10.5555/rnrr.2021.031."
+    },
+    {
+      "html": "[9] Council of Fictional Archivists, “Guidelines for Describing Imaginary Collections,” Council of Fictional Archivists, Port Ellery, 2017.",
+      "id": "report-org",
+      "text": "[9] Council of Fictional Archivists, “Guidelines for Describing Imaginary Collections,” Council of Fictional Archivists, Port Ellery, 2017."
+    },
+    {
+      "html": "[10] E. Thornbury, “Annual Survey of Reading Room Use,” Office of Library Planning, Duchy of Arnevale, OLP-2023–7, Apr. 2023.",
+      "id": "report-thornbury",
+      "text": "[10] E. Thornbury, “Annual Survey of Reading Room Use,” Office of Library Planning, Duchy of Arnevale, OLP-2023–7, Apr. 2023."
+    },
+    {
+      "html": "[11] J. Kestrel, “A Field Guide to Bibliographic Fields,” Kestrel Notes. Accessed: Jan. 15, 2025. [Online]. Available: <a href=\"https://example.org/kestrel/field-guide\">https://example.org/kestrel/field-guide</a>",
+      "id": "web-kestrel",
+      "text": "[11] J. Kestrel, “A Field Guide to Bibliographic Fields,” Kestrel Notes. Accessed: Jan. 15, 2025. [Online]. Available: https://example.org/kestrel/field-guide"
+    },
+    {
+      "html": "[12] R. Pemberton, “Town Library Finds Lost Ledger Behind a Wall,” <span style=\"font-style: italic;\">The Brindlemoor Courier</span>, p. A3, Nov. 02, 2023.",
+      "id": "news-pemberton",
+      "text": "[12] R. Pemberton, “Town Library Finds Lost Ledger Behind a Wall,” The Brindlemoor Courier, p. A3, Nov. 02, 2023."
+    },
+    {
+      "html": "[13] H. Nakamura-Reyes, Ed., <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span>, 2nd ed. Calder Bay: Fenwick House, 2016.",
+      "id": "book-edited-nakamura",
+      "text": "[13] H. Nakamura-Reyes, Ed., Readers Without Books: Essays on Absent Texts, 2nd ed. Calder Bay: Fenwick House, 2016."
+    },
+    {
+      "html": "[14] K. Osei, “On the Half-Life of a Footnote,” <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>, vol. 12, no. 4, pp. 377–395, Dec. 2020.",
+      "id": "article-osei",
+      "text": "[14] K. Osei, “On the Half-Life of a Footnote,” Journal of Fictional Information Science, vol. 12, no. 4, pp. 377–395, Dec. 2020."
+    },
+    {
+      "html": "[15] Arnevale Reading Society, “Style Notes for Contributors,” Arnevale Reading Society. Accessed: Mar. 02, 2025. [Online]. Available: <a href=\"https://example.org/ars/style-notes\">https://example.org/ars/style-notes</a>",
+      "id": "web-org-guide",
+      "text": "[15] Arnevale Reading Society, “Style Notes for Contributors,” Arnevale Reading Society. Accessed: Mar. 02, 2025. [Online]. Available: https://example.org/ars/style-notes"
+    },
+    {
+      "html": "[16] A. Mbeki-Frost, “Loan Slips and the Social Life of a Village Library,” Master's thesis, Calder Bay Institute, Calder Bay, 2024.",
+      "id": "thesis-mbeki",
+      "text": "[16] A. Mbeki-Frost, “Loan Slips and the Social Life of a Village Library,” Master's thesis, Calder Bay Institute, Calder Bay, 2024."
+    },
+    {
+      "html": "[17] S. Lindqvist, “Catalogues as Maps,” in <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span>, H. Nakamura-Reyes, Ed., Calder Bay: Fenwick House, 2016, pp. 55–71.",
+      "id": "chapter-lindqvist",
+      "text": "[17] S. Lindqvist, “Catalogues as Maps,” in Readers Without Books: Essays on Absent Texts, H. Nakamura-Reyes, Ed., Calder Bay: Fenwick House, 2016, pp. 55–71."
+    },
+    {
+      "html": "[18] “Reading Room Reopens After Flood,” <span style=\"font-style: italic;\">Port Ellery Evening Post</span>, Aug. 19, 2021.",
+      "id": "news-unsigned",
+      "text": "[18] “Reading Room Reopens After Flood,” Port Ellery Evening Post, Aug. 19, 2021."
+    }
+  ],
+  "citations": [
+    {
+      "html": "[1]",
+      "text": "[1]"
+    },
+    {
+      "html": "[2, p. 207]",
+      "text": "[2, p. 207]"
+    },
+    {
+      "html": "[3], [4], [5]",
+      "text": "[3], [4], [5]"
+    },
+    {
+      "html": "[6]",
+      "text": "[6]"
+    },
+    {
+      "html": "[7, pp. 12–14]",
+      "text": "[7, pp. 12–14]"
+    },
+    {
+      "html": "[8]",
+      "text": "[8]"
+    },
+    {
+      "html": "[9]",
+      "text": "[9]"
+    },
+    {
+      "html": "[10], [11], [12]",
+      "text": "[10], [11], [12]"
+    },
+    {
+      "html": "[13, Ch. 3]",
+      "text": "[13, Ch. 3]"
+    },
+    {
+      "html": "[14], [15]",
+      "text": "[14], [15]"
+    },
+    {
+      "html": "[16], [17], [18]",
+      "text": "[16], [17], [18]"
+    }
+  ],
+  "engine": "hayagriva 0.10.1",
+  "locale": "en-US",
+  "style": "ieee"
+}

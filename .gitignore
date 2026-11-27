@@ -9,6 +9,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 src-tauri/target/
+native/*/target/
 src-tauri/binaries/
 src-tauri/engine/
 backend/build/
