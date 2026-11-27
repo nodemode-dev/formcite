@@ -571,6 +571,15 @@ The standard library's expat parser is used. It does not fetch external entities
 
 Type `article` (CSL's type for a preprint), `publisher` `arXiv`, `genre` `Preprint`. The identifier goes in `number` as `arXiv:ID`: `docs/RECORD.md` lists `number` for all types and maps it to FormTxt's `number`, so it survives the round trip, while `archive_location` would not. The version is kept only when the person asked for one; otherwise the id without its version, so the record names the article. `issued` is `published` (version 1). `keyword` is the primary category first, then the rest, joined with `, `. Journal reference and comment go in `note`, one per line. `arxiv:doi` goes in `DOI`. `_person` splits an Atom name at its last space (given, family); a one-word name is `literal`. A particle such as `van der` lands in `given`: arXiv gives a single name string.
 
+## app/lookup/pubmed.py and pubmed_*.py {#app-lookup-pubmed}
+
+### app/lookup/pubmed.py · clean
+- refers-to: app/lookup/pubmed.py :: clean, ADDRESS, LABELLED, PMC
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or the older `ncbi.nlm.nih.gov/pubmed/N` address (with or without scheme, `www.`, trailing slash or query). The canonical form is the digits without leading zeros; all zeros is refused. `MAX_DIGITS` (19) is FormCite's own guard against absurd input, not a documented PubMed limit. A PMCID is refused with a sentence: the E-utilities EFetch page offers no one-call PMCID to PMID conversion, so none is added. No network is touched.
+
 ## app/record/fields.py {#app-record-fields}
 
 ### app/record/fields.py · FIELDS, ITEM_TYPES
