@@ -13,11 +13,24 @@ def _from_caller(path: str) -> str:
     return str(Path(os.environ.get(CALLER_ENV) or os.getcwd()) / Path(path).expanduser())
 
 
+def _tag_counts(result: dict) -> str:
+    return (f"{result['tags_created']} tags created, {result['tags_reused']} reused, "
+            f"{result['items_tagged']} items tagged")
+
+
 def _imported(result: dict, args) -> str:
-    return (
+    said = (
         f"Imported {len(result['added'])} items from {Path(args.file).name} as {result['format']} "
         f"(batch {result['batch_id']}); skipped {len(result['skipped'])} duplicates, {len(result['failed'])} failed."
     )
+    return f"{said} Keywords as tags: {_tag_counts(result)}." if result.get("keywords_as_tags") else said
+
+
+def _from_keywords_said(result: dict, args) -> str:
+    if result["dry_run"]:
+        return (f"Dry run over {result['items_checked']} items: would make {result['tags_created']} new tags, "
+                f"reuse {result['tags_reused']}, tag {result['items_tagged']} items. Nothing changed.")
+    return f"Checked {result['items_checked']} items: {_tag_counts(result)}."
 
 
 def _export(args) -> dict:
@@ -43,10 +56,18 @@ def register(sub) -> None:
     imp.add_argument("file")
     imp.add_argument("--format", metavar="NAME", help="format name (default: detect from the file)")
     imp.add_argument("--duplicates", choices=ON_DUPLICATE, default="skip", help="skip (default) or add items already in the library")
+    imp.add_argument("--keywords-as-tags", action="store_true",
+                     help="also add each entry's keywords as tags on the new item (off by default)")
     imp.set_defaults(
-        run=lambda a: svc.run_import_file(_from_caller(a.file), a.format, a.duplicates),
+        run=lambda a: svc.run_import_file(_from_caller(a.file), a.format, a.duplicates, a.keywords_as_tags),
         say=_imported,
     )
+    group = sub.add_parser("tags", help="convert keywords of items already in the library into tags")
+    verbs = group.add_subparsers(dest="verb", required=True, metavar="VERB")
+    fk = verbs.add_parser("from-keywords", help="add each item's keywords as tags")
+    fk.add_argument("--collection", metavar="ID", help="only items in this collection")
+    fk.add_argument("--dry-run", action="store_true", help="list the tags it would make with counts; change nothing")
+    fk.set_defaults(run=lambda a: svc.run_tags_from_keywords(a.collection, a.dry_run), say=_from_keywords_said)
     exp = sub.add_parser("export", help="export items as BibTeX, RIS or CSL-JSON (default: the whole library as BibTeX)")
     exp.add_argument("--format", metavar="NAME", default="bibtex")
     exp.add_argument("--ids", nargs="+", metavar="ID")
