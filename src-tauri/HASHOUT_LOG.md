@@ -1,0 +1,244 @@
+# HASHOUT_LOG · src-tauri · formcite
+
+Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the desktop shell side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
+
+Current build version: v0.1.0
+Last updated: 2026-11-26 (US Eastern) · Tauri 2 shell ported from FormTxt, renamed, launch code added
+
+---
+
+## Org-navi-map
+
+```
+src-tauri/
+├── Cargo.toml                  crate manifest, deps, release profile
+├── build.rs                    Tauri build step, app command manifest
+├── tauri.conf.json             app config: splash window, bundle, sidecar
+├── tauri.macos.conf.json       macOS override: engine folder as resource
+├── entitlements.plist          macOS hardened-runtime entitlements
+├── capabilities/
+│   └── default.json            window permissions and remote origins
+└── src/
+    ├── main.rs                 entry: engine start, key read, main window
+    ├── engine_start.rs         start failures, log path, launch code
+    ├── packaged.rs             finds a packaged engine folder
+    ├── reveal.rs               splash timing, show main window
+    ├── text_edit.rs            macOS edit actions via NSApplication
+    ├── traffic_lights.rs       macOS traffic-light inset, set title
+    ├── win_job.rs              Windows job object kills the engine
+    └── window_state.rs         saves and restores window place
+```
+
+Not in the tree: `icons/` (owner supplies the icon set), `binaries/` (engine build output), `gen/`, `target/`, `Cargo.lock`.
+
+---
+
+## Table of contents
+
+- [Cargo.toml](#cargo-toml)
+- [build.rs](#build-rs)
+- [tauri.conf.json](#tauri-conf-json)
+- [tauri.macos.conf.json](#tauri-macos-conf-json)
+- [entitlements.plist](#entitlements-plist)
+- [capabilities/default.json](#capabilities-default-json)
+- [src/main.rs](#src-main-rs)
+- [src/engine_start.rs](#src-engine-start-rs)
+- [src/packaged.rs](#src-packaged-rs)
+- [src/reveal.rs](#src-reveal-rs)
+- [src/text_edit.rs](#src-text-edit-rs)
+- [src/traffic_lights.rs](#src-traffic-lights-rs)
+- [src/win_job.rs](#src-win-job-rs)
+- [src/window_state.rs](#src-window-state-rs)
+
+---
+
+## Cargo.toml {#cargo-toml}
+
+### Cargo.toml · [package]
+- refers-to: Cargo.toml :: [package]
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Ported from formtxt `src-tauri/Cargo.toml`. Changed name, version 0.1.0, description, authors NodeAgentc, Inc., license GPL-3.0-only. Dependencies and profiles kept as the donor has them. `fontdb` stays because `system_fonts` in main.rs was ported whole.
+
+---
+
+## build.rs {#build-rs}
+
+### build.rs · APP_COMMANDS
+- refers-to: build.rs :: APP_COMMANDS
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim from formtxt. The four names must match the commands in `generate_handler!` in main.rs and the `allow-*` entries in capabilities/default.json.
+
+---
+
+## tauri.conf.json {#tauri-conf-json}
+
+### tauri.conf.json · identity, build, bundle
+- refers-to: tauri.conf.json :: productName, identifier, build, bundle
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Ported from formtxt. Changed productName FormCite, version 0.1.0, identifier ai.nodemode.formcite, devUrl http://localhost:5330, splash title, externalBin binaries/formcite-engine, shortDescription, copyright. The splash window loads `splash.html` from the frontend, which must exist in frontend/dist and may define `window.formciteSplashDone` (called from reveal.rs).
+
+### tauri.conf.json · bundle.icon
+- refers-to: tauri.conf.json :: bundle.icon
+- kind: todo
+- logged: v0.1.0 · 2026-11-26
+
+The icon paths are the donor's. The `icons/` folder is not in the repo, so `tauri build` cannot run until the owner supplies the icon set at those paths.
+
+---
+
+## tauri.macos.conf.json {#tauri-macos-conf-json}
+
+### tauri.macos.conf.json · bundle
+- refers-to: tauri.macos.conf.json :: bundle
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim from formtxt. On macOS the engine ships as a folder resource `engine` instead of a single sidecar binary; packaged.rs finds it at `../Resources/engine/formcite-engine`.
+
+---
+
+## entitlements.plist {#entitlements-plist}
+
+### entitlements.plist · keys
+- refers-to: entitlements.plist :: dict
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim from formtxt. Library-validation off and unsigned executable memory allowed so the bundled engine runtime can load under the hardened runtime.
+
+---
+
+## capabilities/default.json {#capabilities-default-json}
+
+### capabilities/default.json · remote
+- refers-to: capabilities/default.json :: remote, permissions
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim from formtxt. The main window shows a page served by the engine on 127.0.0.1 (or the dev server on localhost), which Tauri treats as remote, so those origins are listed and every app command has an allow permission.
+
+---
+
+## src/main.rs {#src-main-rs}
+
+### src/main.rs · setup, engine start
+- refers-to: src/main.rs :: main, setup closure
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Ported from formtxt with names changed. In a release build the shell starts the engine (packaged folder first, else the `formcite-engine` sidecar) with env FORMCITE_ENGINE_PORT=0, FORMCITE_PARENT_PID, FORMCITE_SHELL_PID, FORMCITE_WINDOW_KEY_STDOUT=1 and FORMCITE_LAUNCH_CODE. It reads the engine's stdout and stderr until it sees `http://127.0.0.1:PORT` and `formcite-window-key: KEY` (32 or more of `A-Za-z0-9_-`), then opens the main window at `http://127.0.0.1:PORT/#launch=CODE`. In a debug build it opens devUrl and starts no engine.
+
+### src/main.rs · window key handoff
+- refers-to: src/main.rs :: open_main, initialization_script
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-26
+
+Two paths reach the window. Donor path: the key read from stdout is injected as `window.__FORMCITE_WINDOW_KEY` by an initialization script that only runs on the engine origin. Added path: the launch code rides on the URL fragment and the window may exchange it once at POST /api/window/key. The shell still waits for the stdout key line; an engine that never prints it fails the start after the key wait (10 s).
+
+### src/main.rs · removed FORMTXT_PORT
+- refers-to: src/main.rs :: setup closure, engine env
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-26
+
+```rust
+.env("FORMTXT_PORT", "0")
+```
+
+Donor set both FORMTXT_PORT and FORMTXT_ENGINE_PORT to 0. FormCite names only FORMCITE_ENGINE_PORT, so the second variable was dropped.
+
+---
+
+## src/engine_start.rs {#src-engine-start-rs}
+
+### src/engine_start.rs · constants
+- refers-to: src/engine_start.rs :: APP, SHELL_ENV, PARENT_ENV, DATA_NAME, DATA_ENV, LOG_NAME
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Renamed to FormCite, FORMCITE_*, data folder ~/FormCite, log `Logs/formcite-engine.log` inside it. BUSY_CODE 2 is the exit code the engine uses when another copy holds the data folder. KEY_MARK keeps key lines out of the error dialog tail.
+
+### src/engine_start.rs · launch_code
+- refers-to: src/engine_start.rs :: launch_code
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Added. 64 hex chars from four std RandomState SipHash outputs (OS-seeded keys) mixed with time and pid. No new crate. If a crate such as `getrandom` is approved later it can replace this.
+
+### src/engine_start.rs · removed tests module
+- refers-to: src/engine_start.rs :: mod tests (end of file)
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-26
+
+The donor's `#[cfg(test)] mod tests` (four tests on Tail, message sentences, wait text and log_path) was not ported, per the no-tests rule. It lives in formtxt `src-tauri/src/engine_start.rs`.
+
+---
+
+## src/packaged.rs {#src-packaged-rs}
+
+### src/packaged.rs · engine_folder
+- refers-to: src/packaged.rs :: ENGINE, engine_folder
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Engine name renamed to formcite-engine. Looks beside the executable in `../Resources/engine` (macOS bundle) then `engine`.
+
+---
+
+## src/reveal.rs {#src-reveal-rs}
+
+### src/reveal.rs · show_main
+- refers-to: src/reveal.rs :: show_main, conceal, app_ready
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Splash stays at least 2.6 s; the frontend calls `app_ready` when painted, or a 20 s fallback reveals the window. On macOS the window is built visible with alpha 0 so the page loads before it is shown. Splash hook renamed to `window.formciteSplashDone`.
+
+---
+
+## src/text_edit.rs {#src-text-edit-rs}
+
+### src/text_edit.rs · text_edit
+- refers-to: src/text_edit.rs :: text_edit
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim. Sends undo, redo, cut, copy, paste, selectAll to NSApplication on macOS; a no-op elsewhere.
+
+---
+
+## src/traffic_lights.rs {#src-traffic-lights-rs}
+
+### src/traffic_lights.rs · place
+- refers-to: src/traffic_lights.rs :: place, inset
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim. Moves the macOS window buttons into a 38 px title row 14 px from the left, again 120 ms later because AppKit resets them.
+
+---
+
+## src/win_job.rs {#src-win-job-rs}
+
+### src/win_job.rs · job object
+- refers-to: src/win_job.rs :: hold_pid, end
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim. The engine is put in a kill-on-close job so it dies with the shell on Windows even after a crash.
+
+---
+
+## src/window_state.rs {#src-window-state-rs}
+
+### src/window_state.rs · Place
+- refers-to: src/window_state.rs :: load, remember, flush
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Verbatim. Saves position, size and maximized state to `window.json` in the app config folder at most every 2 s and on close; drops a saved place that is off every monitor.
