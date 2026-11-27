@@ -662,6 +662,13 @@ One host, `eutils.ncbi.nlm.nih.gov`, registered as service `pubmed` at import. O
 
 A `PubmedBookArticle` (`BookDocument` with a `Book` holding publisher, book title, date, authors, ISBN) is refused with `Invalid` and a plain sentence rather than mapped as a chapter: the DTD element page documents the `Book` part only by example, not the chapter title, location label or pagination, so a chapter mapping would rest on guesses.
 
+### app/lookup/pubmed.py · params, contact email
+- refers-to: app/lookup/pubmed.py :: params, CONTACT_ENV
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+`email` is sent only when a person has set `FORMCITE_CONTACT_EMAIL` (the net layer has no contact setting); a value without `@` or with spaces is not sent. The E-utilities page asks that `email` be the software developer's address, not a third-party end user's, and that `tool` and `email` be registered with NCBI; FormCite has not registered `formcite`, which is said in `docs/LOOKUP_PUBMED.md`.
+
 ### app/lookup/pubmed_xml.py · load
 - refers-to: app/lookup/pubmed_xml.py :: load, MAX_CHARS, DECLARATION
 - kind: warning-context
@@ -1314,6 +1321,13 @@ Maps the `message` of `api.crossref.org/works/{doi}` to CSL. `TYPES` covers all 
 - logged: v0.5.0 · 2026-11-27
 
 Maps `api.datacite.org/dois/{doi}` (`data.attributes`) to CSL. `TYPES` covers the 32 `resourceTypeGeneral` values of the DataCite Metadata Schema 4.6 appendix. The general type wins; DataCite's own `types.citeproc` is used only when the general type is missing or maps to `document`, bc it is a coarse `article` for many software and dataset records. The plain title (no `titleType`) wins over a subtitle. An `Organizational` creator, or one without family or given name, becomes `literal`; an ORCID comes from `nameIdentifiers` with scheme ORCID. `issued` is the `Issued` entry of `dates`, else `publicationYear`. `abstract` is the `Abstract` description. `container` gives container title, volume, issue and pages when DataCite fills it. `url` is the landing page DataCite registered.
+
+### app/lookup/doi.py · services and routes
+- refers-to: app/lookup/doi.py :: net.register calls, contact, _negotiated, _crossref, _datacite
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Four services, one per host. One real call on 2026-11-27 showed doi.org answering a CSL-JSON request with a 302 to `api.crossref.org/v1/works/{doi}/transform` for a Crossref DOI and to `data.crosscite.org/{doi}` for a DataCite DOI, so both hosts are registered or the net layer would refuse the redirect. The net layer checks the switch of the service the call started with: a redirect from `doi-org` reaches `api.crossref.org` even when the `crossref` switch is off. `contact` reads `FORMCITE_CONTACT_EMAIL` (the net layer has no contact setting) and sends it only as Crossref's `mailto` query parameter, only on the Crossref REST route; it is ignored unless it holds an `@` and no spaces. The DOI goes into a path with its slash kept and everything else percent-encoded.
 
 ### app/lookup/pdf.py · identify
 - refers-to: app/lookup/pdf.py :: identify, _open, _checked
