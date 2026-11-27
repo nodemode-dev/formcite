@@ -51,7 +51,12 @@ def ours(entry):
 
 def backup(path, dry):
     if path.exists() and not dry:
-        kept = path.with_name(path.name + f".bak-{time.strftime('%Y%m%d-%H%M%S')}")
+        stamp = time.strftime('%Y%m%d-%H%M%S')
+        kept = path.with_name(path.name + f".bak-{stamp}")
+        count = 1
+        while kept.exists():
+            count += 1
+            kept = path.with_name(path.name + f".bak-{stamp}-{count}")
         shutil.copy2(path, kept)
         return kept
     return None
