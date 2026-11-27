@@ -1,6 +1,7 @@
 import type { Engine } from '../engine';
 import { Adding } from '../engine/add';
 import { delayedIndicator, el, q, setClass, setHidden, setText } from './dom';
+import { toast } from './toast';
 
 const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 const PLUS = `<svg ${S}><path d="M12 5v14M5 12h14"/></svg>`;
@@ -52,11 +53,47 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   const exp = mountExport(engine, adding, body);
   sections.set('export', exp.node);
   show('id');
+  mountDrop(adding, overlay);
   void adding.loadFormats().then((fs) => {
     const names = fs.map((f) => f.name);
     imp.setFormats(names);
     exp.setFormats(names);
   }).catch(() => undefined);
+}
+
+function hasFiles(e: DragEvent): boolean {
+  return Array.from(e.dataTransfer?.types ?? []).includes('Files');
+}
+
+async function dropOne(adding: Adding, f: File): Promise<void> {
+  const path = (f as File & { path?: string }).path;
+  if (/\.pdf$/i.test(f.name)) {
+    if (!path) { toast(`${f.name}: this window cannot read where the file is stored, so it cannot be identified here.`, 'error'); return; }
+    const r = await adding.identify(path);
+    toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
+    return;
+  }
+  const fmt = adding.formatForName(f.name);
+  if (!fmt) { toast(`${f.name}: not a PDF or a known import format.`, 'error'); return; }
+  const r = await adding.importText(await f.text(), fmt);
+  toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
+}
+
+function mountDrop(adding: Adding, overlay: HTMLElement): void {
+  const zone = el<HTMLElement>(`<div class="fc-add-drop" aria-hidden="true"><p class="fc-add-drop-text">Drop PDF files to identify them, or BibTeX, RIS and CSL-JSON files to import them</p></div>`);
+  overlay.append(zone);
+  let depth = 0;
+  const off = (): void => { depth = 0; setClass(zone, 'is-on', false); };
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth += 1; setClass(zone, 'is-on', true); });
+  window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (depth === 0) off(); });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    off();
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    void (async () => { for (const f of files) await dropOne(adding, f); })();
+  });
 }
 
 function mountExport(engine: Engine, adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
