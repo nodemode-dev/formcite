@@ -154,17 +154,17 @@ def preview(csl_list: list[dict], style: str, locale: str = DEFAULT_LOCALE) -> d
 
 
 def format_cite(ids: list[str], style: str, locale: str | None = None, locators: dict | None = None) -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         return cite(conn, ids, style, locale or DEFAULT_LOCALE, locators=locators)
 
 
 def format_bibliography(ids: list[str], style: str, locale: str | None = None) -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         return bibliography(conn, ids, style, locale or DEFAULT_LOCALE)
 
 
 def format_both(ids: list[str], style: str, locale: str | None = None) -> dict:
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         loc = locale or DEFAULT_LOCALE
         return {"citation": cite(conn, ids, style, loc), "bibliography": bibliography(conn, ids, style, loc)}
 
@@ -173,7 +173,7 @@ def format_with_style(ids: list[str], style_xml: str, locale: str | None = None)
     if not isinstance(style_xml, str) or not style_xml.strip():
         raise Invalid("no style file text given")
     engine = _ready()
-    with library._session() as (_, conn):
+    with library.session() as (_, conn):
         records = _records(conn, ids)
     order = [r["id"] for r in records]
     try:
