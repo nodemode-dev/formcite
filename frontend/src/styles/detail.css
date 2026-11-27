@@ -1,0 +1,55 @@
+.fc-dt {
+  --dt-row-h: 28px;
+  --dt-label-w: 76px;
+  --dt-mark-w: 8px;
+  --dt-block-h: 112px;
+  --dt-tags-h: 56px;
+  --dt-list-h: 84px;
+  --dt-item-h: 28px;
+  --dt-error-h: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  font-size: var(--fs-12);
+}
+.fc-dt.is-empty { visibility: hidden; }
+.fc-dt.is-loading .fc-dt-fields, .fc-dt.is-loading .fc-dt-sec { opacity: 0.6; transition: opacity 0.2s 0.3s; }
+
+.fc-dt-head { display: flex; align-items: center; justify-content: space-between; height: var(--dt-row-h); }
+.fc-dt-status { color: var(--text-muted); min-width: 0; }
+.fc-dt-error { height: var(--dt-error-h); line-height: var(--dt-error-h); margin: 0; color: var(--danger-text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.fc-dt-btn { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dt-row-h); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; cursor: pointer; }
+.fc-dt-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.fc-dt-btn:disabled { opacity: 0.5; cursor: default; }
+.fc-dt-trash { width: 88px; justify-content: center; }
+.fc-dt-trash.is-armed { border-color: var(--danger); color: var(--danger-text); }
+
+.fc-dt-fields { display: flex; flex-direction: column; gap: var(--space-1); }
+.fc-dt-row { display: grid; grid-template-columns: var(--dt-label-w) minmax(0, 1fr) var(--dt-mark-w); align-items: center; gap: var(--space-2); height: var(--dt-row-h); }
+.fc-dt-row.is-block { height: var(--dt-block-h); align-items: start; }
+.fc-dt-label { color: var(--text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fc-dt-input { box-sizing: border-box; width: 100%; height: var(--dt-row-h); min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--line-1); border-radius: var(--radius-sm); background: var(--bg-primary); color: var(--text-primary); font: inherit; }
+.fc-dt-input:focus { outline: none; border-color: var(--accent-color); }
+.fc-dt-block { height: var(--dt-block-h); padding: var(--space-1) var(--space-2); resize: none; overflow: auto; line-height: 1.4; }
+.fc-dt-mark { width: var(--dt-mark-w); height: var(--dt-mark-w); border-radius: 50%; background: transparent; }
+.fc-dt-row.is-saving .fc-dt-mark { background: var(--text-muted); }
+.fc-dt-row.is-error .fc-dt-mark { background: var(--danger); }
+.fc-dt-row.is-error .fc-dt-input { border-color: var(--danger); }
+
+.fc-dt-sec { display: flex; flex-direction: column; gap: var(--space-1); }
+.fc-dt-sec-title { display: flex; gap: var(--space-2); height: var(--dt-row-h); align-items: center; margin: 0; font-size: var(--fs-12); font-weight: 600; color: var(--text-muted); }
+.fc-dt-count { display: inline-block; min-width: 3ch; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.fc-dt-tags { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--space-1); height: var(--dt-tags-h); overflow: auto; }
+.fc-dt-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 var(--space-1) 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); }
+.fc-dt-tag-x { display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+.fc-dt-tag-x:hover { color: var(--text-primary); }
+
+.fc-dt-list { height: var(--dt-list-h); overflow: auto; border: 1px solid var(--line-1); border-radius: var(--radius-sm); }
+.fc-dt-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); height: var(--dt-item-h); padding: 0 var(--space-2); }
+.fc-dt-item + .fc-dt-item { border-top: 1px solid var(--line-1); }
+.fc-dt-item-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fc-dt-item-meta { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.fc-dt-item .fc-dt-btn { height: 22px; }
