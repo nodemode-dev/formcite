@@ -36,7 +36,13 @@ backend/
     ├── formats/
     │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
     │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
-    │   └── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
+    │   ├── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
+    │   ├── csljson.py         CSL-JSON format: shape checks with line numbers, stable writer
+    │   ├── ris.py             RIS format: NAME, EXTENSIONS, parse, dump
+    │   ├── ris_reader.py      RIS records TY to ER, continuation lines, line errors, render
+    │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
+    │   ├── ris_types.py       RIS reference types to CSL types and back
+    │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -465,6 +471,13 @@ Group `transfer`, prefix `/api/library`, over `services/transfer.py`. `POST /imp
 - logged: v0.4.0 · 2026-11-27
 
 The incoming CSL-JSON goes through `items.from_csl` so its title, year, DOI and first creator are read exactly as the store reads them, then `matchkeys.keys` makes its two keys. `matchkeys.refresh` brings the side table up to date before the lookup. A DOI match wins and is returned alone. Without one, the title key (title, year, first author) is tried, and a candidate whose own DOI differs from a DOI the incoming record carries is left out: two different DOIs are two different works. Trashed items never match. Ids come back oldest first. The import slice calls this function.
+
+### app/services/duplicates.py · groups
+- refers-to: app/services/duplicates.py :: groups, _buckets
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`_buckets` asks SQLite only for keys shared by two or more live items (`GROUP BY ... HAVING COUNT(*) > 1` on the indexed key), so a library with no duplicates costs two index scans. A union-find joins every DOI bucket, then every title bucket; a title bucket holding two or more different DOIs joins only its members without a DOI, so two works with different DOIs are never grouped through a shared title. Each group is listed once, oldest item first (`created_at`, then `rowid` for items made in the same second), and groups are ordered by their oldest item.
 
 ---
 
