@@ -99,6 +99,24 @@ async function loadTags(pane: Pane): Promise<void> {
   }
 }
 
+function coalesce(run: () => Promise<void>, wait = 150): () => void {
+  let timer: number | undefined;
+  let running = false;
+  let again = false;
+  const fire = async (): Promise<void> => {
+    if (running) { again = true; return; }
+    running = true;
+    try { await run(); } finally {
+      running = false;
+      if (again) { again = false; void fire(); }
+    }
+  };
+  return () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = window.setTimeout(() => { timer = undefined; void fire(); }, wait);
+  };
+}
+
 function pick(pane: Pane, node: HTMLElement): void {
   const lib = pane.engine.library;
   const kind = node.dataset.kind;
@@ -146,6 +164,17 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
 
   engine.library.events.on('scope', (s) => markActive(pane, s));
   markActive(pane, engine.library.scope);
+  const ev = engine.library.events;
+  const refreshCollections = coalesce(() => loadCollections(pane));
+  const refreshTags = coalesce(() => loadTags(pane));
+  const refreshAll = (): void => { refreshCollections(); refreshTags(); };
+  ev.on('collections:changed', refreshCollections);
+  ev.on('tags:changed', refreshTags);
+  ev.on('items:added', refreshAll);
+  ev.on('items:removed', refreshAll);
+  ev.on('items:restored', refreshAll);
+  ev.on('item:changed', refreshAll);
+
   void loadCollections(pane);
   void loadTags(pane);
 }
