@@ -36,7 +36,7 @@ def status() -> dict:
 def _ready():
     engine = get_engine()
     if not engine.available():
-        raise Invalid(engine.unavailable_reason() or "the citation style engine is not available")
+        raise Invalid((engine.unavailable_reason() or "the citation style engine is not available").rstrip("."))
     return engine
 
 
@@ -66,7 +66,7 @@ def _render(style: str, records: list[dict], citations: list[dict], locale: str 
     try:
         return engine.render(name, records, citations, locale or DEFAULT_LOCALE)
     except StyleEngineUnavailable as exc:
-        raise Invalid(str(exc)) from exc
+        raise Invalid(str(exc).rstrip(".")) from exc
     except ValueError as exc:
         raise Invalid(str(exc)) from exc
 
