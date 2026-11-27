@@ -47,6 +47,10 @@ def styles() -> dict:
     return {"common": common, "styles": common + rest, "formtxt": dict(FORMTXT)}
 
 
+def locales() -> dict:
+    return {"default": DEFAULT_LOCALE, "locales": sorted(_ready().locales())}
+
+
 def resolve(style: str) -> str:
     name = (style or "").strip()
     if not name:
