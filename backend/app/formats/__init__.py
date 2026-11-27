@@ -4,7 +4,7 @@ from types import ModuleType
 
 from app.store.errors import Invalid
 
-MODULES = ("csljson", "bibtex", "ris")
+MODULES = ("csljson", "bibtex", "ris", "formtxt")
 FORMATS: dict[str, ModuleType | None] = {name: None for name in MODULES}
 SNIFF_BYTES = 4096
 
