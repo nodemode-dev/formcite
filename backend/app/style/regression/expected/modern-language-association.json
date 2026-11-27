@@ -26,6 +26,16 @@
       "text": "Council of Fictional Archivists. Guidelines for Describing Imaginary Collections. Council of Fictional Archivists, 2017."
     },
     {
+      "html": "Ferreira, Inês, and Jonas Albrecht. <span style=\"font-style: italic;\">A Natural History of Index Cards</span>. Vol. 2, Harrowgate Academic Press, 2015.",
+      "id": "book-ferreira-vol",
+      "text": "Ferreira, Inês, and Jonas Albrecht. A Natural History of Index Cards. Vol. 2, Harrowgate Academic Press, 2015."
+    },
+    {
+      "html": "Fontaine, Élodie. “Lecture lente et fiches perdues.” <span style=\"font-style: italic;\">Cahiers de bibliothéconomie imaginaire</span>, vol. 5, no. 2, May 2019, pp. 88–104.",
+      "id": "article-fontaine",
+      "text": "Fontaine, Élodie. “Lecture lente et fiches perdues.” Cahiers de bibliothéconomie imaginaire, vol. 5, no. 2, May 2019, pp. 88–104."
+    },
+    {
       "html": "Halloran, Desmond. “Call Numbers That Never Were.” <span style=\"font-style: italic;\">Quarterly of Invented Cataloguing</span>, vol. 7, no. 1, 2020, pp. 9–30, <a href=\"https://doi.org/10.5555/qic.2020.0701\">https://doi.org/10.5555/qic.2020.0701</a>.",
       "id": "article-halloran-b",
       "text": "Halloran, Desmond. “Call Numbers That Never Were.” Quarterly of Invented Cataloguing, vol. 7, no. 1, 2020, pp. 9–30, https://doi.org/10.5555/qic.2020.0701."
@@ -135,6 +145,38 @@
     {
       "html": "(Mbeki-Frost; Lindqvist; “Reading Room Reopens After Flood”)",
       "text": "(Mbeki-Frost; Lindqvist; “Reading Room Reopens After Flood”)"
+    },
+    {
+      "html": "(Ferreira and Albrecht, sec. 4.2)",
+      "text": "(Ferreira and Albrecht, sec. 4.2)"
+    },
+    {
+      "html": "(Ferreira and Albrecht, fig. 3)",
+      "text": "(Ferreira and Albrecht, fig. 3)"
+    },
+    {
+      "html": "(Quillfeather, par. 17)",
+      "text": "(Quillfeather, par. 17)"
+    },
+    {
+      "html": "(Fontaine 90; Ferreira and Albrecht 12)",
+      "text": "(Fontaine 90; Ferreira and Albrecht 12)"
+    },
+    {
+      "html": "(Quillfeather, vol. 2)",
+      "text": "(Quillfeather, vol. 2)"
+    },
+    {
+      "html": "(Fontaine, n. 4)",
+      "text": "(Fontaine, n. 4)"
+    },
+    {
+      "html": "2022",
+      "text": "2022"
+    },
+    {
+      "html": "2020",
+      "text": "2020"
     }
   ],
   "engine": "hayagriva 0.10.1",

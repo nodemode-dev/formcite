@@ -21,6 +21,16 @@
       "text": "Council of Fictional Archivists. (2017). Guidelines for Describing Imaginary Collections. Council of Fictional Archivists."
     },
     {
+      "html": "Ferreira, I., & Albrecht, J. (2015). <span style=\"font-style: italic;\">A Natural History of Index Cards</span> (Vol. 2). Harrowgate Academic Press.",
+      "id": "book-ferreira-vol",
+      "text": "Ferreira, I., & Albrecht, J. (2015). A Natural History of Index Cards (Vol. 2). Harrowgate Academic Press."
+    },
+    {
+      "html": "Fontaine, É. (2019). Lecture lente et fiches perdues. <span style=\"font-style: italic;\">Cahiers de bibliothéconomie imaginaire</span>, <span style=\"font-style: italic;\">5</span>(2), 88–104.",
+      "id": "article-fontaine",
+      "text": "Fontaine, É. (2019). Lecture lente et fiches perdues. Cahiers de bibliothéconomie imaginaire, 5(2), 88–104."
+    },
+    {
       "html": "Halloran, D. (2020b). Call Numbers That Never Were. <span style=\"font-style: italic;\">Quarterly of Invented Cataloguing</span>, <span style=\"font-style: italic;\">7</span>(1), 9–30. <a href=\"https://doi.org/10.5555/qic.2020.0701\">https://doi.org/10.5555/qic.2020.0701</a>",
       "id": "article-halloran-b",
       "text": "Halloran, D. (2020b). Call Numbers That Never Were. Quarterly of Invented Cataloguing, 7(1), 9–30. https://doi.org/10.5555/qic.2020.0701"
@@ -135,6 +145,38 @@
     {
       "html": "(Lindqvist, 2016; Mbeki-Frost, 2024; “Reading Room Reopens After Flood,” 2021)",
       "text": "(Lindqvist, 2016; Mbeki-Frost, 2024; “Reading Room Reopens After Flood,” 2021)"
+    },
+    {
+      "html": "(Ferreira & Albrecht, 2015, Section 4.2)",
+      "text": "(Ferreira & Albrecht, 2015, Section 4.2)"
+    },
+    {
+      "html": "(Ferreira & Albrecht, 2015, Figure 3)",
+      "text": "(Ferreira & Albrecht, 2015, Figure 3)"
+    },
+    {
+      "html": "(Quillfeather, 2019, para. 17)",
+      "text": "(Quillfeather, 2019, para. 17)"
+    },
+    {
+      "html": "(Ferreira & Albrecht, 2015, Line 12; Fontaine, 2019, p. 90)",
+      "text": "(Ferreira & Albrecht, 2015, Line 12; Fontaine, 2019, p. 90)"
+    },
+    {
+      "html": "(Quillfeather, 2019, Volume 2)",
+      "text": "(Quillfeather, 2019, Volume 2)"
+    },
+    {
+      "html": "(Fontaine, 2019, Note 4)",
+      "text": "(Fontaine, 2019, Note 4)"
+    },
+    {
+      "html": "2022",
+      "text": "2022"
+    },
+    {
+      "html": "2020",
+      "text": "2020"
     }
   ],
   "engine": "hayagriva 0.10.1",

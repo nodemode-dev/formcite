@@ -9,5 +9,13 @@
   {"items": [{"id": "report-thornbury"}, {"id": "web-kestrel"}, {"id": "news-pemberton"}]},
   {"items": [{"id": "book-edited-nakamura", "locator": "3", "label": "chapter"}]},
   {"items": [{"id": "article-osei"}, {"id": "web-org-guide"}]},
-  {"items": [{"id": "thesis-mbeki"}, {"id": "chapter-lindqvist"}, {"id": "news-unsigned"}]}
+  {"items": [{"id": "thesis-mbeki"}, {"id": "chapter-lindqvist"}, {"id": "news-unsigned"}]},
+  {"items": [{"id": "book-ferreira-vol", "locator": "4.2", "label": "section"}]},
+  {"items": [{"id": "book-ferreira-vol", "locator": "3", "label": "figure"}]},
+  {"items": [{"id": "book-quillfeather", "locator": "17", "label": "paragraph"}]},
+  {"items": [{"id": "article-fontaine", "locator": "90", "label": "page"}, {"id": "book-ferreira-vol", "locator": "12", "label": "line"}]},
+  {"items": [{"id": "book-quillfeather", "locator": "2", "label": "volume"}]},
+  {"items": [{"id": "article-fontaine", "locator": "4", "label": "note"}]},
+  {"items": [{"id": "article-marchetti", "suppress-author": true}]},
+  {"items": [{"id": "book-halloran-a", "suppress-author": true, "locator": "41", "label": "page"}]}
 ]
