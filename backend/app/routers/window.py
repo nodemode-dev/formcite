@@ -41,6 +41,18 @@ def rows(
     )
 
 
+@router.get("/rows/{item_id}/position")
+def row_position(
+    item_id: str,
+    scope: str = "all",
+    id: str | None = None,
+    q: str | None = None,
+    sort: str = "title",
+    desc: bool = False,
+) -> dict:
+    return _run(window_rows.row_position, item_id, scope=scope, scope_id=id, q=q, sort=sort, desc=desc)
+
+
 @router.get("/rows/{item_id}")
 def row(item_id: str) -> dict:
     return _run(window_rows.one_row, item_id)

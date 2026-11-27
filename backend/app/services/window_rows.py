@@ -107,6 +107,37 @@ def rows(
     return {"total": total, "offset": offset, "rows": [_row(r) for r in found]}
 
 
+def position(
+    conn: sqlite3.Connection,
+    item_id: str,
+    *,
+    scope: str = "all",
+    scope_id: str | None = None,
+    q: str | None = None,
+    sort: str = "title",
+    desc: bool = False,
+) -> dict:
+    if sort not in SORTS:
+        raise Invalid(f"sort must be one of {', '.join(SORTS)}")
+    if conn.execute("SELECT 1 FROM items WHERE id = ?", (item_id,)).fetchone() is None:
+        raise NotFound(f"no item {item_id}")
+    clauses, args = _where(scope, scope_id, q)
+    where = " WHERE " + " AND ".join(clauses)
+    total = conn.execute("SELECT COUNT(*) FROM items i" + where, args).fetchone()[0]
+    direction = "DESC" if desc else "ASC"
+    ranked = (
+        f"SELECT n FROM (SELECT i.id AS id, ROW_NUMBER() OVER (ORDER BY {SORTS[sort]} {direction}, "
+        f"i.id {direction}) - 1 AS n FROM items i{where}) WHERE id = ?"
+    )
+    found = conn.execute(ranked, [*args, item_id]).fetchone()
+    return {"index": found[0] if found else -1, "total": total}
+
+
+def row_position(item_id: str, **kwargs) -> dict:
+    with session() as (_, conn):
+        return position(conn, item_id, **kwargs)
+
+
 def row(conn: sqlite3.Connection, item_id: str) -> dict:
     found = conn.execute(COLUMNS + " WHERE i.id = ?", (item_id,)).fetchone()
     if found is None:
