@@ -291,3 +291,20 @@ Every write by a token holder is recorded, whether it succeeded or was refused, 
 ```
 
 The JSON on stdout is `{"file", "entries": [{"time", "host", "name", "token_id", "route", "created", "changed", "outcome", "error"}]}`.
+
+## What a host maps, and what FormCite itself answers
+
+The cite service speaks plain HTTP with JSON bodies, not JSON-RPC. A host that offers its add-ons a JSON-RPC call into FormCite (form.ext's `fcite.call`) turns these answers into its own error codes: a refusal (403) into its "denied" code, and a method the host does not know into -32601. FormCite never answers a JSON-RPC code. For a route it does not have it answers Starlette's own 404 `{"detail":"Not Found"}` to a `GET` and 405 `{"detail":"Method Not Allowed"}` to a `POST`, with or without a token.
+
+The consent sentence the owner approved for form.ext's `fcite.addon` permission is "Let {Name} search, cite and add to your FormCite library?". That sentence is the host's own prompt. FormCite's approval is a second, separate consent in its Connections view, which shows the request as "Asks to read and add to your library" with Approve, Approve reading only and Deny.
+
+## Run against a real engine (2026-11-27)
+
+Run once end to end on FormCite 0.11.0 (branch `feat/themes-polish-pairing-0.12.0`): a built window served by the engine on port 8515 with its own data folder, 2,000 BibTeX items imported, style engine hayagriva 0.10.1. The caller was a stand-in client, a Python script making the same loopback HTTP calls a host makes; it was not form.ext's hello example, because form.ext's `fcite.call` is not on form.ext's main. The approval and the revoke were clicks in the window in headless Chrome.
+
+- Before pairing, no token: search, get, cite, bibliography, add and import each answered 403 `This needs a FormCite service token, and none was sent.`
+- `POST /pair` `{"host":"standin","name":"Stand-in Host","scope":"write"}` answered 200 with a request id and secret; a poll answered `"status":"pending"`. While pending, a made-up token got 403 `This service token is not known to FormCite.` on all six.
+- After the click on Approve, the next poll answered `"status":"approved"` with the token, scope `write`.
+- With the token: `GET /search?q=consequences&limit=2` 200, total 2000, two items; `GET /items/{id}` 200; `POST /cite` apa 200, `(Author0 & Writer0, 1980; Author1 & Writer1, 1981)`; `POST /bibliography` ieee 200, two entries; `POST /items` 201, a new book; `POST /import` 201, one added (a second run of the same text skipped it as a duplicate). The four writes are in the write log under the token's holder.
+- After the click on Remove access, then Remove: all six answered 403 `This service token was revoked by the person who uses FormCite.`
+- Layout shift at CPU 4x and 400 ms, 50,000 bytes per second: 0 for opening Connections with the request waiting and 0 for the approval, with and without input.
