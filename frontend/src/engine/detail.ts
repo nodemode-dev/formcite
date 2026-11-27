@@ -68,6 +68,7 @@ export class DetailModel {
   constructor(private readonly library: Library, private readonly out: DetailListener) {
     library.events.on('selected', (id) => { void this.load(id); });
     library.events.on('item:changed', (id) => { if (id === this.current?.id) void this.load(id, true); });
+    library.events.on('library:switched', () => { void this.load(null); });
   }
 
   async load(id: string | null, quiet = false): Promise<void> {
