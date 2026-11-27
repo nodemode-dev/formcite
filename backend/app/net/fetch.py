@@ -9,7 +9,7 @@ from typing import Any
 
 from app.core.config import APP_TITLE, VERSION
 from app.net import calllog, pace, services, switches
-from app.net.errors import NetworkError, RemoteNotFound
+from app.net.errors import NetworkError, NetworkOff, RemoteNotFound
 from app.store.errors import Invalid, NotFound
 
 USER_AGENT = f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite)"
@@ -86,6 +86,13 @@ def _next_url(service: services.Service, url: str, location: str | None) -> str:
         raise NetworkError(f"{service.name} redirected to an address that is not https, so FormCite stopped.")
     if (parts.hostname or "").lower() not in services.hosts():
         raise NetworkError(f"{service.name} redirected to {parts.hostname}, a host no FormCite service declares, so FormCite stopped.")
+    landed = services.by_host((parts.hostname or "").lower())
+    if landed and not any(switches.service_enabled(s.name) for s in landed):
+        name = landed[0].name
+        raise NetworkOff(
+            f"{service.name} redirected to {name}, which is switched off in FormCite, so FormCite stopped. "
+            f"Turn it on with ./formcite cli network enable {name}."
+        )
     return target
 
 
