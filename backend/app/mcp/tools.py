@@ -340,8 +340,9 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
     if tool is None:
         raise UnknownTool(name)
     if not tool["read_only"] and not allow_write:
-        return _result(f"The tool {name} changes the library, and this FormCite server was started read-only. "
-                       "Ask the person to start it with --allow-write.", error=True)
+        return _result(f"The tool {name} changes the library, and this connection to FormCite is read-only. "
+                       "Ask the person to allow writing: over stdio by starting the server with --allow-write, "
+                       "over HTTP by approving a token that may write.", error=True)
     run: Callable[[dict], tuple[str, dict]] = tool["run"]
     args = arguments or {}
     try:
