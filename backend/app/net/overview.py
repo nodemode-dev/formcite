@@ -39,6 +39,11 @@ def set_service(name: str, enabled: bool) -> dict:
     return listing()
 
 
+def set_contact(value: str | None) -> dict:
+    switches.set_contact(value)
+    return listing()
+
+
 def log(limit: int = 100) -> dict:
     entries = calllog.recent(limit)
     return {"file": str(calllog.path()), "entries": entries}
