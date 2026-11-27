@@ -28,6 +28,7 @@ export interface ConnectionsTransport {
   waiting(): Promise<PendingRequest[]>;
   approve(id: string, scope: Grant): Promise<void>;
   deny(id: string): Promise<void>;
+  withdraw(id: string): Promise<void>;
   revoke(id: string): Promise<void>;
 }
 
@@ -106,6 +107,12 @@ export class Connections {
 
   deny(id: string): Promise<boolean> {
     return this.act(id, (t) => t.deny(id), () => this.dropRequest(id), false);
+  }
+
+  withdraw(id: string): Promise<boolean> {
+    return this.act(id, (t) => t.withdraw(id), () => {
+      if (this.waiting.delete(id)) this.events.emit('waiting:remove', id);
+    }, false);
   }
 
   revoke(id: string): Promise<boolean> {
@@ -211,5 +218,6 @@ export function registerConnectionCommands(commands: CommandRegistry, c: Connect
     },
   });
   commands.register({ id: 'connections.deny', title: 'Deny a connection request', run: (args) => { void c.deny(idOf(args)); } });
+  commands.register({ id: 'connections.withdraw', title: 'Withdraw an approval', run: (args) => { void c.withdraw(idOf(args)); } });
   commands.register({ id: 'connections.revoke', title: 'Remove an app\'s access', run: (args) => { void c.revoke(idOf(args)); } });
 }

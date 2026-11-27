@@ -83,6 +83,7 @@ function updateRequestRow(n: HTMLElement, r: PendingRequest, now: number): void 
 function waitingRow(r: PendingRequest): HTMLElement {
   const n = el(`<article class="fc-conn-row is-waiting">
     <div class="fc-conn-main"><span class="fc-conn-name"></span><span class="fc-conn-host"></span><span class="fc-conn-what"></span><span class="fc-conn-when"></span></div>
+    <div class="fc-conn-actions"><div class="fc-conn-act"><button type="button" class="fc-btn" data-act="withdraw">Withdraw approval</button></div></div>
   </article>`);
   n.dataset.key = r.id;
   updateWaitingRow(n, r, Date.now());
@@ -146,7 +147,7 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
   c.events.on('app:update', (a) => { apps.set(a.id, a); const n = rowOf(appList, a.id); if (n) updateAppRow(n, a, Date.now()); });
   c.events.on('app:remove', (id) => { apps.delete(id); rowOf(appList, id)?.remove(); });
   c.events.on('busy', ({ id, busy }) => {
-    const n = rowOf(reqList, id) ?? rowOf(appList, id);
+    const n = rowOf(reqList, id) ?? rowOf(appList, id) ?? rowOf(waitList, id);
     if (!n) return;
     setClass(n, 'is-busy', busy);
     for (const b of n.querySelectorAll<HTMLButtonElement>('button')) setDisabled(b, busy);
@@ -188,6 +189,7 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
     const act = btn.dataset.act;
     if (act === 'approve') engine.dispatch('connections.approve', { id, scope: requests.get(id)?.scope ?? 'read' });
     else if (act === 'approve-read') engine.dispatch('connections.approve', { id, scope: 'read' });
+    else if (act === 'withdraw') engine.dispatch('connections.withdraw', { id });
     else if (act === 'deny') engine.dispatch('connections.deny', { id });
     else if (act === 'revoke') { setClass(row, 'is-confirming', true); q<HTMLButtonElement>(row, '[data-act="revoke-no"]').focus(); }
     else if (act === 'revoke-no') { setClass(row, 'is-confirming', false); q<HTMLButtonElement>(row, '[data-act="revoke"]').focus(); }

@@ -47,5 +47,6 @@ export const serviceTransport: ConnectionsTransport = {
   waiting: async () => rows(await api.get<unknown>('/cite/v1/pair/approved/waiting'), 'requests').map(toRequest).filter((r) => r.id),
   approve: async (id, scope) => { await api.post(`/service/requests/${encodeURIComponent(id)}/approve`, { scope }); },
   deny: async (id) => { await api.post(`/service/requests/${encodeURIComponent(id)}/deny`, {}); },
+  withdraw: async (id) => { await api.post(`/service/requests/${encodeURIComponent(id)}/withdraw`, {}); },
   revoke: async (id) => { await api.del(`/service/tokens/${encodeURIComponent(id)}`); },
 };
