@@ -1,0 +1,143 @@
+{
+  "bibliography": [
+    {
+      "html": "Abernethy, C., Baptiste, R., Castellane, M., Delacroix-Moon, F., Eberhart, T., Fairweather, O., Grisholm, W., & Hathersage, I. (2021). A Multi-Site Trial of Quiet Study Spaces. <span style=\"font-style: italic;\">Review of Notional Reading Research</span>, <span style=\"font-style: italic;\">31</span>, 1–18. <a href=\"https://doi.org/10.5555/rnrr.2021.031\">https://doi.org/10.5555/rnrr.2021.031</a>",
+      "id": "article-eight",
+      "text": "Abernethy, C., Baptiste, R., Castellane, M., Delacroix-Moon, F., Eberhart, T., Fairweather, O., Grisholm, W., & Hathersage, I. (2021). A Multi-Site Trial of Quiet Study Spaces. Review of Notional Reading Research, 31, 1–18. https://doi.org/10.5555/rnrr.2021.031"
+    },
+    {
+      "html": "Arnevale Reading Society. (2022,). <span style=\"font-style: italic;\">Style Notes for Contributors</span>. Arnevale Reading Society. <a href=\"https://example.org/ars/style-notes\">https://example.org/ars/style-notes</a>",
+      "id": "web-org-guide",
+      "text": "Arnevale Reading Society. (2022,). Style Notes for Contributors. Arnevale Reading Society. https://example.org/ars/style-notes"
+    },
+    {
+      "html": "Ashgrove, B., & Lindqvist, S. (2020). Deduplicating Records Across Three Invented Catalogues. <span style=\"font-style: italic;\">Proceedings of the Symposium on Made-up Metadata</span>, 45–52.",
+      "id": "paper-ashgrove",
+      "text": "Ashgrove, B., & Lindqvist, S. (2020). Deduplicating Records Across Three Invented Catalogues. Proceedings of the Symposium on Made-up Metadata, 45–52."
+    },
+    {
+      "html": "Council of Fictional Archivists. (2017). <span style=\"font-style: italic;\">Guidelines for Describing Imaginary Collections</span>. Council of Fictional Archivists.",
+      "id": "report-org",
+      "text": "Council of Fictional Archivists. (2017). Guidelines for Describing Imaginary Collections. Council of Fictional Archivists."
+    },
+    {
+      "html": "Halloran, D. (2020b). Call Numbers That Never Were. <span style=\"font-style: italic;\">Quarterly of Invented Cataloguing</span>, <span style=\"font-style: italic;\">7</span>(1), 9–30. <a href=\"https://doi.org/10.5555/qic.2020.0701\">https://doi.org/10.5555/qic.2020.0701</a>",
+      "id": "article-halloran-b",
+      "text": "Halloran, D. (2020b). Call Numbers That Never Were. Quarterly of Invented Cataloguing, 7(1), 9–30. https://doi.org/10.5555/qic.2020.0701"
+    },
+    {
+      "html": "Halloran, D. (2020a). <span style=\"font-style: italic;\">Shelving Order and Its Discontents</span>. Gullwing Books.",
+      "id": "book-halloran-a",
+      "text": "Halloran, D. (2020a). Shelving Order and Its Discontents. Gullwing Books."
+    },
+    {
+      "html": "Kestrel, J. (2024, February 11). <span style=\"font-style: italic;\">A Field Guide to Bibliographic Fields</span>. Kestrel Notes. <a href=\"https://example.org/kestrel/field-guide\">https://example.org/kestrel/field-guide</a>",
+      "id": "web-kestrel",
+      "text": "Kestrel, J. (2024, February 11). A Field Guide to Bibliographic Fields. Kestrel Notes. https://example.org/kestrel/field-guide"
+    },
+    {
+      "html": "Lindqvist, S. (2016). Catalogues as Maps. In H. Nakamura-Reyes (Ed.), <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span> (pp. 55–71). Fenwick House.",
+      "id": "chapter-lindqvist",
+      "text": "Lindqvist, S. (2016). Catalogues as Maps. In H. Nakamura-Reyes (Ed.), Readers Without Books: Essays on Absent Texts (pp. 55–71). Fenwick House."
+    },
+    {
+      "html": "Marchetti, I., & Dunmore, T. (2022). Citation Drift in Long-Lived Reference Collections. <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>, <span style=\"font-style: italic;\">14</span>(3), 201–224. <a href=\"https://doi.org/10.5555/jfis.2022.0143\">https://doi.org/10.5555/jfis.2022.0143</a>",
+      "id": "article-marchetti",
+      "text": "Marchetti, I., & Dunmore, T. (2022). Citation Drift in Long-Lived Reference Collections. Journal of Fictional Information Science, 14(3), 201–224. https://doi.org/10.5555/jfis.2022.0143"
+    },
+    {
+      "html": "Mbeki-Frost, A. (2024). <span style=\"font-style: italic;\">Loan Slips and the Social Life of a Village Library</span> [Master's thesis]. Calder Bay Institute.",
+      "id": "thesis-mbeki",
+      "text": "Mbeki-Frost, A. (2024). Loan Slips and the Social Life of a Village Library [Master's thesis]. Calder Bay Institute."
+    },
+    {
+      "html": "Nakamura-Reyes, H. (Ed.). (2016). <span style=\"font-style: italic;\">Readers Without Books: Essays on Absent Texts</span> (2nd ed.). Fenwick House.",
+      "id": "book-edited-nakamura",
+      "text": "Nakamura-Reyes, H. (Ed.). (2016). Readers Without Books: Essays on Absent Texts (2nd ed.). Fenwick House."
+    },
+    {
+      "html": "Osei, K. (2020). On the Half-Life of a Footnote. <span style=\"font-style: italic;\">Journal of Fictional Information Science</span>, <span style=\"font-style: italic;\">12</span>(4), 377–395.",
+      "id": "article-osei",
+      "text": "Osei, K. (2020). On the Half-Life of a Footnote. Journal of Fictional Information Science, 12(4), 377–395."
+    },
+    {
+      "html": "Pemberton, R. (2023, November 2). Town Library Finds Lost Ledger Behind a Wall. <span style=\"font-style: italic;\">The Brindlemoor Courier</span>, A3.",
+      "id": "news-pemberton",
+      "text": "Pemberton, R. (2023, November 2). Town Library Finds Lost Ledger Behind a Wall. The Brindlemoor Courier, A3."
+    },
+    {
+      "html": "Quillfeather, O. M. (2019). <span style=\"font-style: italic;\">The Lantern Archives: Memory and Method in Small Libraries</span>. Harrowgate Academic Press.",
+      "id": "book-quillfeather",
+      "text": "Quillfeather, O. M. (2019). The Lantern Archives: Memory and Method in Small Libraries. Harrowgate Academic Press."
+    },
+    {
+      "html": "Reading Room Reopens After Flood. (2021, August 19). <span style=\"font-style: italic;\">Port Ellery Evening Post</span>.",
+      "id": "news-unsigned",
+      "text": "Reading Room Reopens After Flood. (2021, August 19). Port Ellery Evening Post."
+    },
+    {
+      "html": "Renwick, C. (2018). <span style=\"font-style: italic;\">Marginalia as Evidence: A Study of Annotated Copies</span> [Doctoral dissertation]. University of Westmarch.",
+      "id": "thesis-renwick",
+      "text": "Renwick, C. (2018). Marginalia as Evidence: A Study of Annotated Copies [Doctoral dissertation]. University of Westmarch."
+    },
+    {
+      "html": "Thornbury, E. (2023). <span style=\"font-style: italic;\">Annual Survey of Reading Room Use</span> (Nos. OLP-2023–7). Office of Library Planning, Duchy of Arnevale.",
+      "id": "report-thornbury",
+      "text": "Thornbury, E. (2023). Annual Survey of Reading Room Use (Nos. OLP-2023–7). Office of Library Planning, Duchy of Arnevale."
+    },
+    {
+      "html": "Vantorre, L. (2021). Indexing the Unwritten. In P. Okonkwo-Hale & M. Strand (Eds.), <span style=\"font-style: italic;\">Handbook of Imaginary Records</span> (pp. 112–139). Fenwick House.",
+      "id": "chapter-vantorre",
+      "text": "Vantorre, L. (2021). Indexing the Unwritten. In P. Okonkwo-Hale & M. Strand (Eds.), Handbook of Imaginary Records (pp. 112–139). Fenwick House."
+    }
+  ],
+  "citations": [
+    {
+      "html": "(Quillfeather, 2019)",
+      "text": "(Quillfeather, 2019)"
+    },
+    {
+      "html": "(Marchetti & Dunmore, 2022, p. 207)",
+      "text": "(Marchetti & Dunmore, 2022, p. 207)"
+    },
+    {
+      "html": "(Ashgrove & Lindqvist, 2020; Renwick, 2018; Vantorre, 2021)",
+      "text": "(Ashgrove & Lindqvist, 2020; Renwick, 2018; Vantorre, 2021)"
+    },
+    {
+      "html": "(Halloran, 2020a)",
+      "text": "(Halloran, 2020a)"
+    },
+    {
+      "html": "(Halloran, 2020b, pp. 12–14)",
+      "text": "(Halloran, 2020b, pp. 12–14)"
+    },
+    {
+      "html": "(Abernethy et al., 2021)",
+      "text": "(Abernethy et al., 2021)"
+    },
+    {
+      "html": "(Council of Fictional Archivists, 2017)",
+      "text": "(Council of Fictional Archivists, 2017)"
+    },
+    {
+      "html": "(Kestrel, 2024; Pemberton, 2023; Thornbury, 2023)",
+      "text": "(Kestrel, 2024; Pemberton, 2023; Thornbury, 2023)"
+    },
+    {
+      "html": "(Nakamura-Reyes, 2016, Chapter 3)",
+      "text": "(Nakamura-Reyes, 2016, Chapter 3)"
+    },
+    {
+      "html": "(Arnevale Reading Society, 2022; Osei, 2020)",
+      "text": "(Arnevale Reading Society, 2022; Osei, 2020)"
+    },
+    {
+      "html": "(Lindqvist, 2016; Mbeki-Frost, 2024; “Reading Room Reopens After Flood,” 2021)",
+      "text": "(Lindqvist, 2016; Mbeki-Frost, 2024; “Reading Room Reopens After Flood,” 2021)"
+    }
+  ],
+  "engine": "hayagriva 0.10.1",
+  "locale": "en-US",
+  "style": "apa"
+}

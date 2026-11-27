@@ -2,7 +2,7 @@
 
 A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
 
-**Status:** scaffold. The engine and the window start and talk to each other. There is no library yet, and the desktop app in `src-tauri/` has not been compiled.
+**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash. The window does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
 
 ## Run it from source
 
@@ -12,6 +12,14 @@ A local-first personal research library from the FormAI family of apps: collect 
 ./formcite_oc_install      # engine venv and window packages
 ./formcite                 # engine on 127.0.0.1:8330, window at http://localhost:5330
 ./formcite serve           # the engine alone, with no window
+./formcite cli --help      # the library from the command line, no engine needed
+./setup/build_style        # build the citation style engine (needs Rust), once
+```
+
+```sh
+./formcite cli item add title="A" author="Doe, J" year=2024
+./formcite cli search A
+./formcite cli item attach ITEM_ID paper.pdf
 ```
 
 `./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can change anything.

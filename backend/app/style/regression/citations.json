@@ -1,0 +1,13 @@
+[
+  {"items": [{"id": "book-quillfeather"}]},
+  {"items": [{"id": "article-marchetti", "locator": "207", "label": "page"}]},
+  {"items": [{"id": "chapter-vantorre"}, {"id": "paper-ashgrove"}, {"id": "thesis-renwick"}]},
+  {"items": [{"id": "book-halloran-a"}]},
+  {"items": [{"id": "article-halloran-b", "locator": "12-14", "label": "page"}]},
+  {"items": [{"id": "article-eight"}]},
+  {"items": [{"id": "report-org"}]},
+  {"items": [{"id": "report-thornbury"}, {"id": "web-kestrel"}, {"id": "news-pemberton"}]},
+  {"items": [{"id": "book-edited-nakamura", "locator": "3", "label": "chapter"}]},
+  {"items": [{"id": "article-osei"}, {"id": "web-org-guide"}]},
+  {"items": [{"id": "thesis-mbeki"}, {"id": "chapter-lindqvist"}, {"id": "news-unsigned"}]}
+]

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -33,6 +33,8 @@ formcite-root/
     ├── install_desktop.bat
     ├── freeze_backend          PyInstaller freeze of the engine into the sidecar
     ├── freeze_backend.bat
+    ├── build_style             maturin develop of native/formcite-style into backend/venv
+    ├── build_style.bat
     └── HASHOUT_LOG.md          this file
 ```
 
@@ -61,6 +63,7 @@ formcite-root/
 - [setup/install_desktop.bat](#setup-install-desktop-bat)
 - [setup/freeze_backend](#setup-freeze-backend)
 - [setup/freeze_backend.bat](#setup-freeze-backend-bat)
+- [setup/build_style and setup/build_style.bat](#setup-build-style)
 
 ---
 
@@ -80,6 +83,13 @@ Ported from the donor launcher. Sub-commands: none or boot, serve (alias backend
 
 Reads VERSION from frontend/src/version.ts and falls back to 0.1.0 when that file is absent.
 
+### formcite · cli
+- refers-to: formcite :: case arm `cli` and its usage line
+- kind: explainer
+- logged: v0.3.0 · 2026-11-27
+
+`./formcite cli ARGS...` changes to `backend/` and execs `venv/bin/python -m app.cli` with the remaining arguments (see `backend/HASHOUT_LOG.md` · app/cli.py). It needs the venv from `install` but no running engine. `FORMCITE_CALLER_DIR`, exported at the top, lets relative file paths resolve against the caller's folder.
+
 ---
 
 ## formcite.bat {#formcite-bat}
@@ -90,6 +100,13 @@ Reads VERSION from frontend/src/version.ts and falls back to 0.1.0 when that fil
 - logged: v0.1.0 · 2026-11-27
 
 `desktop dev` needs a background job plus a trap, so on Windows it prints a pointer to Git Bash instead of running. `desktop build` runs natively. The same gap exists in the donor.
+
+### formcite.bat · cli
+- refers-to: formcite.bat :: `if /i "%CMD%"=="cli"` line, :usage
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-27
+
+Runs `backend\venv\Scripts\python.exe -m app.cli %REST%` inside `pushd backend`/`popd`. Not run on Windows here. `%REST%` comes from the `for /f` split, so quoting of arguments with spaces follows cmd rules; `FORMCITE_CALLER_DIR` is set at the top as in the POSIX launcher.
 
 ---
 
@@ -351,3 +368,12 @@ The entry file is backend/formcite_engine.py, the hidden-import root is a packag
 - logged: v0.1.0 · 2026-11-27
 
 Same removals as the bash twin: fonts, dictionary and proofing data, document and OCR collect flags, keyring and olefile imports, and the dictionary-presence guard. The same assumptions about the entry file, the app package and `--selfcheck` apply.
+
+## setup/build_style and setup/build_style.bat {#setup-build-style}
+
+### setup/build_style · whole script
+- refers-to: setup/build_style :: maturin develop; setup/build_style.bat :: same
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Follows the formvfx `setup/build_native` pattern: activate `backend/venv`, install `maturin>=1.15,<2` into it if missing, `maturin develop --locked` (release unless `--dev`) in `native/formcite-style`, then print the engine version and style count. `--locked` keeps the committed `Cargo.lock`. The bash twin calls `fc_rust_env` from `lib.sh` first. Not part of `install_all`; CI does not run it. Cargo writes to `native/formcite-style/target/`.

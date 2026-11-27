@@ -1,6 +1,6 @@
 from fastapi import APIRouter, FastAPI
 
-from app.routers import system
+from app.routers import library, system
 
 PREFIX = "/api"
 GROUPS: dict[str, APIRouter] = {}
@@ -18,3 +18,4 @@ def mount(app: FastAPI) -> None:
 
 
 register(system.GROUP, system.router)
+register(library.GROUP, library.router)
