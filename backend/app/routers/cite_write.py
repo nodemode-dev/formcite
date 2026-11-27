@@ -29,6 +29,17 @@ class CiteBody(BaseModel):
     locators: dict[str, Any] | None = None
 
 
+class BibliographyBody(BaseModel):
+    ids: list[str]
+    style: str
+    locale: str | None = None
+
+
 @router.post("/cite")
 def cite(body: CiteBody, caller: Caller = Depends(reader)) -> dict:
     return _run(formatting.format_cite, body.ids, body.style, body.locale, body.locators)
+
+
+@router.post("/bibliography")
+def bibliography(body: BibliographyBody, caller: Caller = Depends(reader)) -> dict:
+    return _run(formatting.format_bibliography, body.ids, body.style, body.locale)
