@@ -206,8 +206,14 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     const next = [...draft];
     [next[i], next[j]] = [next[j], next[i]];
     draft = next;
-    patchList(crBox, draft, { key: (x) => x.key, create: creatorRow, update: fillCreator });
-    node.scrollIntoView({ block: 'nearest' });
+    const other = nodeOf(next[i].key);
+    if (other) {
+      other.dataset.key = next[j].key;
+      node.dataset.key = next[i].key;
+      fillCreator(node, next[i]);
+      fillCreator(other, next[j]);
+      other.scrollIntoView({ block: 'nearest' });
+    }
     void saveCreators(next, node);
   }
 
@@ -260,7 +266,6 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     const node = (e.target as Element).closest<HTMLElement>('.fc-dt-cr');
     const to = e.relatedTarget as Node | null;
     if (!node || (to && node.contains(to))) return;
-    if (!(e.target instanceof HTMLInputElement)) return;
     syncDraft();
     const i = indexOf(node);
     if (i >= 0 && creatorBlank(draft[i]) && !model.creators.some((c) => c.key === draft[i].key)) {
@@ -288,8 +293,11 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
       if (last && (target.classList.contains('fc-dt-cr-given') || node.classList.contains('is-single'))) addCreator();
     } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
+      const key = node.dataset.key ?? '';
       moveRow(node, e.key === 'ArrowUp' ? -1 : 1);
-      target.focus();
+      const moved = nodeOf(key);
+      const cls = Array.from(target.classList).find((c) => c.startsWith('fc-dt-cr-'));
+      if (moved && cls) q<HTMLElement>(moved, `.${cls}`).focus();
     }
   });
 
