@@ -1,10 +1,11 @@
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from app.service import auth, writelog
 from app.service.auth import Caller, require
-from app.services import formatting
+from app.services import formatting, library
 from app.store import libraries
 from app.store.errors import Invalid, NotFound
 
@@ -82,3 +83,42 @@ class DocumentBody(BaseModel):
 def document(body: DocumentBody, caller: Caller = Depends(reader)) -> dict:
     citations = [c.model_dump() for c in body.citations]
     return _run(formatting.format_document, citations, body.style, body.locale)
+
+
+def writer(request: Request) -> Caller:
+    token = auth.bearer(request)
+    try:
+        return auth.check(token, "write")
+    except auth.Forbidden as exc:
+        try:
+            holder = auth.check(token, "read")
+        except auth.Forbidden:
+            holder = None
+        if holder is not None:
+            writelog.record(holder, f"{request.method} {request.url.path}", outcome="refused", error=str(exc))
+        raise HTTPException(403, str(exc)) from None
+
+
+def _write(caller: Caller, route: str, made: Callable[[Any], tuple[list[str], list[str]]], fn: Callable, *args, **kwargs) -> Any:
+    try:
+        result = _run(fn, *args, **kwargs)
+    except HTTPException as exc:
+        writelog.record(caller, route, outcome="refused", error=str(exc.detail))
+        raise
+    created, changed = made(result)
+    writelog.record(caller, route, outcome="ok", created=created, changed=changed)
+    return result
+
+
+class ItemBody(BaseModel):
+    csl: dict[str, Any] | None = None
+    fields: dict[str, Any] | None = None
+
+
+@router.post("/items", status_code=201)
+def item_add(body: ItemBody, caller: Caller = Depends(writer)) -> dict:
+    if body.csl is None and body.fields is None:
+        writelog.record(caller, "POST /api/cite/v1/items", outcome="refused", error="give csl or fields")
+        raise HTTPException(422, "give csl or fields")
+    return _write(caller, "POST /api/cite/v1/items", lambda r: ([r["id"]], []),
+                  library.item_add, body.fields, body.csl)

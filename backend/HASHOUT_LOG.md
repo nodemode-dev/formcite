@@ -1478,3 +1478,10 @@ A whole document in one engine `render`: each `{ids, locators?}` becomes one cit
 - logged: v0.6.0 · 2026-11-27
 
 The cite service's formatting routes under `/api/cite/v1`, each `Depends(reader)` (`require("read")`, held at module level so a check script can override it) bc they change nothing. Same bodies and answers as `/api/format`, through `services/formatting.py` only. `_run` maps `NotFound` to 404 and `Invalid` to 422, as `routers/format.py` does. Registered as group `cite_write` in `registry.py` with one `__import__` line.
+
+### app/routers/cite_write.py · writes
+- refers-to: app/routers/cite_write.py :: writer, _write, item_add, item_from_identifier, import_records, tag_add
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`writer` is the write guard: the same sentences and 403 as `require("write")`, built on `auth.check` and `auth.bearer`, bc a FastAPI dependency that raises cannot be wrapped from outside and the write log must also hold a write refused for scope. When the token is good for reading but not writing, that refusal is logged under the holder's host and name; a missing or unknown token has no holder and is not logged. `_write` runs the service call and logs the outcome either way: `ok` with the ids created and changed, or `refused` with the 404 or 422 sentence. Writes are thin skins over `services/library.py`, `services/lookup.py` and `services/transfer.py`. No delete, trash or file attach is offered to a token in this phase.
