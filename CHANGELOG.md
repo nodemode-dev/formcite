@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.11.0
+
+### New
+- The window follows your system's light or dark theme. Preferences offers System, Light and Dark.
+- The window has the Form family's frame: a sidebar head with the icon and name, a top bar with the view's name and Add, and the list and details on one sheet.
+- `./formcite install` puts in a prebuilt citation style engine when one fits your machine, and builds from source only when none does. `setup/build_style --wheel` builds a wheel and refuses it unless the twelve style regression cases pass. `docs/STYLE_ENGINE_BUILD.md` has the details.
+- Stored PDFs open in FormPDF when it is installed, handed over by command line. Other files open in your system viewer as before.
+- CI builds the style wheel on five runners and runs the regression set against each.
+- `packaging/formcompiler/apps/formcite.json` is a proposed registry entry for the family's compiler. Nothing reads it yet.
+
+### Fixed
+- The Year column header is whole, and the blank gap above the first row is gone.
+- A creator's names, role and buttons fit on one line in the details pane on a window 1300 px wide or more.
+- The sentence shown when the style engine is missing now says how to install it.
+
+### Changed
+- A light or soft-light theme saved by an older version reads as dark until you pick again in Preferences.
+- Below 1250 px the Type column hides so titles stay readable.
+- The README follows the family's layout. Spelling is American English in the docs and on screen.
+
+### Known issues
+- Not run: the macOS and Windows builds, the `.bat` scripts, the frozen engine, the desktop shell (never compiled; it has no splash screen yet) and the CI workflows.
+- FormPDF was not installed here, so the hand-off was not seen opening a file.
+- The Add dialog still has its old shape, and a long title does not wrap in the details pane.
+- Duplicates, Trash and Connections were not looked at in the light theme.
+
 ## 0.10.0
 
 ### New
