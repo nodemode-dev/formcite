@@ -38,6 +38,12 @@ class PreviewBody(BaseModel):
     locale: str | None = None
 
 
+class OwnStyleBody(BaseModel):
+    ids: list[str]
+    style_xml: str
+    locale: str | None = None
+
+
 @router.get("/status")
 def status() -> dict:
     return svc.status()
@@ -66,3 +72,8 @@ def bibliography(body: BibliographyBody) -> dict:
 @router.post("/preview")
 def preview(body: PreviewBody) -> dict:
     return _run(svc.preview, body.items, body.style, body.locale)
+
+
+@router.post("/own-style")
+def own_style(body: OwnStyleBody) -> dict:
+    return _run(svc.format_with_style, body.ids, body.style_xml, body.locale)
