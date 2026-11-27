@@ -42,7 +42,7 @@ popd
 echo [formcite] style wheel passed the regression set
 goto ready
 :norust
-if "%SOFT%"=="1" ( echo [formcite] no prebuilt style engine for this platform and no Rust to build one: formatting answers 503 until you run setup\build_style.bat --from-source with Rust installed ^(https://rustup.rs^) & exit /b 0 )
+if "%SOFT%"=="1" ( echo [formcite] no prebuilt style engine for this platform and no Rust to build one: citation formatting stays off until you run setup\build_style.bat --from-source with Rust installed ^(https://rustup.rs^) & exit /b 0 )
 echo [formcite] Rust is required to build the style engine from source: https://rustup.rs
 exit /b 1
 :ready
