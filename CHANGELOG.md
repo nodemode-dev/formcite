@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.0
+
+A small release that closes what the library window had left open.
+
+### New
+- Creators are edited one per row in the item pane: family name, given name, role, a single-name switch for institutions, move up, move down and remove. The item list's creator column follows a save.
+
+### Changed
+- A title can no longer be saved empty through the command line or the API either. Imports are not affected: an entry with no title still imports as it did.
+- Removing an item the list had not loaded, or several items at once, now moves only the rows that change. The list reads itself again only for an item deleted for good, and for a never-loaded item removed while a search filter is on.
+- Renaming a tag moves its row to its sorted place at once.
+
+### Known issues
+- After a tag rename, keyboard focus is sometimes lost about a second later on a slow machine. The cause has not been found.
+- A brand-new tag added from the item pane pushes the tag rows under it down by one row.
+- Creators come back grouped by role after a reload, because the library keeps one ordered list per role.
+- Imported keywords are kept as text on the item and do not become tags.
+- "Open in FormPDF" still opens the system viewer.
+- The desktop app has not been built yet; the window runs in a browser against the engine.
+
+### Under the hood
+- The row position route can rank an item that is in the trash, and tells an unknown item apart from an older engine.
+
 ## 0.8.0
 
 The library window is finished: everything in it now stays still while it loads and while you work.
