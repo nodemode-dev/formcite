@@ -1,6 +1,6 @@
 # FormCite database schema
 
-Schema version: **1** (migration `backend/app/store/migrations/0001_library.sql`).
+Schema version: **2** (migrations `0001_library.sql` and `0002_match_keys.sql` in `backend/app/store/migrations/`).
 
 The library is one SQLite file. It runs in WAL mode, so next to it you may see `-wal` and `-shm` files: copy all three together, or close the app first. Open it read-only in any SQLite tool or spreadsheet program that takes an SQL query.
 
@@ -160,6 +160,28 @@ Searches kept by name. They hold rules, not results, so they always show the cur
 | updated_at | when it last changed |
 
 Fields: `text`, `title`, `container_title`, `abstract`, `doi`, `url`, `creator`, `tag`, `collection`, `type`, `year`, `added`, `has_attachment`, `has_note`. Ops: `contains`, `is`, `is_not`, `gte`, `lte`.
+
+## match_keys
+
+Added in schema version 2. One row per item, holding the keys duplicate detection compares (the rules are in DUPLICATES.md). The app fills and refreshes it at the start of every duplicate check, so a row can be missing or behind until then; do not treat it as complete.
+
+| column | meaning |
+| --- | --- |
+| item_id | the item id |
+| doi_key | the DOI without a resolver prefix, lowercased; empty when the item has no usable DOI |
+| title_key | folded title, year and folded first author joined with `\|`; empty without a title or a year |
+| source | the title, year, DOI and first creator the keys were made from, used to spot a stale row |
+
+Items sharing a DOI key, leaving out the trash:
+
+```sql
+SELECT m.doi_key, group_concat(i.id, ', ') AS items
+FROM match_keys m
+JOIN items i ON i.id = m.item_id
+WHERE i.trashed_at IS NULL AND m.doi_key IS NOT NULL
+GROUP BY m.doi_key
+HAVING COUNT(*) > 1;
+```
 
 ## items_fts
 
