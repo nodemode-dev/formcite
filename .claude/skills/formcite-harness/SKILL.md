@@ -10,9 +10,9 @@ metadata:
 
 # formcite-harness
 
-FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It is a scaffold. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
+FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It has a working library store and command line; the window does not show the library yet. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
 
-FormCite has no MCP server, no command-line interface for agents and no agent-facing tool yet. Those are later phases. Do not write against them or describe them as present.
+FormCite has no MCP server and no agent-facing tool yet. Those are later phases. Do not write against them or describe them as present. `./formcite cli` is the library's command line for a person or a script; it prints JSON and needs no engine.
 
 ## Repo map
 
@@ -21,7 +21,12 @@ FormCite has no MCP server, no command-line interface for agents and no agent-fa
 | `backend/` | The engine: Python 3.12 and FastAPI. Entry `backend/formcite_engine.py` |
 | `backend/app/__init__.py` | `__version__` |
 | `backend/app/core/` | config, runtime, startup, local_guard, window_key |
-| `backend/app/routers/` | the HTTP routes |
+| `backend/app/routers/` | the HTTP routes; `library.py` is the `/api/library` group |
+| `backend/app/store/` | the library: one SQLite file per library, its migrations, the registry of libraries and the files folder. Tables are in `docs/SCHEMA.md` |
+| `backend/app/services/library.py` | the command layer the routes and the command line both call |
+| `backend/app/cli.py` | `./formcite cli` |
+| `backend/app/style/` | the one citation style engine interface and its regression set. Notes in `docs/STYLE_ENGINE.md` |
+| `native/formcite-style/` | the Rust crate behind the style engine, with Hayagriva pinned exactly |
 | `frontend/` | The window: vanilla TypeScript and Vite |
 | `frontend/src/engine/` | the DOM-free command registry and store; nothing here touches the DOM |
 | `frontend/src/ui/` | rendering |
@@ -39,6 +44,9 @@ The engine and the window stay decoupled: logic and state go in `frontend/src/en
 | `./formcite_oc_install` | install what the engine and the window need |
 | `./formcite` | start the engine and the window |
 | `./formcite serve` | start the engine only |
+| `./formcite cli --help` | the library from the command line |
+| `./setup/build_style` | build the style engine module into `backend/venv` |
+| `venv/bin/python -m app.style.regression.run` (in `backend/`) | run the style regression set; every style must print PASS |
 | `./formcite desktop dev` | run the Tauri shell in development |
 | `npm run check` (in `frontend/`) | typecheck the window |
 | `npm run build` (in `frontend/`) | build the window |
