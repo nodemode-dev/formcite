@@ -14,7 +14,7 @@ SERVER_INFO = {
 INSTRUCTIONS = (
     "FormCite holds the person's reference library. Find items with search or list_items, "
     "then format them with cite or bibliography using the item ids. Write tools appear only "
-    "when the person started the server with --allow-write."
+    "when the person allowed writing: --allow-write over stdio, or a token that may write over HTTP."
 )
 
 PARSE_ERROR = -32700
