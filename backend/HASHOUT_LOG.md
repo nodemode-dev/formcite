@@ -1437,6 +1437,20 @@ Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every
 
 `cap` clamps a `limit` to `MAX_LIMIT` (100) instead of refusing it, so a caller asking for 1000 gets 100 and reads the `limit` the answer carries; a limit below 1 is still a 422 from the route. `creators_short` is the display string a picker shows: the authors (or, with none, the first role present), family name or literal, `A`, `A and B`, or `A et al.` from three on. `summary` is the one short item shape shared by search hits and item lists. `search` runs the library's full-text search unchanged and adds the store's snippet to each hit.
 
+### app/services/cite_view.py · items, item, csl, attachments
+- refers-to: app/services/cite_view.py :: _formtxt, item_list, attachment, attachment_list, item_show, item_csl
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`item_list` is `services.library.item_list` with the limit capped, each row the short `summary` plus tags and the notes and attachments counts. `item_show` is `services.library.item_show` without the note bodies (the count `note_count` stays; notes are the person's own writing and no caller asked for them) and with attachments in the cite shape. `attachment` answers name, mime type as `type`, size, `sha256`, mode, whether the file is present, and the absolute `path` only for a `write` token: a path tells a reader where the person's files live and lets it open them outside FormCite, which reading through the service should not grant. `?as=formtxt` answers FormTxt's `sources` shape through `app.record.formtxt.to_sources`, from `items.to_csl`, so the source id is the FormCite item id; on the list it replaces `items` with `sources`.
+
+### app/routers/cite_read.py · items routes
+- refers-to: app/routers/cite_read.py :: AS_PATTERN, item_list, item_show, item_csl
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`as` is a reserved word in Python, so the parameter is `as_` with the query alias `as`; `AS_PATTERN` admits only `formtxt`, anything else is a 422. An unknown `sort` is the store's `Invalid`, so a 422 naming the sorts. An unknown item id is the store's `NotFound`, a 404.
+
 ### app/services/formatting.py · document, format_document
 - refers-to: app/services/formatting.py :: document, format_document
 - kind: explainer

@@ -10,6 +10,7 @@ from app.store.errors import Invalid, NotFound
 GROUP = "cite_read"
 router = APIRouter(prefix="/cite/v1", tags=[GROUP])
 reader = require("read")
+AS_PATTERN = "^formtxt$"
 
 
 def _run(fn: Callable, *args, **kwargs) -> Any:
@@ -34,3 +35,35 @@ def search(
     caller: Caller = Depends(reader),
 ) -> dict:
     return _run(view.search, q, limit, offset)
+
+
+@router.get("/items")
+def item_list(
+    collection: str | None = None,
+    tag: str | None = None,
+    sort: str = "updated",
+    desc: bool = True,
+    limit: int = Query(25, ge=1),
+    offset: int = Query(0, ge=0),
+    as_: str | None = Query(None, alias="as", pattern=AS_PATTERN),
+    caller: Caller = Depends(reader),
+) -> dict:
+    return _run(view.item_list, collection, tag, sort, desc, limit, offset, as_)
+
+
+@router.get("/items/{item_id}")
+def item_show(
+    item_id: str,
+    as_: str | None = Query(None, alias="as", pattern=AS_PATTERN),
+    caller: Caller = Depends(reader),
+) -> dict:
+    return _run(view.item_show, item_id, caller.scope, as_)
+
+
+@router.get("/items/{item_id}/csl")
+def item_csl(
+    item_id: str,
+    as_: str | None = Query(None, alias="as", pattern=AS_PATTERN),
+    caller: Caller = Depends(reader),
+) -> dict:
+    return _run(view.item_csl, item_id, as_)
