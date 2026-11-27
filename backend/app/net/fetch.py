@@ -1,15 +1,16 @@
 import gzip
 import json
 import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
 
 from app.core.config import APP_TITLE, VERSION
-from app.net import pace, services, switches
+from app.net import calllog, pace, services, switches
 from app.net.errors import NetworkError, RemoteNotFound
-from app.store.errors import Invalid
+from app.store.errors import Invalid, NotFound
 
 USER_AGENT = f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite)"
 MAX_BYTES = 5 * 1024 * 1024
@@ -50,6 +51,11 @@ def _read(response) -> bytes:
     return body
 
 
+def _with_status(exc: Exception, status: int) -> Exception:
+    exc.status = status
+    return exc
+
+
 def _request(service_name: str, url: str, params: dict | None, headers: dict | None, timeout: float, accept: str) -> tuple[bytes, str]:
     service = services.get(service_name)
     url = _with_params(url, params)
@@ -58,14 +64,26 @@ def _request(service_name: str, url: str, params: dict | None, headers: dict | N
     pace.wait_turn(service.name, service.interval)
     sent = {"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}
     sent.update(headers or {})
+    started = time.monotonic()
+    status: int | None = None
+    try:
+        body, charset, status = _call(service, url, sent, timeout)
+    except (Invalid, NotFound) as exc:
+        calllog.record(service.name, url, status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
+        raise
+    calllog.record(service.name, url, status=status, error=None, ms=(time.monotonic() - started) * 1000)
+    return body, charset
+
+
+def _call(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
     request = urllib.request.Request(url, headers=sent, method="GET")
     try:
         with _OPENER.open(request, timeout=timeout) as response:
-            return _read(response), response.headers.get_content_charset() or "utf-8"
+            return _read(response), response.headers.get_content_charset() or "utf-8", response.status
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            raise RemoteNotFound(f"{service.name} has no record at that address (404).") from None
-        raise NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}.") from None
+            raise _with_status(RemoteNotFound(f"{service.name} has no record at that address (404)."), 404) from None
+        raise _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code) from None
     except (socket.timeout, TimeoutError):
         raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
     except urllib.error.URLError as exc:
