@@ -356,3 +356,7 @@ From formsubstrate, the toast rule only.
 ## src/styles/scrollbars.css {#src-styles-scrollbars}
 
 Verbatim from formsubstrate.
+
+## src/io/add.ts, src/engine/add.ts, src/ui/add.ts, src/styles/add.css {#src-add}
+
+New in v0.7.0 (2026-11-27). The Add button in the title bar's tools host and its dialog in `#overlay-root`, built once at mount: three sections (by identifier, import, export) inside a body of fixed height (`--fc-add-body-h`), each with a result line of fixed height (`--fc-add-line-h`) that holds the engine's own sentence. Tabs only toggle `hidden`. Busy state uses `delayedIndicator`. Export reads `/api/library/export` raw with `keyHeaders()` and saves it as a download; the unfiled and batch scopes are refused because the route takes only a collection or a tag. The drop target is a fixed element in the overlay root that fades in with opacity and visibility, so nothing moves. A dropped PDF is identified by its stored location, which a plain browser does not expose (`File.path` exists only in some desktop shells); without it the window says so in a toast. Dropped `.bib`, `.ris` and `.json` files are imported as text. Icons are drawn in `ui/add.ts` in the `icons.ts` style. Layer tokens: `--z-overlay` for the dialog, `--z-scrim` for the drop target.
