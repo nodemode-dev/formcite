@@ -92,17 +92,18 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
     setChecked(master, n.enabled);
     setText(masterHint, n.forced_offline ? 'Held off by the FORMCITE_OFFLINE setting of this computer.' : n.enabled ? 'On. Individual services can still be turned off below.' : 'Off. No lookup will run.');
     setDisabled(master, n.forced_offline);
+    const fill = (node: HTMLElement, s: NetService): void => {
+      setText(q(node, '[data-f="name"]'), s.name);
+      setText(q(node, '[data-f="host"]'), s.host);
+      setText(q(node, '[data-f="purpose"]'), s.purpose);
+      const input = q<HTMLInputElement>(node, 'input');
+      setChecked(input, s.enabled);
+      setDisabled(input, !n.enabled || n.forced_offline);
+    };
     patchList(services, n.services, {
       key: (s) => s.name,
-      create: serviceRow,
-      update: (node, s) => {
-        setText(q(node, '[data-f="name"]'), s.name);
-        setText(q(node, '[data-f="host"]'), s.host);
-        setText(q(node, '[data-f="purpose"]'), s.purpose);
-        const input = q<HTMLInputElement>(node, 'input');
-        setChecked(input, s.enabled);
-        setDisabled(input, !n.enabled || n.forced_offline);
-      },
+      create: (s) => { const node = serviceRow(s); fill(node, s); return node; },
+      update: fill,
     });
     setText(servicesEmpty, n.services.length === 0 ? 'No services are declared.' : '');
     setValue(contact, n.contact ?? '');
@@ -120,17 +121,18 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
   };
 
   const showLibraries = (list: LibraryInfo[]): void => {
+    const fill = (node: HTMLElement, l: LibraryInfo): void => {
+      setText(q(node, '[data-f="name"]'), l.name);
+      setText(q(node, '[data-f="root"]'), l.root);
+      const isCurrent = l.name === current;
+      setText(q(node, '[data-f="badge"]'), isCurrent ? 'Current' : '');
+      setClass(node, 'is-current', isCurrent);
+      setDisabled(q<HTMLButtonElement>(node, 'button'), isCurrent);
+    };
     patchList(libs, list, {
       key: (l) => l.name,
-      create: libRow,
-      update: (node, l) => {
-        setText(q(node, '[data-f="name"]'), l.name);
-        setText(q(node, '[data-f="root"]'), l.root);
-        const isCurrent = l.name === current;
-        setText(q(node, '[data-f="badge"]'), isCurrent ? 'Current' : '');
-        setClass(node, 'is-current', isCurrent);
-        setDisabled(q<HTMLButtonElement>(node, 'button'), isCurrent);
-      },
+      create: (l) => { const node = libRow(l); fill(node, l); return node; },
+      update: fill,
     });
     setText(libsEmpty, list.length === 0 ? 'No libraries yet.' : '');
   };
