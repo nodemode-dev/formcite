@@ -139,6 +139,8 @@ def parser() -> argparse.ArgumentParser:
     sub = top.add_subparsers(dest="group", required=True, metavar="GROUP")
     for build in (_library, _item, _collection, _tag, _note, _search):
         build(sub)
+    __import__("app.cli_format", fromlist=["register"]).register(sub)
+    __import__("app.cli_transfer", fromlist=["register"]).register(sub)
     return top
 
 
