@@ -24,6 +24,7 @@ backend/
 ├── boot_backend.bat           dev server, uvicorn --reload (Windows)
 └── app/
     ├── __init__.py            __version__
+    ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
     │   ├── __init__.py        package marker
@@ -32,10 +33,41 @@ backend/
     │   ├── runtime.py         log files, engine lock claim and release
     │   ├── startup.py         process checks, lock rules, shell watch
     │   └── window_key.py      window key, launch code exchange, write guard
-    └── routers/
+    ├── routers/
+    │   ├── __init__.py        package marker
+    │   ├── library.py         library group: /api/library/... over services/library.py
+    │   ├── registry.py        command-group registry, the one place groups are registered
+    │   └── system.py          system group: health, window key, ping
+    ├── services/
+    │   ├── __init__.py        package marker
+    │   └── library.py         command layer: one connection per library, composes the store
+    ├── style/
+    │   ├── __init__.py        get_engine(), the one shared style engine
+    │   ├── engine.py          StyleEngine protocol, StyleEngineUnavailable
+    │   ├── hayagriva_engine.py  backend over the formcite_style Rust module, lazy import
+    │   └── regression/
+    │       ├── __init__.py    package marker
+    │       ├── references.json  18 invented CSL-JSON references
+    │       ├── citations.json   11 citations: single, locator, multi-source
+    │       ├── expected/      one rendered JSON per style, from the pinned engine
+    │       └── run.py         PASS or FAIL per style, --update, --diff
+    └── store/
         ├── __init__.py        package marker
-        ├── registry.py        command-group registry, the one place groups are registered
-        └── system.py          system group: health, window key, ping
+        ├── attachments.py     attachment rows: record, get, list, remove
+        ├── batches.py         import batches
+        ├── collections.py     nested ordered collections, membership
+        ├── db.py              open, migrate, tx, ids, UTC times
+        ├── errors.py          NotFound, Invalid
+        ├── files.py           attachment storage: copy, move, link, by-hash layout
+        ├── items.py           items from CSL-JSON, creators, list, trash, purge
+        ├── libraries.py       library registry at <data>/libraries.json, one current
+        ├── migrations/
+        │   └── 0001_library.sql  schema version 1, every table and the FTS5 index
+        ├── notes.py           Markdown notes per item
+        ├── relations.py       item to item links: cites, related
+        ├── search.py          FTS5 index upkeep and full-text search
+        ├── searches.py        saved searches as JSON rules, rule compiler
+        └── tags.py            tags and item tags
 ```
 
 ---
@@ -48,6 +80,7 @@ backend/
 - [boot_backend and boot_backend.bat](#boot-backend)
 - [.env.example](#env-example)
 - [app/__init__.py](#app-init)
+- [app/cli.py](#app-cli)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
 - [app/core/config.py](#app-core-config)
@@ -56,8 +89,26 @@ backend/
 - [app/core/startup.py](#app-core-startup)
 - [app/core/window_key.py](#app-core-window-key)
 - [app/routers/__init__.py](#app-routers-init)
+- [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
+- [app/services/library.py](#app-services-library)
+- [app/store/attachments.py](#app-store-attachments)
+- [app/store/batches.py](#app-store-batches)
+- [app/store/collections.py](#app-store-collections)
+- [app/store/db.py](#app-store-db)
+- [app/store/errors.py](#app-store-errors)
+- [app/store/files.py](#app-store-files)
+- [app/store/items.py](#app-store-items)
+- [app/store/libraries.py](#app-store-libraries)
+- [app/store/migrations/0001_library.sql](#app-store-migrations)
+- [app/store/notes.py](#app-store-notes)
+- [app/store/relations.py](#app-store-relations)
+- [app/store/search.py](#app-store-search)
+- [app/store/searches.py](#app-store-searches)
+- [app/store/tags.py](#app-store-tags)
+- [app/style/hayagriva_engine.py](#app-style-hayagriva-engine)
+- [app/style/regression/run.py](#app-style-regression-run)
 
 ---
 
@@ -137,6 +188,17 @@ Dev server: `uvicorn app.main:app --reload` on `FORMCITE_HOST` (127.0.0.1) and `
 - logged: v0.1.0 · 2026-11-26
 
 Single version site for the engine; `config.VERSION` and `/api/health` read it.
+
+---
+
+## app/cli.py {#app-cli}
+
+### app/cli.py · verbs and output
+- refers-to: app/cli.py :: parser, main, _from_caller
+- kind: explainer
+- logged: v0.3.0 · 2026-11-27
+
+Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from `backend/`), in-process against the current library; no engine needed. Groups: `library list|new|use`, `item add|show|list|edit|trash|restore|purge|attach`, `collection new|list|add|remove`, `tag add|remove|list`, `note add|list`, `search`. Each verb stores `run` (a service call) and `say` (the stderr sentence) with `set_defaults`. Success: JSON on stdout, one sentence on stderr, exit 0. Store, file and library errors: one sentence on stderr, exit 1; argparse usage errors exit 2. Because the launcher changes directory, `item attach` resolves a relative PATH against `FORMCITE_CALLER_DIR`, which the root `formcite` exports. `close_all` runs in `finally` so the WAL is checkpointed on exit.
 
 ---
 
@@ -246,6 +308,17 @@ Empty package marker, verbatim from FormTxt.
 
 ---
 
+## app/routers/library.py {#app-routers-library}
+
+### app/routers/library.py · routes and errors
+- refers-to: app/routers/library.py :: router, _run
+- kind: explainer
+- logged: v0.3.0 · 2026-11-27
+
+Thin HTTP skin over `app/services/library.py`, prefix `/api/library`. Reads are GET; every change is POST, PATCH or DELETE, so `WindowKeyGuard` in `main.py` demands the `x-formcite-window-key` header (403 without it) before the route runs. `_run` maps store `NotFound` and `UnknownLibrary` to 404, `DuplicateLibrary` to 409, and `Invalid`, every `files.FileStoreError` and other `LibraryError` to 422. Creates answer 201. `DELETE /collections/{id}/items`, `/items/{id}/tags` and `/items/{id}/relations` take a JSON body. `GET /searches/preview?rules=<json>` runs unsaved rules as a read. `/searches/preview` is declared before `/searches/{search_id}` so the path matcher does not take `preview` for an id. Batches are not exposed yet (the import slice owns them).
+
+---
+
 ## app/routers/registry.py {#app-routers-registry}
 
 ### app/routers/registry.py · register, mount
@@ -253,7 +326,7 @@ Empty package marker, verbatim from FormTxt.
 - kind: explainer
 - logged: v0.1.0 · 2026-11-26
 
-One module per command group under `app/routers/`, each exposing `GROUP` (its name) and `router`. The `register(...)` lines at the end of this file are the one place groups are listed; a duplicate name raises. `mount` includes each router under `/api`. Adding a group: new module plus one import and one `register` line here; `main.py` does not change. Only `system` is registered now.
+One module per command group under `app/routers/`, each exposing `GROUP` (its name) and `router`. The `register(...)` lines at the end of this file are the one place groups are listed; a duplicate name raises. `mount` includes each router under `/api`. Adding a group: new module plus one import and one `register` line here; `main.py` does not change. Registered: `system`, and `library` since v0.3.0.
 
 ---
 
@@ -272,3 +345,221 @@ One module per command group under `app/routers/`, each exposing `GROUP` (its na
 - logged: v0.1.0 · 2026-11-26
 
 `GET /api/version`, `GET /api/capabilities`, `GET` and `POST /api/settings` (with the Pexels key and secret store) were not ported; they depend on settings, stock and secrets code FormCite does not have.
+
+---
+
+## app/services/library.py {#app-services-library}
+
+### app/services/library.py · connections and locking
+- refers-to: app/services/library.py :: _lock, _conns, _session, close_all
+- kind: rationale
+- logged: v0.3.0 · 2026-11-27
+
+The one command layer both `routers/library.py` and `cli.py` call; it imports neither FastAPI nor argparse. Each call reads the current library from `libraries.current()` (so a `library use` from the command line is seen by a running engine on its next request) and reuses one `db.open` connection per `db_path` for the process. FastAPI runs sync routes on a thread pool and the connection is shared (`check_same_thread=False`), so every public function holds the module `RLock`. WAL lets the command line write beside a running engine; `busy_timeout` covers the overlap.
+
+### app/services/library.py · key=value fields
+- refers-to: app/services/library.py :: pairs_to_fields, fields_to_csl, parse_name, FIELD_ALIASES
+- kind: explainer
+- logged: v0.3.0 · 2026-11-27
+
+`container`/`journal`, `doi`, `url`, `isbn`, `issn`, `pmid`, `pmcid` map to their CSL names; any other key is used as given. `year`, `date` or `issued` become `issued.date-parts` (`2021-05` gives `[[2021, 5]]`; non-numeric text becomes `raw`). Name roles (`items.NAME_ROLES`) accept "Family, Given", several separated by `;` or by repeating the key; a name without a comma is kept whole as `literal` (organisations). On edit the fields merge into the stored CSL; a name role given replaces that role's whole list; an empty value removes the field.
+
+### app/services/library.py · attachments and shared files
+- refers-to: app/services/library.py :: attachment_add, _release_files, item_purge, trash_empty, attachment_remove
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-27
+
+`attachment_add` runs `files.store` and `attachments.record` inside one `db.tx`; if recording fails the stored file is released again. `files.store` dedups by hash, so two rows can point at one stored file: `_release_files` deletes a stored file only when `attachments.by_sha256` shows no other copy or move row for that hash (link rows never own a stored file and are skipped). A `move` whose record then fails has already removed the source; the copy stays in the files folder only if another row shares it.
+
+---
+
+## app/store/attachments.py {#app-store-attachments}
+
+### app/store/attachments.py · record, remove
+- refers-to: app/store/attachments.py :: record, remove, by_sha256
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Rows only, no filesystem work. `record` takes exactly the fields `files.py` returns; `link` needs `source_path`, `copy` and `move` need `rel_path`. `remove` returns the deleted row so the caller can then call `files.remove`; because `files.py` stores identical content once, call `by_sha256` first and only remove the file when no other row shares the hash. Recording or removing bumps the item's `updated_at`.
+
+---
+
+## app/store/batches.py {#app-store-batches}
+
+### app/store/batches.py · batches
+- refers-to: app/store/batches.py :: create, get, list_batches, delete
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+An import run creates one batch and passes its id to `items.create(batch_id=...)`. `item_count` counts trashed items too. Deleting a batch keeps its items and clears their `batch_id` (foreign key `ON DELETE SET NULL`).
+
+---
+
+## app/store/collections.py {#app-store-collections}
+
+### app/store/collections.py · nesting and order
+- refers-to: app/store/collections.py :: create, move, delete, tree
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+`position` orders siblings under one parent; `create` appends, `move` reinserts at `position` and renumbers the siblings from 0. `move` refuses a parent that is the collection itself or one of its descendants (recursive CTE in `_ancestors`). Delete cascades to child collections and memberships, never to items. `item_count` leaves out trashed items. `items.list_items(collection_id=..., recursive=True)` includes items of descendant collections.
+
+---
+
+## app/store/db.py {#app-store-db}
+
+### app/store/db.py · open, migrate, tx
+- refers-to: app/store/db.py :: open, migrate, tx, new_id
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+Connection setup follows formDAM `db.py` `connect` (WAL, foreign keys, busy timeout, Row factory) without its thread-local cache: the caller owns the connection. Opened with `isolation_level=None` so `tx` controls transactions itself: `BEGIN IMMEDIATE` at the outermost level, a `SAVEPOINT` when already inside one, so every store function is atomic alone and several can be grouped in one outer `tx`. Migrations are `migrations/NNNN_name.sql`, applied in number order, each in its own transaction with its `schema_version` row; formDAM kept them as an inline dict, FormCite keeps them as files. `open` shadows the builtin inside this module only; nothing in it uses the builtin. Ids: 7 random bytes, base32, first 10 characters, lowercased (50 bits).
+
+---
+
+## app/store/errors.py {#app-store-errors}
+
+### app/store/errors.py · errors
+- refers-to: app/store/errors.py :: NotFound, Invalid
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+`NotFound` subclasses `LookupError` and `Invalid` subclasses `ValueError`; routes map them to 404 and 422 (or 400).
+
+---
+
+## app/store/files.py {#app-store-files}
+
+### app/store/files.py · layout and store
+- refers-to: app/store/files.py :: store, _slot, _place
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Logic taken from formDAM `services/libraryfs.py` (`sha256_of`, `import_one` copy/move/reference, `consolidate`, `abs_path`); classification, media info, metadata, sidecars, batches and filing by date were left out. Copy and move stream the source into `files/.staging/` while hashing it, then place it at `files/<sha[:2]>/<sha>/<safe name>`; `rel_path` is relative to the library root and starts with `files/`. One file per hash folder: storing content that is already there reuses the existing file (its name stays the first one stored) and only `name` in the returned dict carries the new file name. Placement uses `os.link` (fails rather than overwrite), falling back to a rename only when the target does not exist. Move deletes the source only after placement succeeds. Link mode hashes the file and records its resolved absolute path; nothing is copied. Sources that are folders, missing, non-regular, or already inside the library's `files/` are refused. `store` takes an optional `name` so `consolidate` keeps the attachment's recorded name.
+
+### app/store/files.py · abs_path, remove, consolidate
+- refers-to: app/store/files.py :: abs_path, remove, consolidate
+- kind: warning-context
+- logged: v0.3.0 · 2026-11-26
+
+`row` is any mapping (dict or `sqlite3.Row`) with the store dict keys. `abs_path` refuses an absolute `rel_path` and any path that resolves outside `files/` (PathEscape). `remove` never touches a linked original (returns False) and removes the stored file plus its empty hash folders; because identical content is stored once, the caller must check that no other attachment row shares the `sha256` before calling it. `consolidate` refuses with HashMismatch when the linked file changed since it was attached, and returns the row unchanged as a plain dict for a row that is not linked.
+
+---
+
+## app/store/items.py {#app-store-items}
+
+### app/store/items.py · CSL-JSON as the source of truth
+- refers-to: app/store/items.py :: from_csl, to_csl, create, update
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+`items.csl` holds the full CSL-JSON object (its `id` stripped; `to_csl` puts the item id back). `from_csl` derives every indexed column and the `creators` rows from it, so `update` takes a whole CSL object and rewrites all of them. `issued` becomes `YYYY`, `YYYY-MM` or `YYYY-MM-DD` from `date-parts`, else the `raw` or `literal` text. `first_creator` is the first author (else the first name of any role), for sorting. `NAME_ROLES` is the CSL name variable list; names under other keys stay in `csl` but get no `creators` rows. A missing `type` becomes `document`.
+
+### app/store/items.py · list, trash, purge
+- refers-to: app/store/items.py :: list_items, trash, restore, purge, empty_trash
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+`list_items` returns `{items, total, limit, offset}`; `limit` is capped at 500; sort keys are `updated`, `created`, `title`, `year`, `creator`, `type`. `where` is a compiled `(sql, params)` pair from `searches.compile_rules`. Trash sets `trashed_at` and drops the FTS row; restore clears it and reindexes. `purge` deletes the item and, by cascade, its creators, tags links, notes, relations, memberships and attachment rows, and returns the attachment rows so the caller can delete stored files (see attachments.py on shared hashes).
+
+### app/store/items.py · _creators rejects a non-list name role
+- refers-to: app/store/items.py :: _creators (top of the role loop)
+- kind: rationale
+- logged: v0.3.0 · 2026-11-27
+
+Found while wiring the routes: `{"author": "bad"}` was skipped silently and stored in `csl`, which a CSL processor later rejects. A name role that is present and not a list now raises `Invalid` (422 over HTTP). Missing roles are still skipped.
+
+---
+
+## app/store/libraries.py {#app-store-libraries}
+
+### app/store/libraries.py · registry
+- refers-to: app/store/libraries.py :: _loaded, _write, create, use, forget
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Pattern from formDAM `libraries.py` (registry JSON, a current library, forget never deletes), keyed by name instead of path. Registry at `<data>/libraries.json` (`config.data_dir()`, so `FORMCITE_DATA_DIR` or `~/FormCite`): `{"current": name, "libraries": [{"name", "root"}]}`, written to a temp file, fsynced, then `os.replace`d. An empty or unreadable registry makes the default `Library` at `<data>/Library`; a current name that no longer exists falls back to the first entry. Names: 1 to 64 of letters, digits, space, `.`, `-`, `_`, starting with a letter or digit, not ending with a dot, unique without regard to case; two libraries may not share a root. `create` does not switch; `use` does. Forgetting the last library leaves an empty list, so the next call recreates the default entry. A module lock serializes registry changes within one process only.
+
+---
+
+## app/store/migrations/0001_library.sql {#app-store-migrations}
+
+### app/store/migrations/0001_library.sql · schema version 1
+- refers-to: app/store/migrations/0001_library.sql :: whole file
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Every table, index and the `items_fts` FTS5 table, described column by column in `docs/SCHEMA.md`. Child tables cascade on item delete. A later change is a new numbered file; never edit an applied one. The file must not contain `BEGIN` or `COMMIT`: `db.migrate` wraps it.
+
+---
+
+## app/store/notes.py {#app-store-notes}
+
+### app/store/notes.py · notes
+- refers-to: app/store/notes.py :: create, update, delete, for_item
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Body is stored as Markdown text, not rendered. Every write reindexes the item, so note words are searchable, and bumps the item's `updated_at`.
+
+---
+
+## app/store/relations.py {#app-store-relations}
+
+### app/store/relations.py · relations
+- refers-to: app/store/relations.py :: add, remove, for_item
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Directed: `cites` reads from cites to. `related` is stored one way too; `for_item` returns both `outgoing` and `incoming`, so a UI can show it as mutual. Self links are refused, duplicates ignored.
+
+---
+
+## app/store/search.py {#app-store-search}
+
+### app/store/search.py · index upkeep
+- refers-to: app/store/search.py :: reindex_item, rebuild, search, fts_query
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+`items_fts` is a plain FTS5 table (not external content) with one row per item not in the trash. Every store write that changes indexed text calls `reindex_item` inside its own `tx`, so the index commits or rolls back with the data. `reindex_item` deletes the row and writes it again only when the item is not trashed, which is how trashed items never match. `fts_query` keeps only word characters and turns each word into a quoted prefix term, so user text cannot inject FTS syntax; all words must match. `search` returns `{items, total, query}` ranked by bm25, each item with a `snippet` marking hits in `[` `]`. `rebuild` rewrites the whole index.
+
+---
+
+## app/store/searches.py {#app-store-searches}
+
+### app/store/searches.py · rules
+- refers-to: app/store/searches.py :: parse_rules, compile_rules, run_rules, run
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+Pattern from formDAM smart albums (`rules_json` parsed by `services/query.parse_spec`): rules are stored as JSON and compiled to SQL at run time. Shape `{"match": "all"|"any", "rules": [{"field", "op", "value"}]}`. `text` uses FTS; `creator` matches family, given or literal; `tag` and `collection` take a name and an id; `year` and `added` compare with `is`, `gte`, `lte`; `has_attachment` and `has_note` take a true or false value; `is_not` negates. Values go in as parameters, never into the SQL text. Trashed items are left out by `list_items`.
+
+---
+
+## app/store/tags.py {#app-store-tags}
+
+### app/store/tags.py · tags
+- refers-to: app/store/tags.py :: add, remove, rename, delete, list_tags
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+Tag names are unique without regard to case (`COLLATE NOCASE`); the first spelling stored is kept. Renaming onto an existing name merges the two tags. Every change reindexes the affected items. `list_tags` counts only items not in the trash.
+
+## app/style/hayagriva_engine.py {#app-style-hayagriva-engine}
+
+### app/style/hayagriva_engine.py · HayagrivaEngine._load
+- refers-to: app/style/hayagriva_engine.py :: _load, UNAVAILABLE
+- kind: rationale
+- logged: v0.3.0 · 2026-11-26
+
+`formcite_style` is imported on first use, once, and an ImportError becomes "unavailable" so the engine boots on machines without the Rust build (CI). Nothing registers the style engine yet. The Rust side (`native/formcite-style/src/lib.rs`) renders every reference as a hidden citation after the real ones, so the bibliography lists all items passed in; only the first `len(citations)` rendered citations are returned. Pin, interface and bump steps: `docs/STYLE_ENGINE.md`.
+
+## app/style/regression/run.py {#app-style-regression-run}
+
+### app/style/regression/run.py · main
+- refers-to: app/style/regression/run.py :: STYLES, main
+- kind: explainer
+- logged: v0.3.0 · 2026-11-26
+
+The owner asked for this regression set in words. Styles: `apa`, `modern-language-association`, `chicago-author-date`, `ieee` (the four FormTxt has), en-US. Expected files are byte compared after `json.dumps(indent=2)`; they record what Hayagriva 0.10.1 renders, quirks included (see `docs/STYLE_ENGINE.md`).
