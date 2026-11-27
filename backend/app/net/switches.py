@@ -8,9 +8,11 @@ from typing import Any
 from app.core.config import data_dir
 from app.net import services
 from app.net.errors import NetworkOff
+from app.store.errors import Invalid
 
 FILE_NAME = "network.json"
 OFFLINE_ENV = "FORMCITE_OFFLINE"
+CONTACT_ENV = "FORMCITE_CONTACT_EMAIL"
 
 _LOCK = threading.Lock()
 
@@ -52,7 +54,34 @@ def state() -> dict[str, Any]:
         "enabled": data.get("enabled", True) is not False,
         "forced_offline": forced_offline(),
         "services_off": sorted(str(n) for n in off) if isinstance(off, list) else [],
+        "contact": _valid_contact(data.get("contact")) or _valid_contact(os.environ.get(CONTACT_ENV)),
     }
+
+
+def _valid_contact(value: Any) -> str | None:
+    text = str(value or "").strip()
+    name, at, domain = text.partition("@")
+    if not at or not name or "." not in domain or any(c.isspace() or c in "<>()," for c in text) or len(text) > 254:
+        return None
+    return text
+
+
+def contact() -> str | None:
+    return state()["contact"]
+
+
+def set_contact(value: str | None) -> dict[str, Any]:
+    text = str(value or "").strip()
+    if text and _valid_contact(text) is None:
+        raise Invalid(f"{text!r} is not an email address FormCite can send as a contact.")
+    with _LOCK:
+        data = _read()
+        if text:
+            data["contact"] = text
+        else:
+            data.pop("contact", None)
+        _write(data)
+    return state()
 
 
 def service_enabled(name: str) -> bool:
