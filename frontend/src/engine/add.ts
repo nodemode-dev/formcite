@@ -85,9 +85,9 @@ export class Adding {
     }
   }
 
-  async identify(path: string): Promise<Outcome> {
+  async identify(source: string | File): Promise<Outcome> {
     try {
-      const r = await io.identifyPath(path);
+      const r = typeof source === 'string' ? await io.identifyPath(source) : await io.identifyUpload(source);
       if (r.added && r.item) this.library.itemsAdded([r.item.id]);
       else if (r.duplicate_of) this.library.itemChanged(r.duplicate_of);
       if (!r.found) return { ok: false, text: r.message };

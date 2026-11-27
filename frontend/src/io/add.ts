@@ -40,6 +40,20 @@ export const importText = (text: string, format: string | null) =>
 export const listFormats = () => api.get<FormatInfo[]>('/library/formats');
 export const identifyPath = (path: string) => api.post<IdentifyResult>('/library/identify', { path });
 
+export async function identifyUpload(file: File): Promise<IdentifyResult> {
+  const res = await fetch(`/api/library/identify/upload?name=${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    headers: { ...keyHeaders(), 'content-type': 'application/pdf' },
+    body: file,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { detail = String((await res.json()).detail ?? detail); } catch { void 0; }
+    throw new EngineError(detail, res.status);
+  }
+  return res.json() as Promise<IdentifyResult>;
+}
+
 export async function exportText(format: string, scope: ExportScope): Promise<string> {
   const p = new URLSearchParams({ format });
   if (scope.collection) p.set('collection', scope.collection);
