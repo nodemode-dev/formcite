@@ -44,14 +44,19 @@ Setting the environment variable `FORMCITE_OFFLINE=1` forces the network off for
 
 ## Services the lookup modules register
 
-Filled from what the lookup modules declare when this page was written. The engine always answers the current list at `GET /api/network/services`, and `./formcite cli network list` prints it.
+Filled from what the lookup modules declared when this page was written. The DOI lookup relies on redirects: `doi.org` sends the request on to `api.crossref.org` or `data.crosscite.org`, which is allowed because both hosts are declared. The engine always answers the current list at `GET /api/network/services`, and `./formcite cli network list` prints it.
 
 | Name | Host | Purpose | Its documentation | Gap |
 |---|---|---|---|---|
 | `arxiv` | `export.arxiv.org` | a preprint's title, authors, dates, abstract and categories by arXiv id | https://info.arxiv.org/help/api/user-manual.html | 3 s |
+| `crosscite` | `data.crosscite.org` | CSL-JSON of a DataCite DOI, where doi.org redirects a content negotiation request | https://citation.doi.org/docs.html | 1 s |
+| `crossref` | `api.crossref.org` | metadata of a Crossref DOI: the CSL-JSON doi.org redirects to, and the REST API works route | https://www.crossref.org/documentation/retrieve-metadata/rest-api/ | 1 s |
+| `datacite` | `api.datacite.org` | metadata of a DataCite DOI through the DataCite REST API | https://support.datacite.org/docs/api-get-doi | 1 s |
+| `doi-org` | `doi.org` | a DOI by content negotiation for CSL-JSON; doi.org redirects to the agency that registered it | https://citation.doi.org/docs.html | 1 s |
 | `openlibrary` | `openlibrary.org` | book records by ISBN, through the Open Library Books API | https://openlibrary.org/dev/docs/api/books | 1 s |
+| `pubmed` | `eutils.ncbi.nlm.nih.gov` | PubMed records by PubMed ID (NCBI E-utilities EFetch) | https://www.ncbi.nlm.nih.gov/books/NBK25499/ | 0.4 s |
 
-Services for DOI and PubMed lookup were still being written when this page was made. For the rest, read the `net.register(...)` calls at the top of each file in `backend/app/lookup/` (`doi.py`, `pubmed.py` and the others), and `docs/LOOKUP.md`.
+The `net.register(...)` calls at the top of `backend/app/lookup/arxiv.py`, `doi.py`, `isbn.py` and `pubmed.py` are the source of this table; read them, and `docs/LOOKUP.md`, for anything added later.
 
 ## How to add a service
 
