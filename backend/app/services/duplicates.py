@@ -1,5 +1,6 @@
 import sqlite3
 
+from app.services import library
 from app.store import collections, items, matchkeys, tags
 from app.store.db import tx
 from app.store.errors import Invalid
@@ -176,3 +177,29 @@ def merge(conn: sqlite3.Connection, keep_id: str, other_ids: list[str]) -> dict:
         items.touch(conn, keep_id)
         reindex_item(conn, keep_id)
     return {"kept": keep_id, "trashed": others, "filled": filled, **moved}
+
+
+SUMMARY = ("id", "title", "year", "first_creator", "doi", "created_at")
+
+
+def _summaries(conn: sqlite3.Connection, ids: list[str]) -> list[dict]:
+    return [{k: found[k] for k in SUMMARY} for found in items.get_many(conn, ids)]
+
+
+def duplicates_list() -> dict:
+    with library._session() as (_, conn):
+        found = groups(conn)
+        return {"groups": [_summaries(conn, g) for g in found], "count": len(found)}
+
+
+def duplicates_check(csl: dict) -> dict:
+    with library._session() as (_, conn):
+        ids = find_for(conn, csl)
+        return {"matches": _summaries(conn, ids)}
+
+
+def duplicates_merge(keep_id: str, other_ids: list[str]) -> dict:
+    with library._session() as (_, conn):
+        result = merge(conn, keep_id, other_ids)
+        result["item"] = library._detail(conn, keep_id)
+        return result

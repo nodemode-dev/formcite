@@ -573,6 +573,13 @@ The incoming CSL-JSON goes through `items.from_csl` so its title, year, DOI and 
 
 One outer `tx`, so the store functions it calls (`items.update`, `items.trash`) nest as savepoints and any refusal rolls the whole merge back. `_check` refuses an empty list, the kept id among the others, a kept item in the trash, and unknown ids (404). `_fill` copies every CSL field the kept item lacks (absent, empty string, empty list or object) from the others in the order given, first one wins, and reports which item each came from. Tags and collection memberships are copied with `INSERT OR IGNORE` and removed from the others, so the answer lists only the ones that are new on the kept item. Notes and attachments change owner in place, so the files on disk do not move. A relation touching a merged item is re-pointed at the kept item; one that would end up inside the group (the kept item to itself, or between merged items) is dropped, and the answer lists only relations that were added. The others go to the trash, not purged, so a wrong merge can be undone by restoring them and moving things back by hand.
 
+### app/services/duplicates.py · session wrappers
+- refers-to: app/services/duplicates.py :: duplicates_list, duplicates_check, duplicates_merge, _summaries
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The route and command-line entry points. They borrow `library._session` (the current library's shared connection under the module lock) and `library._detail` rather than open a second connection, because `services/library.py` belongs to another slice and adding public names there was out of scope; if those helpers are ever renamed, these three functions follow. Groups and matches come back as short summaries (`SUMMARY`), and a merge answer carries the kept item in full.
+
 ---
 
 ## app/services/formatting.py {#app-services-formatting}
