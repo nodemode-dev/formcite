@@ -33,6 +33,11 @@ backend/
     │   ├── runtime.py         log files, engine lock claim and release
     │   ├── startup.py         process checks, lock rules, shell watch
     │   └── window_key.py      window key, launch code exchange, write guard
+    ├── record/
+    │   ├── __init__.py        package marker
+    │   ├── fields.py          CSL field table, kinds, item types
+    │   ├── normalize.py       normalize(), validate() for one CSL record
+    │   └── formtxt.py         to_sources(), from_sources(): FormTxt sources shape
     ├── routers/
     │   ├── __init__.py        package marker
     │   ├── library.py         library group: /api/library/... over services/library.py
@@ -88,6 +93,9 @@ backend/
 - [app/core/runtime.py](#app-core-runtime)
 - [app/core/startup.py](#app-core-startup)
 - [app/core/window_key.py](#app-core-window-key)
+- [app/record/fields.py](#app-record-fields)
+- [app/record/normalize.py](#app-record-normalize)
+- [app/record/formtxt.py](#app-record-formtxt)
 - [app/routers/__init__.py](#app-routers-init)
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
@@ -299,6 +307,17 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - logged: v0.1.0 · 2026-11-26
 
 `STDOUT_ENV`, `LINE`, `stdout_mode`, `require` (FastAPI dependency), `socket_window` (websocket first-message key check), the `secondClaim` flag and the `/mcp` and `/api/reports/run` open paths were not ported: no stdout key handoff, websocket, MCP or reports route exists in FormCite yet.
+
+---
+
+## app/record/fields.py {#app-record-fields}
+
+### app/record/fields.py · FIELDS, ITEM_TYPES
+- refers-to: app/record/fields.py :: FIELDS, fields_for
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+One row per CSL-JSON variable FormCite understands: (variable, kind, item types or ALL). Kinds drive normalize.py: name lists, dates as date-parts, numbers (page, volume, issue, edition) and plain text. The type column says where an editor form should offer the field; it never rejects a field on another type, since CSL-JSON allows any variable on any type. ITEM_TYPES is the CSL 1.0.2 type list.
 
 ---
 
