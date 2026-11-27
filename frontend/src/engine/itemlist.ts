@@ -2,6 +2,7 @@ import type { Library } from './library';
 import { fetchPosition, fetchRow, fetchRows, isUnknown, type PositionAnswer, type Row, type RowPosition, type RowQuery } from '../io/itemlist';
 
 export const PAGE = 200;
+const INSERT_MAX = 12;
 
 export interface ListSink {
   reset(total: number): void;
@@ -145,6 +146,7 @@ export class ItemListModel {
     const gen = this.generation;
     const fresh = Array.from(new Set(ids)).filter((id) => this.indexOf(id) < 0);
     if (!fresh.length) return;
+    if (fresh.length > INSERT_MAX || this.total === 0) { this.reload(); return; }
     let answers: PositionAnswer[];
     try { answers = await Promise.all(fresh.map((id) => fetchPosition(id, this.where()))); } catch (e) {
       if (gen === this.generation) this.sink.error(e instanceof Error ? e.message : String(e));
