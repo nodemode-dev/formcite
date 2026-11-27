@@ -187,8 +187,23 @@ async function commitRename(pane: Pane, row: HTMLElement): Promise<void> {
   }
 }
 
+async function commitCreate(pane: Pane, row: HTMLElement): Promise<void> {
+  const input = row.querySelector<HTMLInputElement>('.fc-side-edit');
+  if (!input || !row.classList.contains('is-editing')) return;
+  const name = cleanName(input.value);
+  endEdit(row);
+  if (!name) return;
+  try {
+    const made = await sideApi.createCollection(name);
+    pane.engine.library.collectionsChanged();
+    pane.engine.library.setScope({ kind: 'collection', id: made.id, label: made.name });
+  } catch (err) {
+    showError(pane, row, err);
+  }
+}
+
 function commitEdit(pane: Pane, row: HTMLElement): Promise<void> {
-  return commitRename(pane, row);
+  return row.dataset.kind === 'new' ? commitCreate(pane, row) : commitRename(pane, row);
 }
 
 const armed = new WeakMap<HTMLElement, number>();
@@ -248,7 +263,11 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   setText(unfiled.querySelector('.fc-side-name'), 'Unfiled');
   unfiled.dataset.scope = scopeKey({ kind: 'unfiled', id: '' });
   fixed.append(all, unfiled);
-  collMsg.before(fixed, tree);
+  const newRow = el<HTMLDivElement>(`<div class="fc-side-row fc-side-new" data-kind="new">
+    <button type="button" class="fc-side-entry fc-side-add">${sideIcon('plus')}<span class="fc-side-name">New collection</span><span class="fc-side-count"></span></button>
+    <input class="fc-side-edit" type="text" tabindex="-1" maxlength="200" aria-label="New collection name" placeholder="Collection name" spellcheck="false">
+  </div>`);
+  collMsg.before(fixed, tree, newRow);
 
   const tagSec = q(host, '[data-section="tags"]');
   const tagMsg = q(tagSec, '.fc-empty');
@@ -270,6 +289,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     }
     const entry = target.closest('.fc-side-entry');
     if (!entry) return;
+    if (entry.classList.contains('fc-side-add')) { startEdit(newRow, ''); return; }
     const row = entry.closest<HTMLElement>('.fc-side-row');
     if (row) pick(pane, row);
   });
