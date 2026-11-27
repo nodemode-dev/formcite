@@ -4,6 +4,8 @@ from app.routers import library, system
 from app.routers import transfer
 from app.routers import duplicates
 from app.routers import format as format_routes
+from app.routers import lookup as lookup_routes
+from app.routers import network
 
 PREFIX = "/api"
 GROUPS: dict[str, APIRouter] = {}
@@ -25,3 +27,4 @@ register(library.GROUP, library.router)
 register(transfer.GROUP, transfer.router)
 register(duplicates.GROUP, duplicates.router)
 register(format_routes.GROUP, format_routes.router)
+register(lookup_routes.GROUP, lookup_routes.router)
