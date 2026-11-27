@@ -5,7 +5,6 @@
   --fc-side-actions-w: 48px;
 }
 
-.fc-sb-head { grid-template-columns: 20px minmax(0, 1fr) auto; }
 .fc-sb-live { display: inline-grid; grid-auto-flow: column; align-items: center; column-gap: var(--space-1); color: var(--text-faint); font-size: var(--fs-11); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fc-sb-dot { width: var(--size-dot); height: var(--size-dot); border-radius: var(--radius-pill); background: var(--warn); contain: strict; }
 .fc-sb-dot[data-state="live"] { background: var(--ok); }
