@@ -19,3 +19,13 @@
 .fc-add-x { width: var(--ctl-md); height: var(--ctl-md); display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
 .fc-add-x:hover { background: var(--bg-hover); color: var(--text-primary); }
 .fc-add-body { height: var(--fc-add-body-h); }
+.fc-add-sec { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; }
+.fc-add-sec[hidden] { display: none; }
+.fc-add-label { color: var(--text-secondary); }
+.fc-add-row { display: flex; gap: var(--space-2); align-items: center; }
+.fc-add-input, .fc-add-select { height: var(--ctl); padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; min-width: 0; }
+.fc-add-input { flex: 1; }
+.fc-add-line { height: var(--fc-add-line-h); margin: 0; overflow: hidden; color: var(--text-secondary); transition: opacity 120ms; }
+.fc-add-line.is-error { color: var(--danger-text); }
+.fc-add-sec.is-busy .fc-add-line { opacity: 0.5; }
+.fc-add-sec.is-busy .fc-btn { cursor: progress; }

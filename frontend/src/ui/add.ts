@@ -1,6 +1,6 @@
 import type { Engine } from '../engine';
 import { Adding } from '../engine/add';
-import { el, q, setClass, setHidden, setText } from './dom';
+import { delayedIndicator, el, q, setClass, setHidden, setText } from './dom';
 
 const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
 const PLUS = `<svg ${S}><path d="M12 5v14M5 12h14"/></svg>`;
@@ -46,5 +46,43 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   for (const c of dlg.querySelectorAll('[data-close]')) c.addEventListener('click', close);
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-  void body; void setText; void adding;
+  sections.set('id', mountIdentifier(adding, body));
+  show('id');
+}
+
+function busy(node: HTMLElement): () => void {
+  return delayedIndicator(() => setClass(node, 'is-busy', true), () => setClass(node, 'is-busy', false));
+}
+
+function say(line: HTMLElement, ok: boolean, text: string): void {
+  setClass(line, 'is-error', !ok);
+  setText(line, text);
+}
+
+function mountIdentifier(adding: Adding, body: HTMLElement): HTMLElement {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="id">
+  <label class="fc-add-label" for="fc-add-id">DOI, arXiv id, ISBN or PubMed ID</label>
+  <div class="fc-add-row">
+    <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="10.1000/xyz123, arXiv:2301.00001, PMID: 123">
+    <button type="button" class="fc-btn" data-act="preview">Look up</button>
+    <button type="button" class="fc-btn is-primary" data-act="add">Add</button>
+  </div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const input = q<HTMLInputElement>(s, 'input');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  const run = async (act: 'preview' | 'add'): Promise<void> => {
+    const text = input.value.trim();
+    if (!text) { say(line, false, 'Type an identifier first.'); return; }
+    const stop = busy(s);
+    const r = act === 'add' ? await adding.add(text) : await adding.preview(text);
+    stop();
+    say(line, r.ok, r.text);
+  };
+  q(s, '[data-act="preview"]').addEventListener('click', () => void run('preview'));
+  q(s, '[data-act="add"]').addEventListener('click', () => void run('add'));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') void run('add'); });
+  return s;
 }
