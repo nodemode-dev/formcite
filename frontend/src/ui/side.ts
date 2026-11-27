@@ -286,6 +286,19 @@ function commitEdit(pane: Pane, row: HTMLElement): Promise<void> {
 
 const armed = new WeakMap<HTMLElement, number>();
 
+function focusNeighbor(pane: Pane, row: HTMLElement): void {
+  const list = row.parentElement;
+  const visible = list ? (Array.from(list.children) as HTMLElement[]).filter((r) => r === row || !r.classList.contains('is-folded')) : [];
+  const at = visible.indexOf(row);
+  const depth = (r: HTMLElement): number => Number(r.style.getPropertyValue('--fc-side-depth') || 0);
+  const target = visible.slice(at + 1).find((r) => depth(r) <= depth(row)) ?? visible[at - 1];
+  const btn = target?.querySelector<HTMLElement>('.fc-side-entry')
+    ?? (list === pane.tree ? q(pane.tree.parentElement ?? pane.tree, '.fc-side-add') : pane.fixed.querySelector<HTMLElement>('.fc-side-entry'));
+  if (!btn) return;
+  if (list === pane.tree && target) moveFocus(pane, btn);
+  else btn.focus();
+}
+
 async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
   const btn = row.querySelector<HTMLElement>('[data-act="delete"]');
   if (!armed.has(row)) {
@@ -307,6 +320,7 @@ async function removeRow(pane: Pane, row: HTMLElement): Promise<void> {
   try {
     if (row.dataset.kind === 'collection') await sideApi.deleteCollection(id);
     else await sideApi.deleteTag(id);
+    if (row.contains(document.activeElement)) focusNeighbor(pane, row);
     if (row.classList.contains('is-active')) lib.setScope(ALL);
     if (row.dataset.kind === 'collection') lib.collectionsChanged();
     else lib.tagsChanged();
