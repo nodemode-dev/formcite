@@ -1,3 +1,5 @@
+import re
+
 from app.store.errors import Invalid
 
 from .bibtex_lex import read
@@ -5,6 +7,7 @@ from .bibtex_map import base_key, csl_to_fields, entry_to_csl
 
 NAME = "bibtex"
 EXTENSIONS = (".bib", ".bibtex")
+KEY_OK = re.compile(r"[A-Za-z0-9_:.+/-]+")
 
 
 def parse(text: str) -> list[dict]:
@@ -22,8 +25,14 @@ def _suffix(n: int) -> str:
             return out
 
 
+def _own_key(item: dict) -> str | None:
+    key = str(item.get("citation-key") or "").strip()
+    return key if KEY_OK.fullmatch(key) else None
+
+
 def _keys(items: list[dict]) -> list[str]:
-    bases = [base_key(item) for item in items]
+    own = [_own_key(item) for item in items]
+    bases = [key if key and own.count(key) == 1 else base_key(item) for key, item in zip(own, items)]
     taken: set[str] = set()
     keys = []
     for base in bases:
