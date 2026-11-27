@@ -91,8 +91,8 @@ def from_csl(csl: dict) -> tuple[str, list[tuple[str, str]]]:
     for role, tag in (("author", "AU"), ("editor", "A2"), ("collection-editor", "A3")):
         for name in csl.get(role) or []:
             text = format_name(name) if isinstance(name, dict) else None
-            if text:
-                fields.append((tag, text))
+            if text and text.strip():
+                fields.append((tag, _one_line(text)))
     issued = csl.get("issued")
     if isinstance(issued, dict) and format_date(issued):
         fields.append(("PY", format_date(issued)))
