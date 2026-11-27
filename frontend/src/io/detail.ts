@@ -51,6 +51,7 @@ const enc = encodeURIComponent;
 export const detailApi = {
   item: (id: string, signal?: AbortSignal) => api.get<ItemDetail>(`/library/items/${enc(id)}`, signal),
   editField: (id: string, key: string, value: unknown) => patch<ItemDetail>(`/library/items/${enc(id)}`, { fields: { [key]: value } }),
+  editFields: (id: string, fields: Record<string, unknown>) => patch<ItemDetail>(`/library/items/${enc(id)}`, { fields }),
   addTags: (id: string, names: string[]) => api.post<{ item_id: string; tags: string[] }>(`/library/items/${enc(id)}/tags`, { names }),
   removeTags: (id: string, names: string[]) => delWith<{ item_id: string; tags: string[] }>(`/library/items/${enc(id)}/tags`, { names }),
   trash: (id: string) => api.post<unknown>(`/library/items/${enc(id)}/trash`, {}),
