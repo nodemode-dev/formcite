@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.2.0
+Current build version: v0.3.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
