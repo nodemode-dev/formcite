@@ -60,3 +60,49 @@ jobs:
           done
           kill "$engine_pid" || true
           [ "$ok" = 1 ]
+
+  style:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: macos-latest
+          - platform: macos-x64
+            runner: macos-15-intel
+          - platform: linux-x64
+            runner: ubuntu-22.04
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+          - platform: windows-x64
+            runner: windows-latest
+    name: style (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the engine without a style module
+        run: pip install -r backend/requirements.txt "maturin>=1.15,<2"
+      - name: Build the locked release wheel
+        working-directory: native/formcite-style
+        run: maturin build --release --locked --out dist
+      - name: Install the built wheel
+        run: pip install --no-deps --no-index --find-links native/formcite-style/dist formcite-style
+      - name: Style regression set against the built wheel
+        working-directory: backend
+        run: python -m app.style.regression.run
+      - name: Keep the wheel
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formcite-style-${{ matrix.platform }}
+          path: native/formcite-style/dist/formcite_style-*.whl
+          if-no-files-found: error
