@@ -1,1 +1,1 @@
-body.theme-light .fc-toast { box-shadow: var(--shadow-lg); }
+:root[data-theme="light"] .fc-toast { box-shadow: var(--shadow-lg); }
