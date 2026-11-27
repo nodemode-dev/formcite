@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.5.0
-Last updated: 2026-11-27 (US Eastern) · the network layer, lookup by DOI, arXiv id, ISBN and PubMed ID, and identifying a PDF
+Current build version: v0.6.0
+Last updated: 2026-11-27 (US Eastern) · service tokens and pairing, the cite service, and the MCP server on stdio and local HTTP
 
 ---
 
@@ -1334,6 +1334,29 @@ The switch was checked only for the service a call starts with, so `doi-org` sti
 - logged: v0.5.0 · 2026-11-27
 
 `main` adds a period to a refusal; the net and lookup refusals are whole sentences that already end in one, so `_fail` drops a doubled period.
+
+## Phase 5 follow-ups by the orchestrator {#phase-5-follow-ups}
+
+### app/mcp/tools.py, app/mcp/protocol.py · the read-only wording
+- refers-to: app/mcp/tools.py :: call; app/mcp/protocol.py :: INSTRUCTIONS
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The refusal of a write tool and the server's instructions named only the stdio flag. Over HTTP the service token's scope decides `allow_write`, so both now name the two ways a person allows writing.
+
+### app/cli_service.py · service log
+- refers-to: app/cli_service.py :: register; app/cli_servicelog.py :: _say
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`service log` reads the write log under the `service` verbs, as the plan names it, reusing the `service-log` verb's reader and sentence. Both verbs stay.
+
+### Known gap · an approved request that is not collected yet
+- refers-to: app/service/pairing.py :: listing; frontend/src/ui/connections.ts
+- kind: todo
+- logged: v0.6.0 · 2026-11-27
+
+A token is made when the host collects it, not when a person approves. Between the two, the request is in neither of the window's lists. Showing it needs `listing` to answer approved requests still waiting to be collected and the Connections view to draw them; it was left for the window phase bc a change to that view needs its throttled check.
 
 ## Phase 4 · identify a dropped PDF (slice C6) {#phase-4-identify-pdf}
 
