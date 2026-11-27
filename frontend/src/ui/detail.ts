@@ -123,7 +123,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     setText(attCount, String(list.length));
     patchList(attsHost, list, {
       key: (a) => a.id,
-      create: (a) => el(`<div class="fc-dt-item"><span class="fc-dt-item-name">${escapeHtml(a.name)}</span><span class="fc-dt-item-meta">${escapeHtml(sizeText(a.size))}</span><button type="button" class="fc-dt-btn fc-dt-open" title="Open in FormPDF or the system viewer">${ICON.open}<span>Open</span></button></div>`),
+      create: (a) => el(`<div class="fc-dt-item"><span class="fc-dt-item-name">${escapeHtml(a.name)}</span><span class="fc-dt-item-meta">${escapeHtml(sizeText(a.size))}</span><button type="button" class="fc-dt-btn fc-dt-open" title="Open in the system viewer">${ICON.open}<span>Open</span></button></div>`),
       update: (node, a) => { setText(q(node, '.fc-dt-item-name'), a.name); setText(q(node, '.fc-dt-item-meta'), sizeText(a.size)); },
     });
   }
