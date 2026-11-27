@@ -146,3 +146,13 @@ class ImportBody(BaseModel):
 def import_records(body: ImportBody, caller: Caller = Depends(writer)) -> dict:
     return _write(caller, "POST /api/cite/v1/import", lambda r: (list(r["added"]), []),
                   transfer.run_import_text, body.text, body.format, body.on_duplicate)
+
+
+class TagNames(BaseModel):
+    names: list[str]
+
+
+@router.post("/items/{item_id}/tags")
+def tag_add(item_id: str, body: TagNames, caller: Caller = Depends(writer)) -> dict:
+    return _write(caller, f"POST /api/cite/v1/items/{item_id}/tags", lambda r: ([], [item_id]),
+                  library.tag_add, item_id, body.names)
