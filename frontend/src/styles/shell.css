@@ -24,6 +24,8 @@ body { font-size: var(--fs-12); line-height: 1.35; }
 .fc-topbar { grid-row: 1; grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-width: 0; padding: 0 var(--space-1) 0 var(--space-4); }
 .fc-tb-title { min-width: 0; color: var(--text); font-size: var(--text-md); font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-tb-title > span { display: none; }
+.fc-topbar .fc-add-open { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: var(--weight-medium); }
+.fc-topbar .fc-add-open:hover:not(:disabled) { background: var(--accent-color-hover); }
 .fc-panes[data-view="library"] .fc-tb-title > [data-v="library"],
 .fc-panes[data-view="duplicates"] .fc-tb-title > [data-v="duplicates"],
 .fc-panes[data-view="trash"] .fc-tb-title > [data-v="trash"],
