@@ -167,3 +167,24 @@ def format_both(ids: list[str], style: str, locale: str | None = None) -> dict:
     with library._session() as (_, conn):
         loc = locale or DEFAULT_LOCALE
         return {"citation": cite(conn, ids, style, loc), "bibliography": bibliography(conn, ids, style, loc)}
+
+
+def format_with_style(ids: list[str], style_xml: str, locale: str | None = None) -> dict:
+    if not isinstance(style_xml, str) or not style_xml.strip():
+        raise Invalid("no style file text given")
+    engine = _ready()
+    with library._session() as (_, conn):
+        records = _records(conn, ids)
+    order = [r["id"] for r in records]
+    try:
+        out = engine.render_with_style(style_xml, records, _group(order, None), locale or DEFAULT_LOCALE)
+    except StyleEngineUnavailable as exc:
+        raise Invalid(str(exc).rstrip(".")) from exc
+    except ValueError as exc:
+        raise Invalid(str(exc)) from exc
+    first = (out.get("citations") or [{"text": "", "html": ""}])[0]
+    head = _head(out)
+    return {
+        "citation": {**head, "ids": order, "text": first["text"], "html": first["html"]},
+        "bibliography": {**head, **_bib(out.get("bibliography") or [])},
+    }
