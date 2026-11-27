@@ -158,8 +158,13 @@ def suggest(conn: sqlite3.Connection, item_id: str) -> dict:
     if family:
         bits = [family, str(year) if year else "", _type_word(item.get("type"))]
         put(" ".join(b for b in bits[:2] if b) + f", {bits[2]}", "the first creator's family name" + (" with the year and type" if year else " with the type"))
+    publisher = _text(csl.get("publisher") or csl.get("authority"))
+    if publisher and not family:
+        put(f"{publisher} {_type_word(item.get('type'))}" + (f", {year}" if year else ""), "the publisher or institution with the type")
     key = _text(csl.get("citation-key"))
-    if key and re.search(r"[A-Za-z]{3,}", key):
+    plain = _key(f"{family}{year or ''}")
+    placeholder = re.fullmatch(r"(empty|untitled|entry|item|ref|misc|doc|doi|filed?|zz+)\d*", key, re.I)
+    if key and re.search(r"[A-Za-z]{3,}", key) and _key(key) != plain and not placeholder:
         spaced = re.sub(r"(?<=[a-z])(?=[A-Z0-9])|(?<=\d)(?=[A-Za-z])|[_:\-]+", " ", key)
         put(" ".join(_capital(w, n == 0) for n, w in enumerate(spaced.split())), f"the citation key {key} from the import")
     return {"id": item_id, "suggestions": found[:MAX], "identifiers": identifiers(csl)}
