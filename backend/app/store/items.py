@@ -176,6 +176,8 @@ def require(conn: sqlite3.Connection, item_id: str) -> None:
 
 def create(conn: sqlite3.Connection, csl: dict, *, batch_id: str | None = None) -> dict:
     fields = from_csl(csl)
+    if batch_id is None and not fields["title"].strip():
+        raise Invalid("A title is required.")
     item_id = new_id()
     stamp = now()
     with tx(conn):
@@ -197,6 +199,10 @@ def update(conn: sqlite3.Connection, item_id: str, csl: dict) -> dict:
     fields = from_csl(csl)
     with tx(conn):
         require(conn, item_id)
+        if not fields["title"].strip():
+            held = conn.execute("SELECT title FROM items WHERE id = ?", (item_id,)).fetchone()
+            if held is not None and str(held[0] or "").strip():
+                raise Invalid("A title is required.")
         conn.execute(
             "UPDATE items SET type = ?, title = ?, container_title = ?, issued = ?, year = ?, doi = ?, isbn = ?, url = ?, "
             "abstract = ?, first_creator = ?, csl = ?, updated_at = ? WHERE id = ?",
