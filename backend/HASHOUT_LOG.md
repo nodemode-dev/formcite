@@ -59,6 +59,7 @@ backend/
     │   ├── guess.py           guess(): the kind and value of a free string, no network
     │   ├── isbn.py            ISBN lookup: KIND, SERVICES, clean to 13 digits, fetch
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
+    │   ├── isbn_map.py        Open Library jscmd=data answer to a CSL-JSON book
     │   ├── pubmed.py          PubMed ID lookup: KIND, SERVICES, clean, fetch through E-utilities
     ├── record/
     │   ├── __init__.py        package marker
@@ -559,6 +560,13 @@ ISBN-10: the first 9 digits weighted 10 down to 2; the check is `(11 - sum mod 1
 - logged: v0.5.0 · 2026-11-27
 
 Strips an `ISBN`, `ISBN-10` or `ISBN-13` prefix with or without a colon, then spaces and hyphens (the Unicode hyphens and the en dash too, as copied text carries them). A lower-case `x` is read as `X`. The canonical form is the 13 digits with no hyphens: hyphenating needs the agency's range table, and registration groups are not guessed. A 13-digit value outside 978 and 979 is refused, as those are the only prefixes the manual names. A wrong check digit is `Invalid` naming the digit given and the digit the rest needs. No network. `SERVICES` stays empty until the fetch lands.
+
+### app/lookup/isbn_map.py · to_csl
+- refers-to: app/lookup/isbn_map.py :: to_csl, _person, _date, KEYWORD_CAP
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Reads the `jscmd=data` shape of the Open Library Books API. `title` and `subtitle` join as `Title: Subtitle` with `title-short` the title alone, as CSL has no subtitle variable. An author name with a comma splits there; else the last word is the family name and the rest the given name, so the duplicate check (which matches on the first author's family name) has one; a one-word name stays `literal`. Several publishers or places join with `; `. `publish_date` is kept as given: `Mar 01, 2009`, `1 March 2009` and `March 2009` become date-parts, a year or ISO date is left for `normalize`, anything else stays raw text. `number_of_pages` becomes `number-of-pages`. Subjects become one comma-separated `keyword`, at most 10. The data form carries no edition, so `edition` is left out rather than costing a second call. No `URL`: a printed book's citation should not print a catalogue address; `source` says `Open Library` instead. Only fields present in the answer are written; nothing is filled in.
 
 ---
 
