@@ -446,6 +446,17 @@ One module per command group under `app/routers/`, each exposing `GROUP` (its na
 
 ---
 
+## app/routers/transfer.py {#app-routers-transfer}
+
+### app/routers/transfer.py · routes and content types
+- refers-to: app/routers/transfer.py :: import_records, export_records, MEDIA_TYPES, _run
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Group `transfer`, prefix `/api/library`, over `services/transfer.py`. `POST /import` takes exactly one of `text` or `path`; text without `format` is sniffed by its first bytes, a path by extension then content. Writes (`POST /import`, `DELETE /batches/{id}`) pass `WindowKeyGuard` in `main.py`, so they answer 403 without the `x-formcite-window-key` header. `GET /export` answers the rendered text with `MEDIA_TYPES` per format (`text/plain` for a name not in the table) and a `content-disposition` file name; `ids` is a comma-separated list. Errors map as in `routers/library.py`: `NotFound` 404, `Invalid` (including "format not available") 422.
+
+---
+
 ## app/services/duplicates.py {#app-services-duplicates}
 
 ### app/services/duplicates.py · find_for
