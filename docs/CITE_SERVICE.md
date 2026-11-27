@@ -273,7 +273,7 @@ curl -s -H "Authorization: Bearer $WRITE_TOKEN" -H "Content-Type: application/js
 A `read` token on any write route:
 
 ```
-{"detail": "This service token may only read; this call needs a token with write access."}
+{"detail": "This service token may only read, and this asks to write."}
 ```
 
 ### The write log
@@ -285,9 +285,9 @@ Every write by a token holder is recorded, whether it succeeded or was refused, 
 ```
 ```
 3 writes by token holders, newest first, from <data folder>/service-log.jsonl
-  2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_read1)  POST /api/cite/v1/items  -  refused: This service token may only read; this call needs a token with write access.
+  2026-11-27T00:31:49-05:00  formtxt (formtxt, tok_6a77f681335f)  POST /api/cite/v1/items  q3gul754m7  ok
+  2026-11-27T00:31:49-05:00  formtxt (formtxt, tok_a2a333e740c2)  POST /api/cite/v1/items  -  refused: This service token may only read, and this asks to write.
   2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_write1)  POST /api/cite/v1/items/gwjrootdx5/tags  gwjrootdx5  ok
-  2026-11-27T00:30:45-05:00  formtxt (FormTxt, tok_write1)  POST /api/cite/v1/import  3rhyueycz3  ok
 ```
 
 The JSON on stdout is `{"file", "entries": [{"time", "host", "name", "token_id", "route", "created", "changed", "outcome", "error"}]}`.
