@@ -888,3 +888,10 @@ Added to the protocol, nothing renamed. `locales()` is empty when the module is 
 - logged: v0.3.0 · 2026-11-26
 
 The owner asked for this regression set in words. Styles: `apa`, `modern-language-association`, `chicago-author-date`, `ieee` (the four FormTxt has), en-US. Expected files are byte compared after `json.dumps(indent=2)`; they record what Hayagriva 0.10.1 renders, quirks included (see `docs/STYLE_ENGINE.md`).
+
+### app/style/regression/run.py · _cases
+- refers-to: app/style/regression/run.py :: STYLES, LOCALE_CASES, _cases, --expected
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Cases: every name in `STYLES` in en-US (five added: `harvard-cite-them-right`, `nature`, `american-medical-association`, `nlm-citation-sequence`, `chicago-notes`), each `LOCALE_CASES` pair saved as `<style>.<locale>.json`, and every `custom/*.csl` through `render_with_style` saved as `custom-<stem>.json`. `--expected DIR` compares against another folder, so a changed copy under /tmp shows the non-zero exit without touching the recorded files. The two references and eight citations added only appended lines to the four older expected files.
