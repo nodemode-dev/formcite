@@ -6,10 +6,16 @@ import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
 import { delayedIndicator, el, escapeHtml, mountOnce, patchList, q, setChecked, setClass, setDisabled, setText, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
+import { DARK_THEMES, LIGHT_THEMES, readLook, setLook, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
 
 const LOG_SLOTS = Array.from({ length: LOG_ROWS }, () => '<li class="fc-pr-log-row"><span class="fc-pr-log-when"></span><span class="fc-pr-log-what"></span><span class="fc-pr-log-res"></span></li>').join('');
+
+function themeGrid(kind: 'dark' | 'light', label: string, list: ThemeEntry[]): string {
+  const picks = list.map((t) => `<button type="button" class="fc-theme-pick" role="radio" aria-checked="false" data-kind="${kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch" data-${kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.label)}</span></button>`).join('');
+  return `<div class="fc-pr-themes"><span class="fc-pr-label">${label}</span><div class="fc-theme-grid" role="radiogroup" aria-label="${label}" data-grid="${kind}">${picks}</div><span class="fc-pr-hint">Used whenever the appearance is ${kind}.</span></div>`;
+}
 
 function shell(): string {
   const themes = themeOptions().map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join('');
@@ -18,6 +24,8 @@ function shell(): string {
   <section class="fc-pr-sec" data-sec="appearance" aria-labelledby="fc-pr-h-app">
     <h3 class="fc-section-head" id="fc-pr-h-app">${icon('sliders', 14)}<span>Appearance</span></h3>
     <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select></div>
+    ${themeGrid('dark', 'Dark theme', DARK_THEMES)}
+    ${themeGrid('light', 'Light theme', LIGHT_THEMES)}
     <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>
   </section>
   <section class="fc-pr-sec" data-sec="network" aria-labelledby="fc-pr-h-net">
@@ -85,7 +93,18 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
     const a = currentAppearance();
     setValue(theme, a.theme);
     setValue(accent, a.accent);
+    const look = readLook();
+    for (const b of root.querySelectorAll<HTMLElement>('.fc-theme-pick')) {
+      const on = String(b.dataset.v === (b.dataset.kind === 'dark' ? look.dark : look.light));
+      if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
+    }
   };
+  root.addEventListener('click', (ev) => {
+    const b = (ev.target as Element).closest<HTMLElement>('.fc-theme-pick');
+    if (!b || !b.dataset.v) return;
+    setLook(b.dataset.kind === 'dark' ? { dark: b.dataset.v } : { light: b.dataset.v });
+    showAppearance();
+  });
 
   const showNetwork = (n: NetOverview): void => {
     net = n;
