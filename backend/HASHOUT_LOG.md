@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.6.0
-Last updated: 2026-11-27 (US Eastern) · service tokens and pairing, the cite service, and the MCP server on stdio and local HTTP
+Current build version: v0.7.0
+Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
 
 ---
 

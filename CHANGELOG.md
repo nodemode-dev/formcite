@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.0
+
+The window shows your library for the first time. This is a first pass: it works end to end, and parts of it have not yet been checked as closely as the rest.
+
+### New
+- Three panes: collections and tags on the left, your items in the middle, the selected item on the right.
+- The item list stays smooth with thousands of items. Sort by title, creator, year, type or date added, search as you type, and move with the arrow keys.
+- Edit an item in place. Each field saves on its own when you leave it or press Enter, and the list updates that one row.
+- Add and remove tags, see notes and attached files, and open a file in your system's viewer.
+- Collections: create, rename and delete in the side pane. Tags: rename and delete.
+- An Add button: look up a DOI, arXiv id, ISBN or PubMed ID and add it, import pasted text or a file, and export what you are looking at.
+- A Trash view with Restore, Delete for good and Empty trash.
+- A Duplicates view that shows likely duplicates side by side and merges them, keeping the one you choose.
+- Preferences: theme and accent colour, the network switches and the contact address, and your libraries.
+
+### Known issues
+- Dropping a PDF on the window does not identify it in a browser, because a browser does not give the file's location. It needs the desktop app, which has still not been compiled.
+- "Open" always uses the system viewer. Opening in FormPDF is not possible until FormPDF accepts a file from another Form app.
+- Switching library in Preferences now tells the list and the item pane to start over, but that has not been run in a browser.
+- New collections are always top level; there is no drag to move one.
+- The duplicates view compares five fields, so two items can read as identical while another field differs.
+- Creators are edited as one line of text. Notes are read-only.
+- In throttled checks of the built window, the list with 2,000 items, the Add dialog, and trash and duplicates showed nothing moving. The side pane and Preferences still move slightly when their lists first fill (a message line in the side pane shifts by one row; about 0.01 on the usual scale), and that is not fixed.
+- In the item pane, the buttons to remove a tag, open a file and move to trash were being covered by a hidden line and did not take clicks. That is fixed in this version but has not been run again in a browser.
+
+### Under the hood
+- `docs/WINDOW.md` describes the window. The list reads a new lean route, measured at about 3 ms for 200 of 2,000 rows.
+
 ## 0.6.0
 
 Other apps and your own agents can now use your library, with your say-so. Nothing gets in without a token you approved.
