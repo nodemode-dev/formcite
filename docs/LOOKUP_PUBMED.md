@@ -22,7 +22,7 @@ One GET to `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi` with `db=
 
 ## What leaves the machine
 
-The PubMed ID, the fixed parameters above, FormCite's `User-Agent`, and, only if a person has set the environment variable `FORMCITE_CONTACT_EMAIL`, that address as `email`. NCBI asks that `email` be the software developer's address, not an end user's, and that `tool` and `email` be registered with NCBI. FormCite has not registered `formcite` with NCBI. The call is written to the net layer's call log; `FORMCITE_OFFLINE=1` or the `pubmed` switch stops it before any connection.
+The PubMed ID, the fixed parameters above, FormCite's `User-Agent`, and, only if a person has set a contact address (`./formcite cli network contact`, or the environment variable `FORMCITE_CONTACT_EMAIL`; see `NETWORK.md`), that address as `email`. NCBI asks that `email` be the software developer's address, not an end user's, and that `tool` and `email` be registered with NCBI. FormCite has not registered `formcite` with NCBI. The call is written to the net layer's call log; `FORMCITE_OFFLINE=1` or the `pubmed` switch stops it before any connection.
 
 ## Mapping to CSL-JSON
 

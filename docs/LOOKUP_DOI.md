@@ -111,7 +111,7 @@ Only the fields of `docs/RECORD.md` and `type` are kept. Names keep `family`, `g
 Per lookup, only after a person or an agent asked for it:
 
 - To `doi.org`, and on its redirect to `api.crossref.org` or `data.crosscite.org`: the DOI in the path, the `Accept` header above, `Accept-Encoding: gzip`, and the net layer's `User-Agent` naming FormCite, its version and its project address.
-- To `api.crossref.org/works` (route 2 only): the DOI in the path, the same headers, and `mailto=ADDRESS` only when `FORMCITE_CONTACT_EMAIL` is set to an address with an `@` and no spaces. Crossref asks for this to place calls in its polite pool. Nothing personal is sent by default; the net layer offers no contact setting, so the environment variable is the only way to set it.
+- To `api.crossref.org/works` (route 2 only): the DOI in the path, the same headers, and `mailto=ADDRESS` only when a contact address is set (`./formcite cli network contact`, or the environment variable `FORMCITE_CONTACT_EMAIL`; see `NETWORK.md`). Crossref asks for this to place calls in its polite pool. Nothing personal is sent by default.
 - To `api.datacite.org/dois` (route 3 only): the DOI in the path and the same headers.
 
 No cookie, token, library content or file name is sent. Each call is written to the net layer's call log.
