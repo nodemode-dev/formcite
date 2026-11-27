@@ -1413,3 +1413,19 @@ The network call happens before the library session, so a failed lookup has touc
 - logged: v0.6.0 · 2026-11-27
 
 The log of what token holders wrote, mirroring `app/net/calllog.py`: `service-log.jsonl` in the data folder (not in one library, bc tokens are not tied to one library), one JSON line per write by a token, time in US Eastern, the caller's host, name and token id, the route, the ids created and changed, the outcome (`ok` or `refused`) and the refusal sentence. The token itself is never passed in, so it can never be written. One rotation at 1 MiB to `service-log.jsonl.1`; `recent` reads both, newest first. Appends hold a process lock; nothing ever rewrites or trims a line.
+
+## Phase 5 · cite service reads (slice C2) {#phase-5-cite-read}
+
+### app/services/cite_view.py · status
+- refers-to: app/services/cite_view.py :: API, MAX_LIMIT, status
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Shapes the answers of `/api/cite/v1` reads from the existing services; nothing here touches the store directly. `API` is the version field a caller checks: inside `v1` fields may be added, never removed or renamed. `status` gives the current library's name and counts only, never its root, database or files path, and never another library: a token holder does not learn where the person keeps things.
+
+### app/routers/cite_read.py · status
+- refers-to: app/routers/cite_read.py :: router, reader, _run, status
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every route takes `Depends(reader)`, the `require("read")` dependency of `app/service/auth.py`; a missing, unknown or revoked token is a 403 before the route runs. `_run` maps errors as `routers/library.py` does: `NotFound` to 404 with a plain `detail`, `Invalid` to 422. Registered as group `cite_read` in `registry.py`.
