@@ -56,4 +56,4 @@ FormCite has no telemetry, no crash reporting and no update check.
 
 ## Outside this policy
 
-A program you chose to run acts with your user's rights; what it does is that program's behaviour and not a flaw in FormCite.
+A program you chose to run acts with your user's rights; what it does is that program's behavior and not a flaw in FormCite.

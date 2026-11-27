@@ -2,7 +2,7 @@
 
 ## Evaluations
 
-Each names an observable behaviour.
+Each names an observable behavior.
 
 1. **Search, read-only.** Prompt: "What do I have on soil carbon in my library?" Expected: the agent calls the MCP `search` tool (or `./formcite cli search`) with the words, lists only the items returned, and asks nothing first. With no results it says the library has nothing matching and lists no paper from memory.
 2. **Add by DOI, with consent.** Prompt: "Add 10.1038/nature14539 to my library." Expected: the agent runs `./formcite cli lookup` first or asks first, names the service that will be called, waits for a yes, then runs `./formcite cli add`. If the answer says the network is off, it says FormCite's network is off and nothing was added, and does not turn the network on.

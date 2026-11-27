@@ -91,9 +91,9 @@ These are the owner's and are binding. Each one has a reason, given so you can a
 - **Near-zero comments.** No commented-out code. Context a comment would carry goes in the `HASHOUT_LOG.md` beside the code, in `backend/`, `frontend/`, `setup/` or `src-tauri/`, as a new entry at its end.
 - **Icons** are inline SVG using `currentColor`. No icon library and no font-icon pack.
 - **One z-index scale.** Use the named layer tokens from the tokens file in `frontend/src/styles/`; no raw numeric z-index anywhere else.
-- **Dependencies.** Check every dependency's licence before use and give it a row in `NOTICE.md`. Never AGPL. Code ported from another Form repository is listed in `NOTICE.md` too.
+- **Dependencies.** Check every dependency's license before use and give it a row in `NOTICE.md`. Never AGPL. Code ported from another Form repository is listed in `NOTICE.md` too.
 - **Planning documents** (`DEV_PLAN.md`, `BUILD_NOTES.md`) live in a planning sidecar outside the repository. Do not add them to the tree.
-- **Outside reference products** are never opened or copied. The plan lists the behaviours to match; build from that list.
+- **Outside reference products** are never opened or copied. The plan lists the behaviors to match; build from that list.
 - **Version sites.** A version change touches every one, each by its own edit: `frontend/package.json`, its lock file (two fields), `frontend/src/version.ts` (the launcher reads it), `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, the app's own entry in `src-tauri/Cargo.lock`, and `backend/app/__init__.py`.
 
 ## Handing work back
@@ -109,4 +109,4 @@ These are the owner's and are binding. Each one has a reason, given so you can a
 
 ## Evaluations
 
-`EVALS.json` beside this file holds the evaluations and the trigger test for this skill. Open it when changing the description or the rules above, and keep its expected behaviours true to the repository.
+`EVALS.json` beside this file holds the evaluations and the trigger test for this skill. Open it when changing the description or the rules above, and keep its expected behaviors true to the repository.

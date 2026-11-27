@@ -4,7 +4,7 @@ Module: `backend/app/formats/bibtex.py` (with `bibtex_lex.py`, `bibtex_names.py`
 
 ## Sources
 
-The behaviour was written from two fetched sources, not from another program's parser.
+The behavior was written from two fetched sources, not from another program's parser.
 
 1. **BibTeXing** by Oren Patashnik (`btxdoc.tex`, BibTeX 0.99b documentation), fetched from CTAN at `https://mirrors.ctan.org/biblio/bibtex/base/btxdoc.tex`. Taken from it: the standard entry types and their required and optional fields; the standard field list; `@STRING` macros and `#` concatenation; `@PREAMBLE`; `@COMMENT` and the rule that text outside an entry is a comment; entries delimited by braces or parentheses; the three-letter month macros and putting a day in the month field (`month = jul # "~4,"`); braces to protect case; and the name rules: names separated by `and`, the four parts First, von, Last and Jr, the three forms "First von Last", "von Last, First", "von Last, Jr, First", a von token being one whose first letter at brace level 0 is lower case, and a single token always being Last.
 2. **The BibTeX Format** at `https://www.bibtex.org/Format/`, an independent reference page. Taken from it and checked against the first source: the same entry type table (required and optional fields), that entry types and field names are case-insensitive, that a trailing comma after the last field is allowed, that a literal `"` inside a quoted value must sit in braces, that a corporate author needs a second pair of braces (`{{World Health Organization}}`), that `and others` means "et al.", and that fields a style does not know (such as `abstract` and `keywords`) are kept in the file and ignored by classic styles. It also names `@online` as a newer, non-classic entry type.

@@ -89,7 +89,7 @@ Written in this order, one record per item, records separated by a blank line.
 | N1, one per line | | `note`, joined with a newline |
 | ER | | end of record |
 
-Names: `Family, Given` and `Family, Given, Suffix` become `family`, `given`, `suffix`; a name with no comma becomes `literal` (an organisation). On write, particles are joined to the family or given name.
+Names: `Family, Given` and `Family, Given, Suffix` become `family`, `given`, `suffix`; a name with no comma becomes `literal` (an organization). On write, particles are joined to the family or given name.
 
 Dates: `YYYY/MM/DD/other` becomes `date-parts` with as many parts as are numbers; a value with no usable year keeps its text as `raw`. On write a date is always `YYYY///`, `YYYY/MM//` or `YYYY/MM/DD/`, and a raw or literal date is written as `///text`.
 

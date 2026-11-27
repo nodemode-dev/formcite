@@ -8,7 +8,7 @@ FormCite formats citations and bibliographies through one style-engine interface
 |---|---|---|
 | Newest released version | `0.10.1`, published 2026-06-14; also the newest stable version, not yanked | crates.io API, `https://crates.io/api/v1/crates/hayagriva` (`max_stable_version` and `newest_version` both `0.10.1`) |
 | Previous release | `0.10.0`, published 2026-06-05 | same |
-| Licence field | `MIT OR Apache-2.0` for 0.10.1 and 0.10.0 (and every release back to 0.8.0) | same |
+| License field | `MIT OR Apache-2.0` for 0.10.1 and 0.10.0 (and every release back to 0.8.0) | same |
 | 0.10.1 changes | one fix: citation number offsetting for sorted bibliographies (#487) | `CHANGELOG.md` on the `main` branch of `github.com/typst/hayagriva` |
 | Did 0.10.0 rename a bundled style | Yes. Its notes mark a **breaking change**: `council-of-science-editors-author-date` became `cse-name-year`, `council-of-science-editors-brackets` became `cse-citation-sequence-brackets-8th-edition`, `modern-humanities-research-association-notes` became `mhra-notes`, `vancouver` became `nlm-citation-sequence`, `vancouver-superscript` became `nlm-citation-sequence-superscript`; `modern-language-association-8th-edition` was removed; the notes say the old names are deprecated but still available | same |
 | Earlier renames | 0.9.0 also renamed `chicago-fullnotes` to `chicago-notes` and `modern-humanities-research-association` to `modern-humanities-research-association-notes`, old names kept as deprecated aliases | same |
@@ -99,13 +99,13 @@ The expected files record what 0.10.1 renders, not what each style manual requir
 2. Change the `=` pin in `native/formcite-style/Cargo.toml` and `HAYAGRIVA_VERSION` in `src/lib.rs`, then run `cargo update -p hayagriva` in `native/formcite-style` and commit the new `Cargo.lock`.
 3. Run `./setup/build_style`, then the regression set. Every style that changed reports FAIL.
 4. Review every diff with `--diff`. Accept each change on purpose; if a style name in `run.py` or in stored user settings was renamed, map it.
-5. Run with `--update`, re-run to see a PASS line for every case, re-check the licence list below, and update this file.
+5. Run with `--update`, re-run to see a PASS line for every case, re-check the license list below, and update this file.
 
-## Licences
+## Licenses
 
 Hayagriva 0.10.1: `MIT OR Apache-2.0`. Every crate in `native/formcite-style/Cargo.lock`, from `cargo metadata --locked`:
 
-| Licence | Crates |
+| License | Crates |
 |---|---|
 | MIT OR Apache-2.0 (also written Apache-2.0 OR MIT) | 46, including hayagriva, citationberg, pyo3 (and its build-config, ffi, macros), serde, serde_json, serde_yaml, url, idna, unic-langid |
 | Unicode-3.0 | 24: the `icu_*` family, litemap, potential_utf, tinystr, writeable, yoke, zerofrom, zerotrie, zerovec and their derives |
@@ -118,6 +118,6 @@ Hayagriva 0.10.1: `MIT OR Apache-2.0`. Every crate in `native/formcite-style/Car
 | Apache-2.0 WITH LLVM-exception | target-lexicon (build time only, via pyo3-build-config) |
 | 0BSD OR CC0-1.0 | roman-numerals-rs (used under 0BSD) |
 
-Flagged for review because they sit outside the plain list (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0): `target-lexicon` (Apache-2.0 with the LLVM exception, permissive, not linked into the module's runtime behaviour) and `roman-numerals-rs` (0BSD or CC0-1.0, both permissive; 0BSD is a BSD-family licence). Nothing is GPL, LGPL or AGPL.
+Flagged for review because they sit outside the plain list (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0): `target-lexicon` (Apache-2.0 with the LLVM exception, permissive, not linked into the module's runtime behavior) and `roman-numerals-rs` (0BSD or CC0-1.0, both permissive; 0BSD is a BSD-family license). Nothing is GPL, LGPL or AGPL.
 
-The CSL styles and locales bundled by Hayagriva's `archive` feature are licensed CC BY-SA 3.0: the Hayagriva 0.10.1 README says so for the styles, and the bundled locale files carry the `creativecommons.org/licenses/by-sa/3.0` licence URL in their metadata. FormCite ships them unmodified, as compiled into the pinned crate, and must credit them in `NOTICE.md`. The README notes that per-style attribution can be read from the archive's style info.
+The CSL styles and locales bundled by Hayagriva's `archive` feature are licensed CC BY-SA 3.0: the Hayagriva 0.10.1 README says so for the styles, and the bundled locale files carry the `creativecommons.org/licenses/by-sa/3.0` license URL in their metadata. FormCite ships them unmodified, as compiled into the pinned crate, and must credit them in `NOTICE.md`. The README notes that per-style attribution can be read from the archive's style info.

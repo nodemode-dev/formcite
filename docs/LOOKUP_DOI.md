@@ -75,7 +75,7 @@ Only the fields of `docs/RECORD.md` and `type` are kept. Names keep `family`, `g
 | DataCite `data.attributes` | CSL |
 | --- | --- |
 | `titles`: the one without `titleType`, else the first | `title` |
-| `creators`: `familyName`, `givenName`; `Organizational` or no parts uses `name` | `author` (`literal` for organisations) |
+| `creators`: `familyName`, `givenName`; `Organizational` or no parts uses `name` | `author` (`literal` for organizations) |
 | `creators[].nameIdentifiers` with scheme ORCID | `note` |
 | `publisher.name` (or a plain string) | `publisher` |
 | `dates` entry of type `Issued`, else `publicationYear` | `issued` |
