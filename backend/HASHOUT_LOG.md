@@ -387,6 +387,22 @@ One module per command group under `app/routers/`, each exposing `GROUP` (its na
 
 ---
 
+## app/services/formatting.py {#app-services-formatting}
+
+### app/services/formatting.py · one engine, plain errors
+- refers-to: app/services/formatting.py :: _ready, resolve, _render
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Only `app.style.get_engine()` is called; `formcite_style` is never imported here. `_ready` turns an unavailable engine into `Invalid` carrying the engine's own sentence. `resolve` accepts any engine style name, then FormTxt's four short names through `FORMTXT` (only `chicago` differs: it maps to `chicago-author-date`). The native module raises `ValueError` for an unknown style and for a citation naming an unknown id; `_render` turns that and `StyleEngineUnavailable` into `Invalid`. An unknown locale is not refused: the engine falls back to its default terms.
+
+### app/services/formatting.py · cite, bibliography, preview
+- refers-to: app/services/formatting.py :: cite, bibliography, preview, _group, _bib, format_*
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`cite` renders the ids as one citation group (one in-text citation); `locators` maps an id to `"12"` or `{"locator","label"}`, and a key that is not among the ids is `Invalid`. Ids are de-duplicated in order; a missing id is `NotFound` naming it. `bibliography` passes no citations so the engine lists every item in the style's order; the answer has `entries` (id, text, html), the joined `text`, and `html` wrapped in `csl-bib-body` and `csl-entry` divs. `preview` takes raw CSL-JSON, fills a missing id as `preview-N`, refuses repeated ids, and returns both the citation and the bibliography without touching the library. `cite`, `bibliography` take a connection (the Phase 3 contract); `format_cite`, `format_bibliography`, `format_both` open it through `library._session` so the router and the command line share the library lock. `COMMON` is the short list put first by `styles()`; names the engine lacks are dropped.
+
 ## app/services/library.py {#app-services-library}
 
 ### app/services/library.py · connections and locking
@@ -409,6 +425,24 @@ The one command layer both `routers/library.py` and `cli.py` call; it imports ne
 - logged: v0.3.0 · 2026-11-27
 
 `attachment_add` runs `files.store` and `attachments.record` inside one `db.tx`; if recording fails the stored file is released again. `files.store` dedups by hash, so two rows can point at one stored file: `_release_files` deletes a stored file only when `attachments.by_sha256` shows no other copy or move row for that hash (link rows never own a stored file and are skipped). A `move` whose record then fails has already removed the source; the copy stays in the files folder only if another row shares it.
+
+---
+
+## app/services/transfer.py {#app-services-transfer}
+
+### app/services/transfer.py · import_text, import_file
+- refers-to: app/services/transfer.py :: import_text, import_file, _optional
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+One outer `db.tx` holds the batch row and every record; each record runs in its own nested `db.tx` (a savepoint), so a record the store refuses with `Invalid` rolls back alone and lands in `failed`, while a crash rolls back the whole import. `app.record.normalize.normalize` and `app.services.duplicates.find_for` are looked up at call time through `_optional`: a missing module means no normalising and no duplicate check (`duplicates_checked: false` in the answer); a module that exists but fails to import still raises. Records added earlier in the same import are visible to `find_for` on the same connection, so a file with the same work twice adds it once under `skip`. `import_file` reads UTF-8 (a BOM is dropped), detects the format when none is given and labels the batch with the file name.
+
+### app/services/transfer.py · export, batch_trash
+- refers-to: app/services/transfer.py :: export, _all_ids, batch_trash
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`export` with ids keeps the given order and refuses an unknown id (404); without ids it pages through `items.list_items` (oldest first, trash left out) by collection or tag, or the whole library. `batch_trash` moves every live item of the batch to the trash, then deletes the batch row; the schema's `ON DELETE SET NULL` clears `batch_id` on those items, so restore still works item by item. The `run_*`, `format_list`, `batch_list` and `batch_delete` wrappers take the library lock through `services/library._session`, the same connection the library commands use.
 
 ---
 
