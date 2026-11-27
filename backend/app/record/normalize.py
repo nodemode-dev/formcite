@@ -3,7 +3,7 @@ import re
 
 from app.store.errors import Invalid
 
-from .fields import DATE_FIELDS, NAME_FIELDS, NUMBER_FIELDS
+from .fields import DATE_FIELDS, ITEM_TYPES, NAME_FIELDS, NUMBER_FIELDS, TEXT_FIELDS
 
 KEEP_LINES = ("abstract", "note")
 NAME_PARTS = ("family", "given", "literal", "dropping-particle", "non-dropping-particle", "suffix")
@@ -126,3 +126,58 @@ def normalize(csl: dict) -> dict:
             continue
         out[key] = value
     return out
+
+
+def _check_names(key: str, value) -> None:
+    if not isinstance(value, list):
+        raise Invalid(f"{key} must be a list of names")
+    for n, name in enumerate(value, 1):
+        if not isinstance(name, dict):
+            raise Invalid(f"{key} name {n} must be an object with family, given or literal")
+        if not any(isinstance(name.get(p), str) and name.get(p) for p in ("family", "given", "literal")):
+            raise Invalid(f"{key} name {n} has no family, given or literal name")
+
+
+def _check_date(key: str, value) -> None:
+    if not isinstance(value, dict):
+        raise Invalid(f"{key} must be a date object")
+    parts = value.get("date-parts")
+    if parts is None:
+        if not (value.get("raw") or value.get("literal")):
+            raise Invalid(f"{key} needs date-parts, raw or literal")
+        return
+    if not isinstance(parts, list) or not 1 <= len(parts) <= 2:
+        raise Invalid(f"{key} date-parts must hold one date, or two for a range")
+    for group in parts:
+        if not isinstance(group, list) or not 1 <= len(group) <= 3 or not all(isinstance(p, int) for p in group):
+            raise Invalid(f"{key} date-parts must be [year, month, day] whole numbers")
+        if len(group) > 1 and not 1 <= group[1] <= 21:
+            raise Invalid(f"{key} month must be 1 to 12, or 13 to 21 for a season")
+        if len(group) > 2 and not 1 <= group[2] <= 31:
+            raise Invalid(f"{key} day must be 1 to 31")
+
+
+def validate(csl: dict) -> None:
+    if not isinstance(csl, dict):
+        raise Invalid("a record must be an object")
+    item_type = csl.get("type")
+    if item_type is not None and item_type not in ITEM_TYPES:
+        raise Invalid(f"unknown item type {item_type!r}")
+    for key in TEXT_FIELDS:
+        value = csl.get(key)
+        if value is not None and not isinstance(value, (str, int, float)) and not (
+            isinstance(value, list) and all(isinstance(v, str) for v in value)
+        ):
+            raise Invalid(f"{key} must be text")
+    for key in NUMBER_FIELDS:
+        if key in csl and (isinstance(csl[key], bool) or not isinstance(csl[key], (str, int))):
+            raise Invalid(f"{key} must be a number or text")
+    for key in NAME_FIELDS:
+        if key in csl:
+            _check_names(key, csl[key])
+    for key in DATE_FIELDS:
+        if key in csl:
+            _check_date(key, csl[key])
+    doi = csl.get("DOI")
+    if isinstance(doi, str) and doi and not doi.startswith("10."):
+        raise Invalid(f"DOI {doi!r} does not start with 10.")

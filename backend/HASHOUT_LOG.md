@@ -369,6 +369,13 @@ One row per CSL-JSON variable FormCite understands: (variable, kind, item types 
 
 Cleans without dropping information: unknown keys pass through untouched, only empty strings, empty lists and nulls go. A name given as text becomes `family`/`given` when it holds a comma, else `literal` (an organisation is never split). Dates: an ISO `YYYY`, `YYYY-MM` or `YYYY-MM-DD` string or `raw` becomes `date-parts`; any other raw text is kept as `raw`. DOI loses `https://doi.org/`, `dx.doi.org` or `doi:` and is lowercased (DOIs match case-insensitively). Page ranges use a plain hyphen with no spaces; comma-separated ranges are kept. `abstract` and `note` keep their line breaks; other text collapses runs of whitespace.
 
+### app/record/normalize.py · validate
+- refers-to: app/record/normalize.py :: validate, _check_names, _check_date
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Meant to run after normalize(). Raises `Invalid` (422) with one plain sentence naming the field. Checks shape only: known type, text fields as text, names with at least one part, dates as one or two `[year, month, day]` groups (months 13 to 21 are CSL seasons), DOI starting `10.`. A record with no title passes: the store accepts it and import formats can produce one.
+
 ---
 
 ## app/routers/__init__.py {#app-routers-init}
