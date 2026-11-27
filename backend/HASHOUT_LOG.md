@@ -308,6 +308,17 @@ Top-level `add IDENTIFIER [--duplicates skip|add]` is the plan's `./formcite cli
 
 ---
 
+## app/cli_network.py {#app-cli-network}
+
+### app/cli_network.py · register
+- refers-to: app/cli_network.py :: register, _list_say, _log_say
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`./formcite cli network list | on | off | enable NAME | disable NAME | log [--limit N]` (default 20) over `app/net/overview.py`. JSON on stdout, the readable table on stderr like every verb. Hooked into `cli.py` by one `__import__` line.
+
+---
+
 ## app/cli_transfer.py {#app-cli-transfer}
 
 ### app/cli_transfer.py · import, export, formats
