@@ -1,12 +1,31 @@
+import os
+from pathlib import Path
+
 from app.services import formatting
+from app.store.errors import Invalid
 
 
 def _pick(entry: dict, html: bool) -> str:
     return entry["html"] if html else entry["text"]
 
 
+def _style_text(path: str) -> str:
+    target = Path(path)
+    if not target.is_absolute():
+        target = Path(os.environ.get("FORMCITE_CALLER_DIR") or ".") / target
+    try:
+        return target.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Invalid(f"cannot read the style file {path}: {getattr(exc, 'strerror', None) or exc}") from exc
+
+
 def _format_run(args) -> dict:
-    both = formatting.format_both(args.ids, args.style, args.locale)
+    if bool(args.style) == bool(args.style_file):
+        raise Invalid("give exactly one of --style and --style-file")
+    if args.style_file:
+        both = formatting.format_with_style(args.ids, _style_text(args.style_file), args.locale)
+    else:
+        both = formatting.format_both(args.ids, args.style, args.locale)
     cite, bib = both["citation"], both["bibliography"]
     return {
         "engine": cite["engine"],
@@ -36,7 +55,8 @@ def _styles_say(result: list[str], args) -> str:
 
 def register(sub) -> None:
     fmt = sub.add_parser("format", help="format a citation and bibliography entries for items in a citation style")
-    fmt.add_argument("--style", required=True, metavar="NAME", help="engine style name (./formcite cli styles), or apa, mla, chicago, ieee")
+    fmt.add_argument("--style", default=None, metavar="NAME", help="engine style name (./formcite cli styles), or apa, mla, chicago, ieee")
+    fmt.add_argument("--style-file", default=None, metavar="PATH", help="your own independent .csl style file, instead of --style")
     fmt.add_argument("--ids", required=True, nargs="+", metavar="ID", help="item ids, cited together in this order")
     fmt.add_argument("--locale", default=None, metavar="L", help="locale such as en-US (default) or de-DE")
     fmt.add_argument("--html", action="store_true", help="print the simple HTML instead of plain text")
