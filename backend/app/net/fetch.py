@@ -7,7 +7,7 @@ import urllib.request
 from typing import Any
 
 from app.core.config import APP_TITLE, VERSION
-from app.net import services
+from app.net import services, switches
 from app.net.errors import NetworkError, RemoteNotFound
 from app.store.errors import Invalid
 
@@ -54,6 +54,7 @@ def _request(service_name: str, url: str, params: dict | None, headers: dict | N
     service = services.get(service_name)
     url = _with_params(url, params)
     _check_url(service, url)
+    switches.check(service.name)
     sent = {"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}
     sent.update(headers or {})
     request = urllib.request.Request(url, headers=sent, method="GET")
