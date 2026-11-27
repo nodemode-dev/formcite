@@ -64,11 +64,11 @@ Neither source defines `doi`, `url`, `isbn`, `issn`, `urldate`, `language` or `@
 
 ## Writing
 
-`dump` writes fields in this order: author, editor, title, journal, booktitle, chapter, edition, series, volume, number, pages, publisher, school, institution, address, type, howpublished, year, month, doi, isbn, issn, url, urldate, language, keywords, abstract, note, annote. Every value is braced; month is the bare macro (`jan # "~4"` with a day). Names use the comma form, and a family name with a space is braced. Unicode stays Unicode; only `\ & % $ # _ { }` are escaped. The key is the ASCII-folded first author (or editor) family name, the year and the first title word, lowercase (`knuth1984literate`); when several items share that stem, each gets a letter suffix in list order (`knuth1984literatea`, `knuth1984literateb`).
+`dump` writes fields in this order: author, editor, title, journal, booktitle, chapter, edition, series, volume, number, pages, publisher, school, institution, address, type, howpublished, year, month, doi, isbn, issn, url, urldate, language, keywords, abstract, note, annote. Every value is braced; month is the bare macro (`jan # "~4"` with a day). Names use the comma form, and a family name with a space is braced. Unicode stays Unicode; only `\ & % $ # _ { }` are escaped. The key is the ASCII-folded first author (or editor) family name, the year and the first title word, lowercase (`knuth1984literate`); when several items share that stem, each gets a letter suffix in list order (`knuth1984literatea`, `knuth1984literateb`). A record that carries its own `citation-key` keeps it instead, when the key is made only of letters, digits and `_ : . + / -` and no other record in the same export has the same one.
 
 ## What is lossy
 
-- The original citation key: `dump` makes a new key, so `citation-key` changes on a round trip.
+- The original citation key survives only when it is well formed and unique in the export (see Writing); otherwise `dump` makes a new key and `citation-key` changes on a round trip.
 - `@string` and `@preamble` content, and comments: expanded or dropped on read, never written.
 - `and others`: dropped, so "et al." is lost.
 - `crossref` is not resolved and, like every field not in the table (`key`, `eprint` and the rest), is dropped on read.
