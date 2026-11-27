@@ -3,14 +3,52 @@ set -e
 source "$(dirname "$0")/lib.sh"
 fc_venv
 fc_rust_env
-command -v cargo >/dev/null 2>&1 || fc_die "Rust is required for the style engine: https://rustup.rs"
 profile=(--release)
+mode=auto
+soft=0
 for arg in "$@"; do
   case "$arg" in
     --dev) profile=() ;;
+    --from-source) mode=source ;;
+    --wheel) mode=wheel ;;
+    --soft) soft=1 ;;
   esac
 done
+native="$FORMCITE_ROOT/native/formcite-style"
+report_ready() {
+  python -c "import formcite_style as s; print('[formcite] style engine', s.engine_version(), 'ready:', len(s.styles()), 'bundled style names,', len(s.bundled_locales()), 'bundled locales')"
+}
+need_rust() {
+  command -v cargo >/dev/null 2>&1 && return 0
+  [ "$soft" = 1 ] || fc_die "Rust is required to build the style engine from source: https://rustup.rs"
+  fc_say "no prebuilt style engine for this platform and no Rust to build one: formatting answers 503 until you run setup/build_style --from-source with Rust installed (https://rustup.rs)"
+  exit 0
+}
+if [ "$mode" = auto ]; then
+  for dir in ${FORMCITE_STYLE_WHEELS:+"$FORMCITE_STYLE_WHEELS"} "$FORMCITE_ROOT/wheels" "$native/dist"; do
+    ls "$dir"/formcite_style-*.whl >/dev/null 2>&1 || continue
+    if pip install --quiet --force-reinstall --no-deps --no-index --find-links "$dir" formcite-style 2>/dev/null; then
+      fc_say "prebuilt style engine installed from $dir"
+      report_ready
+      exit 0
+    fi
+    fc_say "the wheels in $dir do not fit this platform or Python"
+  done
+  fc_say "no prebuilt style engine for this platform; building it from source with Rust"
+  mode=source
+fi
+need_rust
 python -c "import maturin" 2>/dev/null || pip install "maturin>=1.15,<2"
-cd "$FORMCITE_ROOT/native/formcite-style"
+cd "$native"
+if [ "$mode" = wheel ]; then
+  rm -f dist/formcite_style-*.whl
+  maturin build --release --locked --out dist
+  pip install --force-reinstall --no-deps --no-index --find-links dist formcite-style
+  report_ready
+  cd "$FORMCITE_ROOT/backend"
+  python -m app.style.regression.run || fc_die "the style regression set failed against the built wheel; this build would format citations differently and must not ship"
+  fc_say "style wheel passed the regression set: $(ls "$native"/dist/formcite_style-*.whl)"
+  exit 0
+fi
 maturin develop --locked "${profile[@]}"
-python -c "import formcite_style as s; print('[formcite] style engine', s.engine_version(), 'ready:', len(s.styles()), 'bundled style names,', len(s.bundled_locales()), 'bundled locales')"
+report_ready
