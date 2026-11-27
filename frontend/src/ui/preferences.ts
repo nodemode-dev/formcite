@@ -211,8 +211,7 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
         await prefs.useLibrary(name);
         current = name;
         await loadLibraries();
-        engine.library.collectionsChanged();
-        engine.library.tagsChanged();
+        engine.library.librarySwitched();
       } catch (e) {
         setText(libError, e instanceof Error ? e.message : String(e));
       } finally { done(); }
