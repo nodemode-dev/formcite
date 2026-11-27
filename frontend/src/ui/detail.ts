@@ -64,6 +64,14 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 interface Row { spec: FieldSpec; node: HTMLElement; control: Control; busy: Disposer | null }
 
+const AUTO_SIZE = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
+
+function fit(control: Control): void {
+  if (AUTO_SIZE || !control.classList.contains('fc-dt-title')) return;
+  control.style.height = '0';
+  control.style.height = `${control.scrollHeight + 2}px`;
+}
+
 function fieldRow(spec: FieldSpec): HTMLElement {
   const id = `fc-dt-${spec.key.toLowerCase()}`;
   let control: string;
@@ -71,6 +79,8 @@ function fieldRow(spec: FieldSpec): HTMLElement {
     control = `<select class="fc-dt-input" id="${id}">${TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>`;
   } else if (spec.kind === 'block') {
     control = `<textarea class="fc-dt-input fc-dt-block" id="${id}" spellcheck="true"></textarea>`;
+  } else if (spec.key === 'title') {
+    control = `<textarea class="fc-dt-input fc-dt-title" id="${id}" rows="1" spellcheck="true" autocomplete="off" aria-multiline="false"></textarea>`;
   } else {
     control = `<input class="fc-dt-input" id="${id}" type="text" spellcheck="false" autocomplete="off">`;
   }
@@ -327,6 +337,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
       if (r.control instanceof HTMLTextAreaElement) {
         if (r.control.value !== text && document.activeElement !== r.control) r.control.value = text;
       } else setValue(r.control, text);
+      fit(r.control);
       setClass(r.node, 'is-error', false);
     }
     paintCreators();
@@ -442,11 +453,18 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
   }
 
   for (const row of rows) {
+    if (row.control.classList.contains('fc-dt-title')) {
+      row.control.addEventListener('input', () => {
+        if (/[\r\n]/.test(row.control.value)) row.control.value = row.control.value.replace(/\s*[\r\n]+\s*/g, ' ');
+        fit(row.control);
+      });
+    }
     row.control.addEventListener(row.control instanceof HTMLSelectElement ? 'change' : 'blur', () => { void commit(row); });
     row.control.addEventListener('keydown', (ev) => {
       const e = ev as KeyboardEvent;
       if (e.key === 'Escape' && model.current) {
         row.control.value = fieldText(model.current, row.spec.key);
+        fit(row.control);
         row.control.blur();
       } else if (e.key === 'Enter' && (row.spec.kind !== 'block' || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
