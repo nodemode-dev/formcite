@@ -122,7 +122,7 @@ fn open_main(handle: &tauri::AppHandle, url: tauri::Url, key: Option<String>) ->
     let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(url.clone()))
         .title("FormCite")
         .visible(reveal::BUILD_VISIBLE)
-        .background_color(reveal::BACKGROUND)
+        .background_color(reveal::background(handle))
         .inner_size(width, height)
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
         .disable_drag_drop_handler();
