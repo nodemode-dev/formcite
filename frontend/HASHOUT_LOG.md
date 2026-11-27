@@ -1,0 +1,290 @@
+# HASHOUT_LOG · frontend · formcite
+
+Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
+
+Current build version: v0.1.0
+Last updated: 2026-11-26 (US Eastern) · window skeleton: shell, engine store, window key, health status
+
+---
+
+## Org-navi-map
+
+```
+frontend/
+├── index.html                  critical style, pre-paint theme boot, stylesheet links, roots
+├── package.json                name, scripts dev build preview check, dev deps only
+├── package-lock.json           npm lock
+├── tsconfig.json               strict TS, src only
+├── vite.config.ts              ports 5330 / 5331, host false, /api proxy to the engine
+├── oc_install / .bat           npm ci
+├── boot_frontend / .bat        npm run dev
+├── public/
+│   └── splash.html             desktop splash page (not yet wired)
+└── src/
+    ├── main.ts                 entry: engine, extensions, mount
+    ├── engine/
+    │   ├── index.ts            Engine: state store, command registry, events
+    │   ├── state.ts            AppState shape, status guard
+    │   ├── commands.ts         CommandRegistry
+    │   └── events.ts           typed Emitter
+    ├── extensions/
+    │   └── registry.ts         extension seam
+    ├── io/
+    │   ├── api.ts              fetch wrapper, readHealth
+    │   └── window-key.ts       launch code exchange, key header
+    ├── ui/
+    │   ├── app.ts              shell markup, mount, theme subscriber
+    │   ├── status.ts           engine status line, health poll
+    │   ├── dom.ts              DOM stability helpers
+    │   ├── icons.ts            inline currentColor SVG
+    │   ├── themes.ts           theme profiles, apply, persist
+    │   └── toast.ts            notices in #toast-root
+    └── styles/
+        ├── tokens.css          design tokens and the z-index layer scale
+        ├── shell.css           window layout, panes, status, toast
+        ├── light-mode.css      light theme overrides
+        └── scrollbars.css      hidden scrollbars
+```
+
+---
+
+## Table of contents
+
+- [index.html](#index-html)
+- [vite.config.ts](#vite-config)
+- [package.json](#package-json)
+- [tsconfig.json](#tsconfig)
+- [oc_install, oc_install.bat, boot_frontend, boot_frontend.bat](#boot-scripts)
+- [public/splash.html](#public-splash)
+- [src/main.ts](#src-main)
+- [src/engine/index.ts](#src-engine-index)
+- [src/engine/state.ts](#src-engine-state)
+- [src/engine/commands.ts](#src-engine-commands)
+- [src/engine/events.ts](#src-engine-events)
+- [src/extensions/registry.ts](#src-extensions-registry)
+- [src/io/api.ts](#src-io-api)
+- [src/io/window-key.ts](#src-io-window-key)
+- [src/ui/app.ts](#src-ui-app)
+- [src/ui/status.ts](#src-ui-status)
+- [src/ui/dom.ts](#src-ui-dom)
+- [src/ui/icons.ts](#src-ui-icons)
+- [src/ui/themes.ts](#src-ui-themes)
+- [src/ui/toast.ts](#src-ui-toast)
+- [src/styles/tokens.css](#src-styles-tokens)
+- [src/styles/shell.css](#src-styles-shell)
+- [src/styles/light-mode.css](#src-styles-light)
+- [src/styles/scrollbars.css](#src-styles-scrollbars)
+
+---
+
+## index.html {#index-html}
+
+### index.html · theme boot script
+- refers-to: index.html :: inline script in head
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-26
+
+Ported from formsubstrate `frontend/index.html`, with its storage migration, appearance generations and auto light/dark removed. Reads `localStorage['formcite.theme']` (`{theme, accentColor}`) and sets the profile variables on `html` before first paint, so there is no theme flash. `PROFILES` holds the same themes as `THEMES` in `src/ui/themes.ts`, in the order of `NAMES` plus `--bg-node` at index 10. A theme added in one place must be added in the other.
+
+### index.html · critical style
+- refers-to: index.html :: style in head
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+`#app` stays hidden until `revealApp()` in `src/ui/dom.ts` adds `app-ready` two frames after mount, so the shell paints once, whole. No web font is loaded: the UI font stack is system fonts only, so there is no font swap or reflow.
+
+---
+
+## vite.config.ts {#vite-config}
+
+### vite.config.ts · server and preview
+- refers-to: vite.config.ts :: defineConfig
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+From formtxt. `server.host` and `preview.host` are `false` (loopback only), `strictPort` is on. Dev port 5330 (`FORMCITE_UI_PORT`), preview 5331, engine 8330 (`FORMCITE_ENGINE_PORT`), proxied under `/api` with ws. formtxt's `/mcp` proxy and mermaid `optimizeDeps` were dropped.
+
+---
+
+## package.json {#package-json}
+
+### package.json · dependencies
+- refers-to: package.json :: devDependencies
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+Zero runtime dependencies. Dev only: typescript 7.0.2 (Apache-2.0), vite 8.3.5 (MIT), the donors' pins. The donor shell's `@fontsource/inter` and `@fontsource/jetbrains-mono` were not kept: the default profile's font stack leads with system fonts, and dropping them removes a font flash source and a runtime dependency. `check` is `tsc --noEmit`.
+
+---
+
+## tsconfig.json {#tsconfig}
+
+Verbatim from formtxt. Only `src` is type-checked; `vite.config.ts` is read by Vite.
+
+---
+
+## oc_install, oc_install.bat, boot_frontend, boot_frontend.bat {#boot-scripts}
+
+`oc_install` and `boot_frontend` verbatim from formsubstrate, `boot_frontend.bat` verbatim from formtxt, `oc_install.bat` from formsubstrate with the `[formcite]` prefix. Install uses `npm ci` against the committed lock.
+
+---
+
+## public/splash.html {#public-splash}
+
+### public/splash.html · splash page
+- refers-to: public/splash.html :: whole file
+- kind: todo
+- logged: v0.1.0 · 2026-11-26
+
+From formsubstrate, renamed. The `icon.png` image is replaced by the library icon as inline SVG (no app icon exists yet). `window.formciteSplashDone()` finishes the bar. Nothing opens this page yet; the desktop shell wires it.
+
+---
+
+## src/main.ts {#src-main}
+
+Creates the engine with the persisted theme id, activates registered extensions, mounts the UI. A feature is added by importing its extension module here before `activateAll`.
+
+---
+
+## src/engine/index.ts {#src-engine-index}
+
+### src/engine/index.ts · Engine
+- refers-to: src/engine/index.ts :: class Engine
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+Headless, no DOM access. Holds `AppState`, a `CommandRegistry` and an `Emitter` of granular events (`engine:status`, `theme:changed`); there is no whole-state event. Core commands: `engine.status.set` (validated by `isEngineStatus`) and `theme.set` (any non-empty id; the UI falls back to the default profile for unknown ids). Setters no-op on equal values, so a repeated health result causes no event and no DOM write.
+
+## src/engine/state.ts {#src-engine-state}
+
+`AppState`, `EngineStatus` (`link` checking, up or down; `version`; `window` launch, dev or empty), `initialState`, `sameStatus`, `isEngineStatus`.
+
+## src/engine/commands.ts {#src-engine-commands}
+
+`CommandRegistry`: `register` (throws on duplicates, returns an unregister), `has`, `list`, `run` (throws on unknown ids).
+
+## src/engine/events.ts {#src-engine-events}
+
+Typed `Emitter<E>`; `on` returns an unsubscribe. Handlers are iterated over a copy so a handler may unsubscribe itself.
+
+---
+
+## src/extensions/registry.ts {#src-extensions-registry}
+
+From the dev-rules template. Contract: `{ id, setup(engine), dispose? }`. Nothing registers yet.
+
+---
+
+## src/io/api.ts {#src-io-api}
+
+### src/io/api.ts · readHealth
+- refers-to: src/io/api.ts :: readHealth
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+From formtxt `src/io/api.ts`; `upload` and the template types were dropped and `get` takes an `AbortSignal`. `readHealth` GETs `/api/health` with a 4 s timeout and returns null unless `status` is `ok` and `app` is `formcite`.
+
+---
+
+## src/io/window-key.ts {#src-io-window-key}
+
+### src/io/window-key.ts · loadWindowKey
+- refers-to: src/io/window-key.ts :: loadWindowKey, takeLaunchCode
+- kind: rationale
+- logged: v0.1.0 · 2026-11-26
+
+From formtxt `src/io/window-key.ts`. If `location.hash` has `launch=CODE`, the hash parameter is removed with `history.replaceState` and `{"code": CODE}` is POSTed once to `/api/window/key`. Otherwise it POSTs with no body, as the donor does (dev mode). The key lives in memory only. Removed from the donor: the injected global key, the sessionStorage copy and its `stillWorks` probe (it hit a formtxt route), and `keyedSocket` (no sockets yet). After a failed launch exchange no dev request is made, since the code is single-use.
+
+---
+
+## src/ui/app.ts {#src-ui-app}
+
+### src/ui/app.ts · SHELL and mountApp
+- refers-to: src/ui/app.ts :: SHELL, mountApp, start
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+The shell is mounted once with `mountOnce`; after that only `textContent` and classes change. Title bar with the app name; three panes (Library with Collections and Tags, Items, Details), each with a plain empty state; status footer. No action buttons exist because no features exist. `theme:changed` saves and applies the theme. `start` exchanges the window key, shows an error notice if a launch code was refused, then begins the health poll.
+
+---
+
+## src/ui/status.ts {#src-ui-status}
+
+### src/ui/status.ts · bindStatus
+- refers-to: src/ui/status.ts :: bindStatus, watchEngine
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+The status line has a fixed width (`--size-st-engine`) and tabular numerals, so text changes never move anything. On first load it shows nothing; "Checking engine" appears only if the first answer takes over 300 ms, and then stays at least 250 ms (`delayedIndicator`). Polls every 10 s; in dev mode a missing key is requested again on each poll, so an engine started after the window still issues one.
+
+---
+
+## src/ui/dom.ts {#src-ui-dom}
+
+### src/ui/dom.ts · revealApp
+- refers-to: src/ui/dom.ts :: revealApp
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-26
+
+From formsubstrate, verbatim apart from this removal (no desktop shell or `@tauri-apps/api` here yet):
+
+```ts
+    const rgb = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+    const bg = rgb.length === 3 ? rgb : null;
+    if ('__TAURI_INTERNALS__' in window) requestAnimationFrame(() => { void import('@tauri-apps/api/core').then((m) => m.invoke('app_ready', { bg })).catch((err: unknown) => console.warn('window reveal (app_ready) failed', err)); });
+```
+
+It told the desktop window to show itself with the page background colour. Restore it when the desktop shell lands.
+
+---
+
+## src/ui/icons.ts {#src-ui-icons}
+
+From formsubstrate: `viewList`, `panelRight`, `close`, `info` verbatim, `ledgerBook` renamed `library`. `collection` and `tag` are new, drawn in the same 24 box, 1.6 stroke style.
+
+## src/ui/themes.ts {#src-ui-themes}
+
+From formsubstrate, reduced to eight profiles (studio default, nodemode-dark, midnight, mono, contrast, amoled, light, soft-light), storage key `formcite.theme`, no intensity or appearance migrations. Must match `PROFILES` in `index.html`.
+
+## src/ui/toast.ts {#src-ui-toast}
+
+From formsubstrate, reduced: no action buttons, history, prefs, i18n or pointer-avoid. Same stacking and leave animation, keyed de-duplication, `ms: 0` keeps a notice until dismissed.
+
+---
+
+## src/styles/tokens.css {#src-styles-tokens}
+
+### src/styles/tokens.css · z-index layer scale
+- refers-to: src/styles/tokens.css :: :root --z-*
+- kind: explainer
+- logged: v0.1.0 · 2026-11-26
+
+The only place a numeric z-index exists.
+
+| token | value | use |
+| --- | --- | --- |
+| --z-base | 0 | normal flow |
+| --z-raised | 100 | cards, hover, focus |
+| --z-sticky | 200 | sticky headers |
+| --z-chrome | 300 | shell chrome |
+| --z-dropdown | 400 | menus, selects |
+| --z-scrim | 500 | modal backdrops |
+| --z-overlay | 600 | `#overlay-root` |
+| --z-popover | 700 | popovers inside an overlay |
+| --z-toast | 800 | `#toast-root` |
+| --z-tooltip | 900 | tooltips |
+| --z-debug | 1000 | development only |
+
+The rest is formsubstrate's token set reduced to what the shell uses, with `--fc-*` layout sizes added.
+
+## src/styles/shell.css {#src-styles-shell}
+
+From formsubstrate `shell.css`: the root, titlebar, status and toast rules, renamed `cv-` to `fc-`. The three-pane grid, pane heads, sections and empty states are new. Under 900 px the detail pane is hidden.
+
+## src/styles/light-mode.css {#src-styles-light}
+
+From formsubstrate, the toast rule only.
+
+## src/styles/scrollbars.css {#src-styles-scrollbars}
+
+Verbatim from formsubstrate.
