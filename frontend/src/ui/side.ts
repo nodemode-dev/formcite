@@ -27,6 +27,7 @@ interface Pane {
   collMsg: HTMLElement;
   tags: HTMLUListElement;
   tagMsg: HTMLElement;
+  collapsed: Set<string>;
 }
 
 const EDIT_PARTS = `<input class="fc-side-edit" type="text" tabindex="-1" maxlength="200" aria-label="Name" spellcheck="false">
@@ -40,8 +41,9 @@ const SUB_ACT = `<button type="button" class="fc-side-act" data-act="sub" title=
 function rowShell(kind: string, iconName: string): HTMLLIElement {
   const editable = kind === 'collection' || kind === 'tag';
   const parts = kind === 'collection' ? EDIT_PARTS.replace('<span class="fc-side-actions">', `<span class="fc-side-actions is-three">${SUB_ACT}`) : EDIT_PARTS;
-  return el<HTMLLIElement>(`<li class="fc-side-row" data-kind="${kind}">
-    <button type="button" class="fc-side-entry">${sideIcon(iconName)}<span class="fc-side-name"></span><span class="fc-side-count"></span></button>
+  const tree = kind === 'collection';
+  return el<HTMLLIElement>(`<li class="fc-side-row" data-kind="${kind}"${tree ? ' role="none"' : ''}>
+    <button type="button" class="fc-side-entry"${tree ? ' role="treeitem" tabindex="-1" aria-selected="false"' : ''}>${sideIcon(iconName)}<span class="fc-side-name"></span><span class="fc-side-count"></span></button>
     ${editable ? parts : ''}
   </li>`);
 }
@@ -64,7 +66,77 @@ function updateCollection(node: HTMLElement, entry: TreeEntry, pane: Pane): void
   setStyleVar(node, '--fc-side-depth', String(entry.depth));
   node.dataset.scope = scopeKey({ kind: 'collection', id: entry.id });
   node.dataset.name = entry.name;
+  node.dataset.parent = entry.parentId ?? '';
+  const btn = node.querySelector<HTMLElement>('.fc-side-entry');
+  if (btn && btn.getAttribute('aria-level') !== String(entry.depth + 1)) btn.setAttribute('aria-level', String(entry.depth + 1));
   setClass(node, 'is-active', node.dataset.scope === scopeKey(pane.engine.library.scope));
+}
+
+function treeRows(pane: Pane): HTMLElement[] {
+  return Array.from(pane.tree.children) as HTMLElement[];
+}
+
+function applyTree(pane: Pane): void {
+  const rows = treeRows(pane);
+  const parents = new Set(rows.map((r) => r.dataset.parent ?? ''));
+  const hidden = new Set<string>();
+  let roving: HTMLElement | null = null;
+  let first: HTMLElement | null = null;
+  for (const row of rows) {
+    const key = row.dataset.key ?? '';
+    const parent = row.dataset.parent ?? '';
+    const isHidden = parent !== '' && (hidden.has(parent) || pane.collapsed.has(parent));
+    if (isHidden) hidden.add(key);
+    setClass(row, 'is-folded', isHidden);
+    const btn = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (!btn) continue;
+    const expanded = parents.has(key) ? String(!pane.collapsed.has(key)) : null;
+    if (expanded === null) btn.removeAttribute('aria-expanded');
+    else if (btn.getAttribute('aria-expanded') !== expanded) btn.setAttribute('aria-expanded', expanded);
+    if (!isHidden && !first) first = btn;
+    if (!isHidden && btn.tabIndex === 0) roving = btn;
+    if (btn.getAttribute('aria-selected') !== String(row.classList.contains('is-active'))) btn.setAttribute('aria-selected', String(row.classList.contains('is-active')));
+  }
+  const keep = roving ?? first;
+  for (const row of rows) {
+    const btn = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (btn) btn.tabIndex = btn === keep ? 0 : -1;
+  }
+}
+
+function moveFocus(pane: Pane, btn: HTMLElement): void {
+  for (const row of treeRows(pane)) {
+    const b = row.querySelector<HTMLElement>('.fc-side-entry');
+    if (b) b.tabIndex = b === btn ? 0 : -1;
+  }
+  btn.focus();
+}
+
+function treeKey(pane: Pane, ev: KeyboardEvent): void {
+  const btn = (ev.target as HTMLElement).closest<HTMLElement>('.fc-side-entry');
+  const row = btn?.closest<HTMLElement>('.fc-side-row');
+  if (!btn || !row || row.parentElement !== pane.tree) return;
+  const visible = treeRows(pane).filter((r) => !r.classList.contains('is-folded'));
+  const at = visible.indexOf(row);
+  const key = row.dataset.key ?? '';
+  const entryOf = (r: HTMLElement | undefined): HTMLElement | null => r?.querySelector<HTMLElement>('.fc-side-entry') ?? null;
+  let next: HTMLElement | null = null;
+  if (ev.key === 'ArrowDown') next = entryOf(visible[at + 1]);
+  else if (ev.key === 'ArrowUp') next = entryOf(visible[at - 1]);
+  else if (ev.key === 'Home') next = entryOf(visible[0]);
+  else if (ev.key === 'End') next = entryOf(visible[visible.length - 1]);
+  else if (ev.key === 'ArrowRight') {
+    if (btn.getAttribute('aria-expanded') === 'false') { pane.collapsed.delete(key); applyTree(pane); }
+    else if (btn.getAttribute('aria-expanded') === 'true') next = entryOf(visible[at + 1]);
+    else return;
+  } else if (ev.key === 'ArrowLeft') {
+    if (btn.getAttribute('aria-expanded') === 'true') { pane.collapsed.add(key); applyTree(pane); }
+    else if (row.dataset.parent) next = entryOf(visible.find((r) => r.dataset.key === row.dataset.parent));
+    else return;
+  } else if (ev.key === 'Enter' || ev.key === ' ') { pick(pane, row); }
+  else return;
+  ev.preventDefault();
+  if (next) moveFocus(pane, next);
 }
 
 async function loadCollections(pane: Pane): Promise<void> {
@@ -76,6 +148,7 @@ async function loadCollections(pane: Pane): Promise<void> {
       create: (e) => { const n = rowShell('collection', 'folder'); updateCollection(n, e, pane); return n; },
       update: (n, e) => updateCollection(n, e, pane),
     });
+    applyTree(pane);
     setText(pane.collMsg, entries.length ? '' : 'No collections yet.');
     setClass(pane.collMsg, 'is-error', false);
   } catch (err) {
@@ -260,7 +333,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   collMsg.classList.add('fc-side-msg');
   setText(collMsg, '');
   const fixed = el<HTMLUListElement>('<ul class="fc-side-list" role="list"></ul>');
-  const tree = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tree" role="list" aria-label="Collections"></ul>');
+  const tree = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tree" role="tree" aria-label="Collections"></ul>');
   const all = rowShell('all', 'all');
   setText(all.querySelector('.fc-side-name'), 'All items');
   all.dataset.scope = scopeKey(ALL);
@@ -281,7 +354,8 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
   tagMsg.before(tags);
 
-  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg };
+  const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set() };
+  tree.addEventListener('keydown', (ev) => treeKey(pane, ev));
 
   host.addEventListener('click', (ev) => {
     const target = ev.target as HTMLElement;
@@ -317,7 +391,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     if (row) void commitEdit(pane, row);
   });
 
-  engine.library.events.on('scope', (s) => markActive(pane, s));
+  engine.library.events.on('scope', (s) => { markActive(pane, s); applyTree(pane); });
   markActive(pane, engine.library.scope);
   const ev = engine.library.events;
   const refreshCollections = coalesce(() => loadCollections(pane));

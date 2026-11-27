@@ -43,6 +43,7 @@
 .fc-section > .fc-side-msg { padding-top: 0; }
 .fc-side-msg.is-error { color: var(--danger); }
 .fc-side-msg:empty { display: none; }
+.fc-side-row.is-folded { display: none; }
 .fc-side-pane.is-held .fc-section { visibility: hidden; }
 
 .fc-side-edit {
