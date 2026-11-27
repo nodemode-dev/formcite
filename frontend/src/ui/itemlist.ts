@@ -45,7 +45,7 @@ function cellText(r: Row, key: SortKey): string {
   switch (key) {
     case 'title': return r.title || '(untitled)';
     case 'creator': return r.creator;
-    case 'year': return r.year;
+    case 'year': return r.year === null || r.year === undefined ? '' : String(r.year);
     case 'type': return r.type.replace(/[-_]/g, ' ');
     case 'added': return added(r.added);
     default: return '';
