@@ -63,6 +63,6 @@ def to_csl(book: dict, isbn13: str) -> dict:
         csl["number-of-pages"] = str(pages)
     subjects = _names(book.get("subjects"))[:KEYWORD_CAP]
     if subjects:
-        csl["keyword"] = ", ".join(subjects)
+        csl["keyword"] = "; ".join(subjects)
     csl["source"] = "Open Library"
     return csl
