@@ -727,6 +727,20 @@ Tag names are unique without regard to case (`COLLATE NOCASE`); the first spelli
 
 `formcite_style` is imported on first use, once, and an ImportError becomes "unavailable" so the engine boots on machines without the Rust build (CI). Nothing registers the style engine yet. The Rust side (`native/formcite-style/src/lib.rs`) renders every reference as a hidden citation after the real ones, so the bibliography lists all items passed in; only the first `len(citations)` rendered citations are returned. Pin, interface and bump steps: `docs/STYLE_ENGINE.md`.
 
+### native/formcite-style/src/lib.rs · render_independent, render_with_style, bundled_locales
+- refers-to: native/formcite-style/src/lib.rs :: render_independent (shared by render and render_with_style), CiteRef
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+`render` and `render_with_style` share one body. A style given as text goes through `citationberg::Style::from_xml`; a parse error or a `Style::Dependent` is refused with a plain `ValueError`, and the result's `style` field carries the style's own `<title>`. Hayagriva looks a locale up with fallbacks and never says when it fell back, so the module refuses a locale whose code is not exactly the `xml:lang` of a bundled locale file (`unknown locale: X`); `bundled_locales` lists those codes. `suppress-author` maps to `CitePurpose::Year`, which renders the year alone without the style's citation affixes. `CitationItem` in 0.10.1 has no per-item prefix or suffix field, so a `prefix` or `suffix` key is refused instead of dropped.
+
+### app/style/hayagriva_engine.py · locales, render_with_style
+- refers-to: app/style/hayagriva_engine.py :: locales, render_with_style; app/style/engine.py :: StyleEngine
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Added to the protocol, nothing renamed. `locales()` is empty when the module is not built, like `styles()`. `render_with_style` raises `StyleEngineUnavailable` when unbuilt and the module's `ValueError` for a bad style file, unknown locale or refused item key.
+
 ## app/style/regression/run.py {#app-style-regression-run}
 
 ### app/style/regression/run.py · main
