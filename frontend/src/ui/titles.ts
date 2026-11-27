@@ -132,8 +132,8 @@ export function mountTitles(engine: Engine, host: HTMLElement): void {
     const at = items.findIndex((i) => i.id === id);
     items = items.filter((i) => i.id !== id);
     queue.setCount(queue.count - 1);
-    render();
     showNote('');
+    render();
     titlesApi.setTitle(id, text).then(() => {
       engine.library.events.emit('item:changed', id);
     }).catch((e: Error) => {
