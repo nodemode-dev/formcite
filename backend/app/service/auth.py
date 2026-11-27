@@ -2,7 +2,9 @@ from dataclasses import dataclass
 
 from fastapi import HTTPException, Request
 
-SCOPES = ("read", "write")
+from app.service import store
+
+SCOPES = store.SCOPES
 
 
 class Forbidden(Exception):
@@ -22,7 +24,14 @@ def check(token: str | None, scope: str = "read") -> Caller:
         raise ValueError(f"unknown scope {scope!r}")
     if not token:
         raise Forbidden("This needs a FormCite service token, and none was sent.")
-    raise Forbidden("This service token is not known to FormCite.")
+    rec = store.find(token) if token.startswith(store.PREFIX) else None
+    if rec is None:
+        raise Forbidden("This service token is not known to FormCite.")
+    if rec.get("revoked"):
+        raise Forbidden("This service token was revoked by the person who uses FormCite.")
+    if scope == "write" and rec["scope"] != "write":
+        raise Forbidden("This service token may only read, and this asks to write.")
+    return Caller(host=rec["host"], name=rec["name"], scope=rec["scope"], token_id=rec["id"])
 
 
 def bearer(request: Request) -> str | None:
