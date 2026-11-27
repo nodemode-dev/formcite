@@ -4,7 +4,7 @@
 
 A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
 
-**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF; and a cite service and an MCP server that other apps and agents use with a token you approve ([`docs/`](docs/README.md)). The window shows the Connections view for those approvals but does not show the library yet, and the desktop app in `src-tauri/` has not been compiled.
+**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF; and a cite service and an MCP server that other apps and agents use with a token you approve ([`docs/`](docs/README.md)). The window now shows the library: collections and tags, a sortable list that stays smooth with thousands of items, a pane to read and edit one item, adding by identifier or import, export, duplicates, trash and preferences ([`docs/WINDOW.md`](docs/WINDOW.md)). It is new and only partly checked in a browser; the desktop app in `src-tauri/` has not been compiled.
 
 ## Run it from source
 

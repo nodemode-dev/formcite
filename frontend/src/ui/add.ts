@@ -1,0 +1,213 @@
+import type { Engine } from '../engine';
+import { Adding } from '../engine/add';
+import { delayedIndicator, el, q, setClass, setHidden, setText } from './dom';
+import { toast } from './toast';
+
+const S = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+const PLUS = `<svg ${S}><path d="M12 5v14M5 12h14"/></svg>`;
+const CLOSE = `<svg ${S}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
+
+type Tab = 'id' | 'import' | 'export';
+
+const DIALOG = `
+<div class="fc-add" hidden>
+  <div class="fc-add-scrim" data-close></div>
+  <div class="fc-add-panel" role="dialog" aria-modal="true" aria-label="Add to the library">
+    <div class="fc-add-head">
+      <div class="fc-add-tabs" role="tablist">
+        <button type="button" class="fc-add-tab is-on" data-tab="id" role="tab">By identifier</button>
+        <button type="button" class="fc-add-tab" data-tab="import" role="tab">Import</button>
+        <button type="button" class="fc-add-tab" data-tab="export" role="tab">Export</button>
+      </div>
+      <button type="button" class="fc-add-x" data-close aria-label="Close">${CLOSE}</button>
+    </div>
+    <div class="fc-add-body"></div>
+  </div>
+</div>`;
+
+export function mountAdd(engine: Engine, host: HTMLElement): void {
+  const adding = new Adding(engine.library);
+  const overlay = document.getElementById('overlay-root') ?? document.body;
+  const open = el<HTMLButtonElement>(`<button type="button" class="fc-btn fc-add-open" title="Add, import or export">${PLUS}<span>Add</span></button>`);
+  host.append(open);
+  const dlg = el<HTMLElement>(DIALOG);
+  overlay.append(dlg);
+  const body = q<HTMLElement>(dlg, '.fc-add-body');
+  const tabs = Array.from(dlg.querySelectorAll<HTMLButtonElement>('.fc-add-tab'));
+  const sections = new Map<Tab, HTMLElement>();
+
+  const show = (tab: Tab): void => {
+    for (const t of tabs) setClass(t, 'is-on', t.dataset.tab === tab);
+    for (const [k, s] of sections) setHidden(s, k !== tab);
+  };
+  const close = (): void => { setHidden(dlg, true); open.focus(); };
+
+  open.addEventListener('click', () => { setHidden(dlg, false); });
+  for (const t of tabs) t.addEventListener('click', () => show(t.dataset.tab as Tab));
+  for (const c of dlg.querySelectorAll('[data-close]')) c.addEventListener('click', close);
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  sections.set('id', mountIdentifier(adding, body));
+  const imp = mountImport(adding, body);
+  sections.set('import', imp.node);
+  const exp = mountExport(engine, adding, body);
+  sections.set('export', exp.node);
+  show('id');
+  mountDrop(adding, overlay);
+  void adding.loadFormats().then((fs) => {
+    const names = fs.map((f) => f.name);
+    imp.setFormats(names);
+    exp.setFormats(names);
+  }).catch(() => undefined);
+}
+
+function hasFiles(e: DragEvent): boolean {
+  return Array.from(e.dataTransfer?.types ?? []).includes('Files');
+}
+
+async function dropOne(adding: Adding, f: File): Promise<void> {
+  const path = (f as File & { path?: string }).path;
+  if (/\.pdf$/i.test(f.name)) {
+    if (!path) { toast(`${f.name}: this window cannot read where the file is stored, so it cannot be identified here.`, 'error'); return; }
+    const r = await adding.identify(path);
+    toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
+    return;
+  }
+  const fmt = adding.formatForName(f.name);
+  if (!fmt) { toast(`${f.name}: not a PDF or a known import format.`, 'error'); return; }
+  const r = await adding.importText(await f.text(), fmt);
+  toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
+}
+
+function mountDrop(adding: Adding, overlay: HTMLElement): void {
+  const zone = el<HTMLElement>(`<div class="fc-add-drop" aria-hidden="true"><p class="fc-add-drop-text">Drop PDF files to identify them, or BibTeX, RIS and CSL-JSON files to import them</p></div>`);
+  overlay.append(zone);
+  let depth = 0;
+  const off = (): void => { depth = 0; setClass(zone, 'is-on', false); };
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; depth += 1; setClass(zone, 'is-on', true); });
+  window.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (depth === 0) off(); });
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    off();
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    void (async () => { for (const f of files) await dropOne(adding, f); })();
+  });
+}
+
+function mountExport(engine: Engine, adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="export" hidden>
+  <p class="fc-add-label">Export <span class="fc-add-scope"></span></p>
+  <div class="fc-add-row">
+    <select class="fc-add-select" aria-label="Format"></select>
+    <button type="button" class="fc-btn is-primary" data-act="export">Export</button>
+  </div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const sel = q<HTMLSelectElement>(s, 'select');
+  const scope = q<HTMLElement>(s, '.fc-add-scope');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  setText(scope, engine.library.scope.label);
+  engine.library.events.on('scope', (sc) => setText(scope, sc.label));
+  q(s, '[data-act="export"]').addEventListener('click', () => {
+    if (!sel.value) { say(line, false, 'No export format is available.'); return; }
+    const stop = busy(s);
+    void adding.exportScope(sel.value).then((r) => {
+      stop();
+      say(line, r.ok, r.text);
+      if (!r.ok) return;
+      const url = URL.createObjectURL(new Blob([r.body], { type: 'text/plain;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = r.name;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  });
+  return { node: s, setFormats: (names) => fillSelect(sel, names) };
+}
+
+function fillSelect(sel: HTMLSelectElement, names: string[]): void {
+  for (const n of names) {
+    if (sel.querySelector(`option[value="${n}"]`)) continue;
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = n;
+    sel.append(o);
+  }
+}
+
+function mountImport(adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="import" hidden>
+  <div class="fc-add-row">
+    <select class="fc-add-select" aria-label="Format"><option value="">Detect format</option></select>
+    <label class="fc-btn fc-add-pick">Choose file<input type="file" accept=".bib,.bibtex,.ris,.json,.txt" hidden></label>
+    <span class="fc-add-file"></span>
+  </div>
+  <textarea class="fc-add-area" spellcheck="false" placeholder="Paste BibTeX, RIS or CSL-JSON here"></textarea>
+  <div class="fc-add-row fc-add-end"><button type="button" class="fc-btn is-primary" data-act="import">Import</button></div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const sel = q<HTMLSelectElement>(s, 'select');
+  const area = q<HTMLTextAreaElement>(s, 'textarea');
+  const file = q<HTMLInputElement>(s, 'input[type="file"]');
+  const fileName = q<HTMLElement>(s, '.fc-add-file');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  file.addEventListener('change', () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    setText(fileName, f.name);
+    const fmt = adding.formatForName(f.name);
+    if (fmt) sel.value = fmt;
+    void f.text().then((t) => { area.value = t; });
+  });
+  q(s, '[data-act="import"]').addEventListener('click', () => {
+    const text = area.value;
+    if (!text.trim()) { say(line, false, 'Paste records or choose a file first.'); return; }
+    const stop = busy(s);
+    void adding.importText(text, sel.value || null).then((r) => { stop(); say(line, r.ok, r.text); });
+  });
+  return { node: s, setFormats: (names) => fillSelect(sel, names) };
+}
+
+function busy(node: HTMLElement): () => void {
+  return delayedIndicator(() => setClass(node, 'is-busy', true), () => setClass(node, 'is-busy', false));
+}
+
+function say(line: HTMLElement, ok: boolean, text: string): void {
+  setClass(line, 'is-error', !ok);
+  setText(line, text);
+}
+
+function mountIdentifier(adding: Adding, body: HTMLElement): HTMLElement {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="id">
+  <label class="fc-add-label" for="fc-add-id">DOI, arXiv id, ISBN or PubMed ID</label>
+  <div class="fc-add-row">
+    <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="10.1000/xyz123, arXiv:2301.00001, PMID: 123">
+    <button type="button" class="fc-btn" data-act="preview">Look up</button>
+    <button type="button" class="fc-btn is-primary" data-act="add">Add</button>
+  </div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const input = q<HTMLInputElement>(s, 'input');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  const run = async (act: 'preview' | 'add'): Promise<void> => {
+    const text = input.value.trim();
+    if (!text) { say(line, false, 'Type an identifier first.'); return; }
+    const stop = busy(s);
+    const r = act === 'add' ? await adding.add(text) : await adding.preview(text);
+    stop();
+    say(line, r.ok, r.text);
+  };
+  q(s, '[data-act="preview"]').addEventListener('click', () => void run('preview'));
+  q(s, '[data-act="add"]').addEventListener('click', () => void run('add'));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') void run('add'); });
+  return s;
+}
