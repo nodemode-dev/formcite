@@ -142,6 +142,7 @@ def parser() -> argparse.ArgumentParser:
         build(sub)
     __import__("app.cli_format", fromlist=["register"]).register(sub)
     __import__("app.cli_transfer", fromlist=["register"]).register(sub)
+    __import__("app.cli_network", fromlist=["register"]).register(sub)
     return top
 
 
