@@ -52,6 +52,11 @@ backend/
     │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
     │   ├── ris_types.py       RIS reference types to CSL types and back
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
+    ├── mcp/
+    │   ├── __init__.py        package marker
+    │   ├── tools.py           MCP tool table: TOOLS, listing(allow_write), call(name, arguments, allow_write)
+    │   ├── protocol.py        one JSON-RPC message in, one answer or None out: initialize, ping, tools/*
+    │   └── stdio.py           ./formcite mcp: newline-delimited JSON-RPC on stdin/stdout, logs on stderr
     ├── lookup/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
     │   ├── arxiv.py           arXiv lookup: KIND, SERVICES, clean, fetch, export.arxiv.org registered
@@ -170,6 +175,7 @@ backend/
 - [app/lookup/guess.py](#app-lookup-guess)
 - [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
 - [app/lookup/pubmed.py and pubmed_*.py](#app-lookup-pubmed)
+- [app/mcp/](#app-mcp): tools.py, protocol.py, stdio.py
 - [app/net/](#app-net)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
@@ -1569,3 +1575,40 @@ The guard lets GETs through without the window key, and these routes list creden
 - logged: v0.6.0 · 2026-11-27
 
 `./formcite cli service requests|approve ID [--write|--read]|deny ID|tokens|revoke ID|issue HOST [--name N] [--write]`, working on the store directly so they need no engine. `issue` prints the token once in the JSON on stdout. Hooked into `app/cli.py` with one `__import__` line.
+
+## app/mcp/ {#app-mcp}
+
+### app/mcp/protocol.py · revision and handshake
+- refers-to: app/mcp/protocol.py :: PROTOCOL_VERSION, SUPPORTED_VERSIONS, _initialize
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Built to the `initialize`-based revision 2025-11-25 (fetched lifecycle, tools, transports and schema pages), also answering 2025-06-18, the first revision with `structuredContent`. Any other asked revision gets 2025-11-25 back, as that lifecycle page's negotiation rule says. The current revision on modelcontextprotocol.io is 2026-07-28, which drops the handshake for per-request `_meta` and requires `server/discover`; this server is legacy-era only and a modern-only client cannot use it. Making it dual-era is a later decision.
+
+### app/mcp/protocol.py · handle
+- refers-to: app/mcp/protocol.py :: handle, _call, _dispatch
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+A message without `id` (a notification such as `notifications/initialized`) and a stray response answer `None`. Not an object or no `"jsonrpc": "2.0"`: -32600 with id null. Unknown method -32601. `params` not an object, `tools/call` without a name or with non-object arguments, or an unknown tool: -32602, matching the tools page's own unknown-tool example. Anything unexpected is logged to stderr and answered -32603 with a plain sentence, never a traceback. `error()` is public so a transport can answer a parse error (-32700).
+
+### app/mcp/tools.py · TOOLS and listing
+- refers-to: app/mcp/tools.py :: TOOLS, FORMAT_TOOLS, NET_TOOLS, WRITE_TOOLS, _describe, listing
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Each entry: `name`, `title`, `description`, `input_schema`, `read_only`, optional `open_world` and `idempotent`, and `run(args) -> (text, data)`. `_describe` turns it into the spec's Tool shape with `annotations`: `readOnlyHint` and `openWorldHint` always (the schema's defaults are false and true, so both are stated), `destructiveHint: false` and `idempotentHint` on write tools only, where the schema says they mean something. `lookup_preview` and `add_by_identifier` are open world because they reach the lookup services under the person's network switches. `listing(False)` leaves write tools out.
+
+### app/mcp/tools.py · call
+- refers-to: app/mcp/tools.py :: call, _check, _result, UnknownTool
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Unknown name raises `UnknownTool` for the protocol to answer -32602. A write tool without `allow_write` answers `isError: true` with a sentence. `_check` covers the schema subset the tools use (required, unknown keys, type, integer range); its failures are tool errors, as the tools page files input validation under execution errors. `NotFound`, `Invalid`, file store and library errors answer the service's own sentence; anything else is logged to stderr and answered as a short tool error. A success carries a short plain text block, then the same data as serialized JSON in a second text block (the tools page's backward-compatibility SHOULD), and `structuredContent` with the service's dict. `format_document` is listed because `formatting.format_document` exists.
+
+### app/mcp/stdio.py · serve, _pin
+- refers-to: app/mcp/stdio.py :: serve, _pin, main
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+`serve` keeps the real stdout for replies and points `sys.stdout` at stderr, so a stray print from a service cannot corrupt the stream (the transports page forbids non-MCP output on stdout). Replies are compact JSON, one per line, so no embedded newline. `--library NAME` replaces `libraries.current` in this process only, so the person's current library in the data folder is not switched; it reaches into `libraries._prepare`, so a change to that function's contract must be checked here. Blank lines are skipped; end of input closes the library connections and exits 0.
