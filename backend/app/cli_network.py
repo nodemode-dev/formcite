@@ -21,6 +21,20 @@ def _log_say(result: dict, args) -> str:
     return "\n".join(lines)
 
 
+def _contact_run(args) -> dict:
+    if args.clear:
+        return overview.set_contact(None)
+    if args.address:
+        return overview.set_contact(args.address)
+    return overview.listing()
+
+
+def _contact_say(result: dict, args) -> str:
+    if result.get("contact"):
+        return f"Contact address: {result['contact']}. It is sent only to services that ask callers to name one."
+    return "No contact address is set, so none is sent."
+
+
 def register(sub) -> None:
     group = sub.add_parser("network", help="see and switch the outbound services, and read the call log")
     verbs = group.add_subparsers(dest="verb", required=True, metavar="VERB")
@@ -34,6 +48,10 @@ def register(sub) -> None:
         p = verbs.add_parser(verb, help=text)
         p.add_argument("name")
         p.set_defaults(run=lambda a, on=on: overview.set_service(a.name, on), say=_list_say)
+    contact = verbs.add_parser("contact", help="set, show or clear the contact address sent to services that ask for one")
+    contact.add_argument("address", nargs="?", default=None, help="an email address; leave out to show the current one")
+    contact.add_argument("--clear", action="store_true", help="remove the contact address")
+    contact.set_defaults(run=_contact_run, say=_contact_say)
     log = verbs.add_parser("log", help="show the most recent outbound calls")
     log.add_argument("--limit", type=int, default=20, metavar="N")
     log.set_defaults(run=lambda a: overview.log(a.limit), say=_log_say)
