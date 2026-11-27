@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.service.auth import Caller, require
 from app.services import cite_view as view
+from app.services import library as svc
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
 
@@ -67,3 +68,18 @@ def item_csl(
     caller: Caller = Depends(reader),
 ) -> dict:
     return _run(view.item_csl, item_id, as_)
+
+
+@router.get("/items/{item_id}/attachments")
+def attachment_list(item_id: str, caller: Caller = Depends(reader)) -> list[dict]:
+    return _run(view.attachment_list, item_id, caller.scope)
+
+
+@router.get("/collections")
+def collection_list(tree: bool = False, caller: Caller = Depends(reader)) -> list[dict]:
+    return _run(svc.collection_list, tree)
+
+
+@router.get("/tags")
+def tag_list(caller: Caller = Depends(reader)) -> list[dict]:
+    return _run(svc.tag_list)

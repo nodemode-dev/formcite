@@ -1451,6 +1451,13 @@ Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every
 
 `as` is a reserved word in Python, so the parameter is `as_` with the query alias `as`; `AS_PATTERN` admits only `formtxt`, anything else is a 422. An unknown `sort` is the store's `Invalid`, so a 422 naming the sorts. An unknown item id is the store's `NotFound`, a 404.
 
+### app/routers/cite_read.py · attachments, collections, tags
+- refers-to: app/routers/cite_read.py :: attachment_list, collection_list, tag_list
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`collections` and `tags` call `services.library` directly with no shaping: their store rows carry no paths. `tree=true` answers the nested tree, else the flat list. Attachments go through `cite_view.attachment_list` for the scope rule on `path`.
+
 ### app/services/formatting.py · document, format_document
 - refers-to: app/services/formatting.py :: document, format_document
 - kind: explainer
