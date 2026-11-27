@@ -55,3 +55,11 @@
 .fc-dt-item-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fc-dt-item-meta { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .fc-dt-item .fc-dt-btn { height: 22px; }
+.fc-dt-note { grid-template-columns: minmax(0, 1fr) auto; }
+.fc-dt-note-body { box-sizing: border-box; width: 100%; height: 22px; padding: 2px var(--space-1); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: inherit; line-height: 16px; resize: none; overflow: hidden; }
+.fc-dt-note-body:focus { outline: none; border-color: var(--accent-color); background: var(--bg-primary); }
+.fc-dt-note.is-error .fc-dt-note-body { border-color: var(--danger); }
+.fc-dt-note-del { width: 76px; justify-content: flex-start; }
+.fc-dt-note-del-text { display: inline-grid; }
+.fc-dt-note-del-text::after { content: "Confirm"; grid-area: 1 / 1; visibility: hidden; height: 0; }
+.fc-dt-note-del.is-armed { border-color: var(--danger); color: var(--danger-text); }

@@ -47,6 +47,8 @@ const SHELL = `<div class="fc-dt is-empty">
   <section class="fc-dt-sec">
     <h3 class="fc-dt-sec-title">Notes <span class="fc-dt-count fc-dt-note-count"></span></h3>
     <div class="fc-dt-list fc-dt-notes"></div>
+    <input class="fc-dt-input fc-dt-note-input" type="text" placeholder="Add a note and press Enter" autocomplete="off">
+    <p class="fc-dt-error fc-dt-note-error" role="alert"></p>
   </section>
 </div>`;
 
@@ -132,10 +134,69 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     setText(noteCount, String(list.length));
     patchList(notesHost, list, {
       key: (n) => n.id,
-      create: (n) => el(`<div class="fc-dt-item"><span class="fc-dt-item-name">${escapeHtml(plain(n.body))}</span></div>`),
-      update: (node, n) => { const text = plain(n.body); setText(q(node, '.fc-dt-item-name'), text); setTitle(node, text); },
+      create: (n) => el(`<div class="fc-dt-item fc-dt-note"><textarea class="fc-dt-note-body" spellcheck="true" rows="1">${escapeHtml(plain(n.body))}</textarea><button type="button" class="fc-dt-btn fc-dt-note-del" title="Delete note">${ICON.remove}<span class="fc-dt-note-del-text">Delete</span></button></div>`),
+      update: (node, n) => {
+        const box = q<HTMLTextAreaElement>(node, '.fc-dt-note-body');
+        const text = plain(n.body);
+        if (box.value !== text && document.activeElement !== box) box.value = text;
+        box.dataset.saved = text;
+      },
     });
+    for (const box of notesHost.querySelectorAll<HTMLTextAreaElement>('.fc-dt-note-body')) if (box.dataset.saved === undefined) box.dataset.saved = box.value;
   }
+
+  const noteInput = q<HTMLInputElement>(root, '.fc-dt-note-input');
+  const noteError = q(root, '.fc-dt-note-error');
+  const showNoteError = (text: string): void => { setText(noteError, text); setTitle(noteError, text); };
+
+  noteInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const body = noteInput.value.trim();
+    if (!body) return;
+    setDisabled(noteInput, true);
+    model.addNote(body).then((notes) => { noteInput.value = ''; showNoteError(''); paintNotes(notes); }, (err: Error) => showNoteError(`Notes: ${err.message}`))
+      .finally(() => setDisabled(noteInput, false));
+  });
+
+  function saveNote(box: HTMLTextAreaElement): void {
+    const id = box.closest<HTMLElement>('.fc-dt-note')?.dataset.key;
+    if (!id || box.value.trim() === (box.dataset.saved ?? '')) return;
+    const node = box.closest<HTMLElement>('.fc-dt-note');
+    model.editNote(id, box.value).then(
+      (notes) => { if (node) setClass(node, 'is-error', false); showNoteError(''); paintNotes(notes); },
+      (err: Error) => { if (node) setClass(node, 'is-error', true); showNoteError(`Notes: ${err.message}`); },
+    );
+  }
+
+  notesHost.addEventListener('focusout', (e) => {
+    const box = e.target as HTMLElement;
+    if (box instanceof HTMLTextAreaElement) saveNote(box);
+  });
+  notesHost.addEventListener('keydown', (e) => {
+    const box = e.target as HTMLElement;
+    if (!(box instanceof HTMLTextAreaElement)) return;
+    if (e.key === 'Escape') { box.value = box.dataset.saved ?? ''; box.blur(); }
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveNote(box); }
+  });
+
+  const noteArmed = new Map<string, number>();
+  notesHost.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('.fc-dt-note-del');
+    const id = btn?.closest<HTMLElement>('.fc-dt-note')?.dataset.key;
+    if (!btn || !id) return;
+    const label = q(btn, '.fc-dt-note-del-text');
+    const disarm = (): void => { clearTimeout(noteArmed.get(id)); noteArmed.delete(id); setClass(btn, 'is-armed', false); setText(label, 'Delete'); };
+    if (!noteArmed.has(id)) {
+      setClass(btn, 'is-armed', true);
+      setText(label, 'Confirm');
+      noteArmed.set(id, window.setTimeout(disarm, 3000));
+      return;
+    }
+    disarm();
+    setDisabled(btn, true);
+    model.deleteNote(id).then((notes) => { showNoteError(''); paintNotes(notes); }, (err: Error) => { setDisabled(btn, false); showNoteError(`Notes: ${err.message}`); });
+  });
 
   async function commit(row: Row): Promise<void> {
     if (!model.current) return;
