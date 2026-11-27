@@ -42,6 +42,8 @@
 .fc-side-msg { height: var(--fc-side-row-h); line-height: var(--fc-side-row-h); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fc-section > .fc-side-msg { padding-top: 0; }
 .fc-side-msg.is-error { color: var(--danger); }
+.fc-side-msg:empty { display: none; }
+.fc-side-pane.is-held .fc-section { visibility: hidden; }
 
 .fc-side-edit {
   position: absolute;

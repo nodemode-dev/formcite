@@ -326,7 +326,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   ev.on('items:restored', refreshAll);
   ev.on('item:changed', refreshAll);
 
-  void loadCollections(pane);
-  void loadTags(pane);
-  void loadTotals(pane);
+  host.classList.add('is-held');
+  void Promise.allSettled([loadCollections(pane), loadTags(pane), loadTotals(pane)])
+    .then(() => host.classList.remove('is-held'));
 }
