@@ -341,6 +341,17 @@ One row per CSL-JSON variable FormCite understands: (variable, kind, item types 
 
 ---
 
+## app/record/normalize.py {#app-record-normalize}
+
+### app/record/normalize.py · normalize
+- refers-to: app/record/normalize.py :: normalize and its helpers
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Cleans without dropping information: unknown keys pass through untouched, only empty strings, empty lists and nulls go. A name given as text becomes `family`/`given` when it holds a comma, else `literal` (an organisation is never split). Dates: an ISO `YYYY`, `YYYY-MM` or `YYYY-MM-DD` string or `raw` becomes `date-parts`; any other raw text is kept as `raw`. DOI loses `https://doi.org/`, `dx.doi.org` or `doi:` and is lowercased (DOIs match case-insensitively). Page ranges use a plain hyphen with no spaces; comma-separated ranges are kept. `abstract` and `note` keep their line breaks; other text collapses runs of whitespace.
+
+---
+
 ## app/routers/__init__.py {#app-routers-init}
 
 Empty package marker, verbatim from FormTxt.
