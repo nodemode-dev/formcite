@@ -1406,3 +1406,10 @@ The network call happens before the library session, so a failed lookup has touc
 - logged: v0.5.0 · 2026-11-27
 
 `./formcite cli identify FILE [--no-add] [--move|--link] [--add-duplicate] [--scan]`. A relative FILE resolves against `FORMCITE_CALLER_DIR` as `item attach` does. `--scan` is the command-line twin of the scan route and never goes to the network. Hooked into `app/cli.py` with one `__import__` line.
+
+### app/service/writelog.py · record, recent
+- refers-to: app/service/writelog.py :: record, recent, _rotate
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The log of what token holders wrote, mirroring `app/net/calllog.py`: `service-log.jsonl` in the data folder (not in one library, bc tokens are not tied to one library), one JSON line per write by a token, time in US Eastern, the caller's host, name and token id, the route, the ids created and changed, the outcome (`ok` or `refused`) and the refusal sentence. The token itself is never passed in, so it can never be written. One rotation at 1 MiB to `service-log.jsonl.1`; `recent` reads both, newest first. Appends hold a process lock; nothing ever rewrites or trims a line.
