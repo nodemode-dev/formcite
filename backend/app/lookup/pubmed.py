@@ -61,4 +61,9 @@ def fetch(value: str) -> dict:
         parsed = pubmed_xml.article(entry)
         if parsed["pmid"].lstrip("0") == pmid:
             return normalize(pubmed_csl.to_csl(parsed))
+    if root.find("PubmedBookArticle") is not None:
+        raise Invalid(
+            f"PubMed ID {pmid} is a book or book chapter record, and FormCite reads only journal articles from PubMed. "
+            "Add it by its ISBN or by hand."
+        )
     raise NotFound(f"PubMed has no article with the PubMed ID {pmid}.")
