@@ -662,6 +662,13 @@ The standard library's ElementTree is used, guarded: any `<!ENTITY` declaration 
 
 `PubDate` is `(Year, ((Month, Day?) | Season)?) | MedlineDate`; `Month` is a number or the first three letters of the month's name. `MedlineDate` (such as `1998 Dec-1999 Jan`) is kept whole as a raw date; `normalize` turns it into date-parts only if it is a plain ISO date. A `Season` is kept in the CSL-JSON date's `season` key beside the year. Structured abstracts carry one `AbstractText` per section with an optional `Label`: each becomes `LABEL: text`, sections joined by a blank line; `CopyrightInformation` is left out. `article_ids` reads `PubmedData/ArticleIdList` (IdType `pubmed`, `doi`, `pmc`, `pii`, among others; the default IdType is `pubmed`), the first value of each kind. `article` gathers one `PubmedArticle` into a plain dict that `pubmed_csl.to_csl` maps.
 
+### app/lookup/pubmed_csl.py · item_type, to_csl
+- refers-to: app/lookup/pubmed_csl.py :: TYPES, item_type, to_csl
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+The type is `article-journal` unless the publication types name exactly one of `Preprint` (`article`), `Newspaper Article` (`article-newspaper`) or `Dataset` (`dataset`); PubMed's `Review` is a review article, not CSL's `review` of another work, so it stays `article-journal`. `PMID` and `PMCID` go in the CSL variables of those names; the DOI comes from `ArticleIdList`, else from a `doi` `ELocationID`. With no `MedlinePgn`, a `pii` `ELocationID` (such as `e0123456`) is the page. Only the first `Language` (PubMed's three-letter code, such as `eng`) is kept, as given. `URL` is left out on purpose: the `PMID` names the record, and a style that prints `URL` would add a PubMed address the person did not choose. `source` is `PubMed`.
+
 ## app/net/ {#app-net}
 
 ### app/net/__init__.py · the public seam
