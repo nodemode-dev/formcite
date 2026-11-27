@@ -1321,6 +1321,13 @@ Order: trim surrounding quotes and brackets, drop `doi:` or `urn:doi:`, drop a `
 
 Shared by every DOI route. `tidy` keeps only the record's own field table (`fields.FIELDS`) plus `type`, so agency extras (`reference`, `link`, `indexed`, a `license` list of objects) never reach the store and `validate` passes. Names keep only the CSL name parts; their ORCID goes to `note` as `ORCID Given Family: https://orcid.org/...` through `with_orcids`. ISSN, ISBN and keyword lists join with ", " without repeats; any other list of strings keeps its first (title, container title). A date keeps its first group only, and a group with no year (Crossref sometimes sends `[[null]]`) is dropped rather than guessed. `strip_markup` removes `jats:title` blocks (usually the word Abstract), turns paragraph tags into line breaks, drops every other tag and unescapes entities.
 
+### app/lookup/doi_shape.py · tidy, license and non-text values
+- refers-to: app/lookup/doi_shape.py :: tidy (license branch, TEXT_FIELDS branch)
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The first real lookups of a Crossref journal article and chapter failed `validate` with "license must be text": doi.org's CSL-JSON from Crossref carries `license` as a list of objects. A `license` list now becomes its distinct `URL` strings joined with ", ", and any other text field holding an object or a list of objects is left out.
+
 ### app/lookup/doi_crossref.py · TYPES, to_csl
 - refers-to: app/lookup/doi_crossref.py :: TYPES, DATE_ORDER, to_csl
 - kind: explainer

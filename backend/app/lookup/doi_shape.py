@@ -1,7 +1,7 @@
 import html
 import re
 
-from app.record.fields import DATE_FIELDS, FIELDS, ITEM_TYPES, NAME_FIELDS
+from app.record.fields import DATE_FIELDS, FIELDS, ITEM_TYPES, NAME_FIELDS, TEXT_FIELDS
 
 KNOWN = {name for name, _, _ in FIELDS} | {"type"}
 NAME_KEEP = ("family", "given", "literal", "dropping-particle", "non-dropping-particle", "suffix")
@@ -78,6 +78,10 @@ def tidy(record: dict) -> dict:
             continue
         elif key in DATE_FIELDS:
             value = date_or_none(value)
+        elif key == "license" and isinstance(value, list):
+            value = ", ".join(dict.fromkeys(v["URL"] for v in value if isinstance(v, dict) and isinstance(v.get("URL"), str)))
+        elif key in TEXT_FIELDS and not isinstance(value, (str, int)):
+            continue
         if key == "abstract" and isinstance(value, str):
             value = strip_markup(value)
         if value in ("", [], None, {}):
