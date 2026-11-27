@@ -1293,3 +1293,10 @@ The network call happens before the library session, so a failed lookup has touc
 - logged: v0.5.0 · 2026-11-27
 
 `POST /api/library/identify` `{path, attach?, add?, on_duplicate?}` and `POST /api/library/identify/scan` `{path}`, which only reads the file and never goes to the network. Both sit under `/api`, so the window-key guard in `app/main.py` covers them like every other route. Registered as group `identify` in `registry.py`.
+
+### app/cli_identify.py · register
+- refers-to: app/cli_identify.py :: register, _said, _scanned
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`./formcite cli identify FILE [--no-add] [--move|--link] [--add-duplicate] [--scan]`. A relative FILE resolves against `FORMCITE_CALLER_DIR` as `item attach` does. `--scan` is the command-line twin of the scan route and never goes to the network. Hooked into `app/cli.py` with one `__import__` line.
