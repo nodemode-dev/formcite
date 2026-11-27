@@ -29,7 +29,7 @@ src-tauri/
     └── window_state.rs         saves and restores window place
 ```
 
-Not in the tree: `icons/` (owner supplies the icon set), `binaries/` (engine build output), `gen/`, `target/`, `Cargo.lock`.
+Not in the tree: `binaries/` (engine build output), `gen/`, `target/`. `icons/` is in the tree since v0.5.0 (see bundle.icon below).
 
 ---
 
@@ -89,6 +89,13 @@ Ported from formtxt. Changed productName FormCite, version 0.1.0, identifier ai.
 - logged: v0.1.0 · 2026-11-26
 
 The icon paths are the donor's. The `icons/` folder is not in the repo, so `tauri build` cannot run until the owner supplies the icon set at those paths.
+
+### icons/ · the icon set
+- refers-to: icons/32x32.png, icons/128x128.png, icons/128x128@2x.png, icons/icon.png, icons/icon.icns, icons/icon.ico
+- kind: explainer
+- logged: v0.5.0 · 2026-11-26
+
+The owner supplied the official artwork on 2026-11-26; the six originals (1024 px, with alpha) are in `assets/brand/`. This set is made from `assets/brand/formcite_icon_dark.png` by resizing with a Lanczos filter: 32, 128, 256 (`128x128@2x.png`) and 512 (`icon.png`) px PNGs, `icon.ico` holding 16, 24, 32, 48, 64, 128 and 256 px, and `icon.icns` holding 16 to 1024 px. Nothing was redrawn. `tauri build` has still not been run here, so the set is unproven in a bundle. When the artwork changes, remake every file from the new original rather than editing one.
 
 ---
 
