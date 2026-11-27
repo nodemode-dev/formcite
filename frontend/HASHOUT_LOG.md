@@ -259,6 +259,10 @@ A count on the Connections entry (tabular numerals, reserved width, hidden by `v
 
 Wording: no word "token" or "scope" reaches the person. Read is "read your library", write is "read and add to your library". A write request offers "Approve reading only" beside Approve.
 
+The engine issues an app's key only when the app collects it (`GET /api/cite/v1/pair/{id}` with its secret), so after Approve the request row leaves at once and the connected row appears at the next check after the app collects. An approved request the app never collects shows in neither list.
+
+Verified 2026-11-27 against the real engine on 8330 and 5330, Chrome with 4x CPU throttling and a 400 ms, 500 kbit/s network: open view, two requests arrive (two row inserts, the count, one notice), approve reading only, the app collects, deny, a third request ("Expires in 15 minutes"), remove access with the in-row confirm. Cumulative layout shift 0.0000 at every step; a MutationObserver saw only the named rows, the count and the notice change.
+
 ---
 
 ## src/ui/status.ts {#src-ui-status}
