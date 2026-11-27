@@ -28,6 +28,7 @@ backend/
     ├── cli_duplicates.py      ./formcite cli duplicates list and merge
     ├── cli_format.py          cli verbs format, styles over services/formatting.py
     ├── cli_lookup.py          cli verbs add, lookup, lookup-kinds over services/lookup.py
+    ├── cli_network.py         cli verbs network list, on, off, enable, disable, log
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -61,6 +62,15 @@ backend/
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
     │   ├── isbn_map.py        Open Library jscmd=data answer to a CSL-JSON book
     │   ├── pubmed.py          PubMed ID lookup: KIND, SERVICES, clean, fetch through E-utilities
+    ├── net/
+    │   ├── __init__.py        the seam: register, fetch_json, fetch_text, the three errors
+    │   ├── calllog.py         network-log.jsonl: one line per call, rotated once at 1 MB
+    │   ├── errors.py          NetworkOff, NetworkError, RemoteNotFound
+    │   ├── fetch.py           https only, registered hosts, redirects, size cap, gzip, User-Agent
+    │   ├── overview.py        list services with switches, flip switches, read the log
+    │   ├── pace.py            polite minimum gap between calls to one service
+    │   ├── services.py        registry of services: name, host, purpose, docs, interval
+    │   └── switches.py        network.json: network and per-service switches, FORMCITE_OFFLINE
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
