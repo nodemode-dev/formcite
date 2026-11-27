@@ -27,6 +27,7 @@ backend/
     ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
     ├── cli_duplicates.py      ./formcite cli duplicates list and merge
     ├── cli_format.py          cli verbs format, styles over services/formatting.py
+    ├── cli_lookup.py          cli verbs add, lookup, lookup-kinds over services/lookup.py
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -51,6 +52,7 @@ backend/
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
     ├── lookup/
     │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
+    │   ├── arxiv.py           arXiv lookup: KIND, SERVICES, clean, fetch, export.arxiv.org registered
     │   ├── arxiv_atom.py      arXiv API Atom answer to plain dicts, guarded XML reading
     │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
     │   ├── arxiv_map.py       one parsed arXiv entry to a CSL-JSON preprint record
@@ -124,6 +126,7 @@ backend/
 - [app/cli.py](#app-cli)
 - [app/cli_duplicates.py](#app-cli-duplicates)
 - [app/cli_format.py](#app-cli-format)
+- [app/cli_lookup.py](#app-cli-lookup)
 - [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
@@ -1126,3 +1129,10 @@ Shared by every DOI route. `tidy` keeps only the record's own field table (`fiel
 - logged: v0.5.0 · 2026-11-27
 
 Limits: 100 MB, a `%PDF-` header in the first 1024 bytes, the first five pages plus the last. pypdf is imported inside `_open` so the rest of the app imports without it; its logger is quietened bc a damaged file otherwise prints warnings on stderr. An encrypted file is tried with the empty password (owner-password-only files open that way), else `Invalid`. Any other failure to open is `Invalid` with a plain sentence; pypdf in non-strict mode recovers many truncated files, and those are read as far as they go. Metadata is the document information keys in `INFO_KEYS` plus the raw XMP packet, scanned as text. `_checked` runs each hit through the kind's `clean` when that module has landed (`checked: true`, a hit `clean` refuses is dropped); a kind whose module is missing keeps its hit with `checked: false`.
+
+### app/services/identify.py · identify_file, scan
+- refers-to: app/services/identify.py :: identify_file, _resolve, _create, _attach, _store
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The network call happens before the library session, so a failed lookup has touched neither the database nor the files folder. `_resolve` walks the ranked identifiers: a kind whose module has not landed, or a service that answers not found, moves on to the next identifier; `NetworkOff` answers the identifiers with `OFFLINE` and adds nothing; any other network error is raised as the plain `Invalid` it is. The item, its import batch and the attachment are written in one `db.tx`; a stored file is released again when the transaction fails, unless another attachment shares it. `move` is done as a copy inside the transaction and the source is removed only after the commit, so a failure never loses the person's file. With a duplicate and `on_duplicate="skip"` the file goes to the first match. `add=False` looks up and reports duplicates without writing. The flow mirrors `services/lookup.add` (batch, then `items.create`) rather than calling it, bc `add` commits the item before a file could be attached in the same transaction. `app.lookup` and `app.net.errors` load lazily.
