@@ -187,6 +187,7 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
   });
 
   lib.events.on('scope', () => model.reload());
+  lib.events.on('library:switched', () => { wanted = -1; scroll.scrollTop = 0; model.reload(); });
   lib.events.on('query', (v) => { if (document.activeElement !== input && input.value !== v) input.value = v; model.reload(); });
   lib.events.on('sort', () => { markSort(); model.reload(); });
   lib.events.on('selected', () => { for (const node of pool) if (!node.hidden) fill(node, Number(node.dataset.index)); });
