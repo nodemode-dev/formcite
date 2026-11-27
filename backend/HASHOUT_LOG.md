@@ -47,7 +47,8 @@ backend/
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── registry.py        command-group registry, the one place groups are registered
-    │   └── system.py          system group: health, window key, ping
+    │   ├── system.py          system group: health, window key, ping
+    │   └── transfer.py        transfer group: /api/library import, export, formats, batches
     ├── services/
     │   ├── duplicates.py      duplicate match, groups and merge over stored match keys
     │   ├── __init__.py        package marker
@@ -114,6 +115,7 @@ backend/
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
 - [app/routers/system.py](#app-routers-system)
+- [app/routers/transfer.py](#app-routers-transfer)
 - [app/services/duplicates.py](#app-services-duplicates)
 - [app/services/formatting.py](#app-services-formatting)
 - [app/services/library.py](#app-services-library)
@@ -348,6 +350,15 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - logged: v0.4.0 · 2026-11-27
 
 Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as btxdoc allows comments outside entries. `@comment` skips one balanced block, `@preamble` is read and dropped, `@string` defines a macro usable after it. Values are braces, quotes (a `"` inside must sit in braces), bare digits or a macro, joined with `#`. Month macros `jan` to `dec` expand to their own three letters so the mapper can turn them into numbers. Values keep inner braces and LaTeX; bibtex_text.py cleans them. Entry types and field names are lowercased. Any syntax fault raises `Invalid` with the line counted from the start of the text.
+
+## app/formats/bibtex_text.py {#app-formats-bibtex-text}
+
+### app/formats/bibtex_text.py · to_unicode, to_latex
+- refers-to: app/formats/bibtex_text.py :: to_unicode, to_latex
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+`to_unicode` order matters: escaped `\{ \}` become private-use placeholders first so the final brace strip (protective braces, as btxdoc describes for case protection) keeps them; style commands such as `\emph` lose their name and keep their argument; `\ss`, `\o`, `\i` and friends become letters; accent commands (symbol and letter forms, braced or bare) become a base letter plus a combining mark, NFC-composed, with `\i` and `\j` turned back into i and j first. `--` and `---` become the en and em dash, TeX quotes become curly quotes, `~` a space. Other commands and math stay as typed. `to_latex` escapes only `\ & % $ # _ { }` and keeps every other Unicode character as is.
 
 ---
 
