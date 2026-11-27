@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.4.0
-Last updated: 2026-11-26 (US Eastern) · the record, the formats, import and export, duplicates, formatting and the wider style engine
+Current build version: v0.5.0
+Last updated: 2026-11-27 (US Eastern) · the network layer, lookup by DOI, arXiv id, ISBN and PubMed ID, and identifying a PDF
 
 ---
 

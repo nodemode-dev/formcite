@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0
+
+Add a reference by typing its identifier, or by dropping its PDF. FormCite now has its official icon.
+
+### New
+- Add a reference from a DOI, an arXiv id, an ISBN or a PubMed ID: `./formcite cli add doi=10.1038/nature12373`. A bare identifier works too when it can only be one kind.
+- `./formcite cli lookup` shows what would be added without adding it.
+- Identify a PDF: `./formcite cli identify paper.pdf` finds a DOI, arXiv id, ISBN or PubMed ID in the file, looks it up, adds the reference and attaches the file. The PDF and its text never leave your computer; only the identifier is sent.
+- A reference added this way is checked against your library first, and each one is kept as a batch you can undo.
+- You control the network. Nothing is sent unless you ask for a lookup. `./formcite cli network list` shows every service FormCite can call, `network off` stops all of them, `network disable NAME` stops one, and `network log` shows every call that was made.
+- `FORMCITE_OFFLINE=1` forces the network off.
+- An optional contact address for the services that ask for one: `./formcite cli network contact you@example.org`. None is sent unless you set it.
+- The official FormCite icon, in the window's tab and in the desktop icon set.
+
+### Fixed
+- A refusal on the command line no longer ends in two periods.
+
+### Known issues
+- The window still opens on an empty library and has no Preferences screen, so the network switches are on the command line and the engine's routes only.
+- PubMed book records and PubMed Central ids are refused; use the ISBN or the DOI.
+- An ISBN is looked up in Open Library only, and catalogue records vary in quality.
+- A DOI from an agency other than Crossref or DataCite cannot be looked up yet.
+- A scanned PDF without a text layer gives no identifier.
+- The polite gap between two calls to one service holds inside one running FormCite, not between the engine and a command-line run.
+- The desktop app has its icons now but has still not been compiled, and its start-up is not connected to the engine yet.
+
+### Under the hood
+- One package, `backend/app/net`, is the only code that opens a connection; every host is declared and redirects go only to declared hosts.
+- New dependency: pypdf 7.2.0 (BSD-3-Clause), for reading PDFs.
+- `docs/NETWORK.md`, `docs/LOOKUP.md` and a page per service name the documentation each lookup was written from.
+
 ## 0.4.0
 
 References now come in, go out and get cited. You can import and export in the common formats, catch and merge duplicates, and format citations and bibliographies, all from the command line and over the engine's routes. The window still does not show the library.
