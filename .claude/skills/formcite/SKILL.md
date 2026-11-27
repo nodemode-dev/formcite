@@ -17,8 +17,10 @@ The premise: a reference list is only worth anything if every entry in it is rea
 
 Two ways, in this order of preference.
 
-1. **The MCP server.** When the client lists a `formcite` server, use its tools. `./formcite agents install` registers it; it runs `./formcite mcp` on stdio and is read-only unless the person registered it with `--allow-write`. Today it has one tool:
-   - `search` (read-only): `{"text": "...", "limit": 20}` answers the matching items of the current library.
+1. **The MCP server.** When the client lists a `formcite` server, use its tools. `./formcite agents install` registers it; it runs `./formcite mcp` on stdio and is read-only unless the person registered it with `--allow-write`. Its tools:
+   - Read-only, no network: `search` (`text`), `get_item` (`id`), `list_items` (`collection` or `tag`), `list_collections`, `list_tags`, `list_styles`, `cite`, `bibliography`, `format_document` (several citations in document order plus their bibliography).
+   - Read-only, reaches the network: `lookup_preview` (an identifier; shows the record and whether the library has it, adds nothing).
+   - Write, listed only when the server runs with `--allow-write`: `add_item`, `add_by_identifier` (also reaches the network), `import_references` (`text` and `format`: bibtex, ris, csljson, formtxt), `tag_item`.
 2. **The command line.** From the FormCite folder, `./formcite cli [group] ...` works on the current library without the engine. It prints JSON on stdout and one plain sentence on stderr. Run `./formcite cli [group] --help` before a verb you have not used in this conversation, because flags are not guessed.
 
 If the MCP tool list has fewer tools than a task needs, use the command line for the rest. Do not call a tool name that the server did not list.
@@ -28,9 +30,9 @@ If the MCP tool list has fewer tools than a task needs, use the command line for
 | The person asks | Read first | Then, only with their say |
 | --- | --- | --- |
 | Find a paper, what do I have on a topic | MCP `search`, or `cli search` | nothing |
-| Show one item | `cli item` (show) | nothing |
-| Cite these in a style, make a bibliography | `cli styles`, then `cli format` | nothing, formatting changes nothing |
-| Add this DOI, arXiv id, ISBN, PubMed ID | `cli lookup` shows the record without adding it | `cli add` |
+| Show one item | MCP `get_item`, or `cli item show` | nothing |
+| Cite these in a style, make a bibliography | MCP `list_styles` then `cite`, `bibliography` or `format_document`; or `cli styles` then `cli format` | nothing, formatting changes nothing |
+| Add this DOI, arXiv id, ISBN, PubMed ID | MCP `lookup_preview`, or `cli lookup` (both reach the network: ask first) | MCP `add_by_identifier`, or `cli add` |
 | Identify this PDF | nothing reads it without the network | `cli identify` |
 | Import this .bib, .ris or CSL-JSON file | `cli formats` | `cli import` |
 | Export as BibTeX, RIS or CSL-JSON | `cli export` prints to stdout | `cli export --out FILE` writes a file the person named |
@@ -42,7 +44,7 @@ If the MCP tool list has fewer tools than a task needs, use the command line for
 Ask before, every time, in one sentence that names what will happen:
 
 - **Anything that writes:** add, import, edit, trash, tag, collect, note, merge, attach, identify, and export to a file. Say how many items and which library.
-- **Anything that reaches the network:** `lookup`, `add`, `identify`. Say which service will be called. `cli network` shows the services and whether each is on; a person may have turned one off on purpose. Do not turn a service on for them.
+- **Anything that reaches the network:** `lookup_preview`, `add_by_identifier`, and `cli lookup`, `cli add`, `cli identify`. Say which service will be called. `cli network` shows the services and whether each is on; a person may have turned one off on purpose. Do not turn a service on for them.
 
 A read (search, show, list, styles, formats, format a citation) needs no question.
 
