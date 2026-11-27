@@ -8,6 +8,6 @@
 .fc-tt-strip { display: flex; flex-wrap: nowrap; gap: var(--space-1h); height: var(--tt-strip); overflow: hidden; align-items: center; }
 .fc-tt-sug { flex: 0 1 auto; min-width: 0; max-width: var(--tt-sug-max); height: var(--tt-strip); box-sizing: border-box; padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .fc-tt-sug:hover:not(:disabled), .fc-tt-sug:focus-visible { background: var(--bg-hover); border-color: var(--accent-color); outline: none; }
-.fc-tt-sug.is-lookup { border-style: dashed; color: var(--text-secondary); }
+.fc-tt-sug.is-lookup { order: 2; margin-left: auto; flex-shrink: 0; border-style: dashed; color: var(--text-secondary); }
 .fc-tt-none { color: var(--text-muted); font-size: var(--fs-12); }
 .fc-toast-act { pointer-events: auto; height: var(--size-row-sm); padding: 0 var(--space-2); border: 1px solid var(--accent-color); border-radius: var(--radius-sm); background: transparent; color: var(--accent-color); font: inherit; font-size: var(--fs-12); cursor: pointer; }

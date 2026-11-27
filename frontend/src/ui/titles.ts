@@ -118,7 +118,7 @@ export function mountTitles(engine: Engine, host: HTMLElement): void {
     const node = document.querySelector<HTMLElement>(`#toast-root .fc-toast[data-key="${key}"]`);
     if (node && !node.querySelector('.fc-toast-act')) {
       const act = el<HTMLButtonElement>('<button type="button" class="fc-toast-act">Give them titles</button>');
-      act.addEventListener('click', open);
+      act.addEventListener('click', () => { node.querySelector<HTMLButtonElement>('.fc-toast-close')?.click(); open(); });
       node.firstElementChild?.after(act);
     }
   };
