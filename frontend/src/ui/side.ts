@@ -117,6 +117,16 @@ function coalesce(run: () => Promise<void>, wait = 150): () => void {
   };
 }
 
+async function loadTotals(pane: Pane): Promise<void> {
+  const [allRow, unfiledRow] = Array.from(pane.fixed.children);
+  const [all, unfiled] = await Promise.all([
+    sideApi.scopeTotal('all').catch(() => null),
+    sideApi.scopeTotal('unfiled').catch(() => null),
+  ]);
+  setText(allRow.querySelector('.fc-side-count'), formatCount(all));
+  setText(unfiledRow.querySelector('.fc-side-count'), formatCount(unfiled));
+}
+
 function pick(pane: Pane, node: HTMLElement): void {
   const lib = pane.engine.library;
   const kind = node.dataset.kind;
@@ -167,7 +177,9 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   const ev = engine.library.events;
   const refreshCollections = coalesce(() => loadCollections(pane));
   const refreshTags = coalesce(() => loadTags(pane));
-  const refreshAll = (): void => { refreshCollections(); refreshTags(); };
+  const refreshTotals = coalesce(() => loadTotals(pane));
+  const refreshAll = (): void => { refreshCollections(); refreshTags(); refreshTotals(); };
+  ev.on('collections:changed', refreshTotals);
   ev.on('collections:changed', refreshCollections);
   ev.on('tags:changed', refreshTags);
   ev.on('items:added', refreshAll);
@@ -177,4 +189,5 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
 
   void loadCollections(pane);
   void loadTags(pane);
+  void loadTotals(pane);
 }

@@ -37,6 +37,8 @@ export const sideApi = {
     patch<CollectionRow>(`/library/collections/${encodeURIComponent(id)}`, { name }),
   deleteCollection: (id: string) =>
     api.del<{ id: string; deleted: boolean }>(`/library/collections/${encodeURIComponent(id)}`),
+  scopeTotal: async (scope: 'all' | 'unfiled') =>
+    (await api.get<{ total: number }>(`/library/rows?scope=${scope}&limit=1`)).total,
   tags: () => api.get<TagRow[]>('/library/tags'),
   renameTag: (id: string, name: string) =>
     patch<TagRow>(`/library/tags/${encodeURIComponent(id)}`, { name }),
