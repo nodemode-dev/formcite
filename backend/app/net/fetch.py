@@ -123,6 +123,8 @@ def _once(service: services.Service, url: str, sent: dict, timeout: float) -> tu
             raise NetworkError(f"FormCite could not reach {service.name}: the host name {service.host} could not be found. Check the connection.") from None
         if isinstance(exc.reason, (socket.timeout, TimeoutError)):
             raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
+        if "Tunnel connection failed" in str(exc.reason):
+            raise NetworkError(f"FormCite could not reach {service.name}: the proxy could not connect to {service.host}, which may not exist or may be down.") from None
         raise NetworkError(f"FormCite could not reach {service.name} at {service.host}: {exc.reason}.") from None
     except NetworkError as exc:
         raise NetworkError(f"{service.name}: {exc}.") from None
