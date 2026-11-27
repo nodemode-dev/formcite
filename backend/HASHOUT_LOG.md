@@ -1280,6 +1280,13 @@ Shared by every DOI route. `tidy` keeps only the record's own field table (`fiel
 
 Maps the `message` of `api.crossref.org/works/{doi}` to CSL. `TYPES` covers all 30 ids that `api.crossref.org/types` listed on 2026-11-27; a type not in it leaves `type` out rather than guessing. `issued` is the first of `published`, `issued`, `published-print`, `published-online` that carries a year. A contributor with only `name` (an organisation) becomes `literal`. `article-number` goes to CSL `number`. Crossref's `URL` (a doi.org address) is kept as given.
 
+### app/lookup/doi_datacite.py · TYPES, to_csl
+- refers-to: app/lookup/doi_datacite.py :: TYPES, _type, _names, _issued, to_csl
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Maps `api.datacite.org/dois/{doi}` (`data.attributes`) to CSL. `TYPES` covers the 32 `resourceTypeGeneral` values of the DataCite Metadata Schema 4.6 appendix. The general type wins; DataCite's own `types.citeproc` is used only when the general type is missing or maps to `document`, bc it is a coarse `article` for many software and dataset records. The plain title (no `titleType`) wins over a subtitle. An `Organizational` creator, or one without family or given name, becomes `literal`; an ORCID comes from `nameIdentifiers` with scheme ORCID. `issued` is the `Issued` entry of `dates`, else `publicationYear`. `abstract` is the `Abstract` description. `container` gives container title, volume, issue and pages when DataCite fills it. `url` is the landing page DataCite registered.
+
 ### app/lookup/pdf.py · identify
 - refers-to: app/lookup/pdf.py :: identify, _open, _checked
 - kind: explainer
