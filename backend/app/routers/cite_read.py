@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.service.auth import Caller, require
 from app.services import cite_view as view
+from app.services import formatting
 from app.services import library as svc
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
@@ -83,3 +84,20 @@ def collection_list(tree: bool = False, caller: Caller = Depends(reader)) -> lis
 @router.get("/tags")
 def tag_list(caller: Caller = Depends(reader)) -> list[dict]:
     return _run(svc.tag_list)
+
+
+def _engine(fn: Callable) -> dict:
+    found = formatting.status()
+    if not found["available"]:
+        raise HTTPException(503, found["reason"] or "the citation style engine is not available")
+    return _run(fn)
+
+
+@router.get("/styles")
+def styles(caller: Caller = Depends(reader)) -> dict:
+    return _engine(formatting.styles)
+
+
+@router.get("/locales")
+def locales(caller: Caller = Depends(reader)) -> dict:
+    return _engine(formatting.locales)

@@ -1458,6 +1458,13 @@ Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every
 
 `collections` and `tags` call `services.library` directly with no shaping: their store rows carry no paths. `tree=true` answers the nested tree, else the flat list. Attachments go through `cite_view.attachment_list` for the scope rule on `path`.
 
+### app/routers/cite_read.py · styles, locales
+- refers-to: app/routers/cite_read.py :: _engine, styles, locales
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+Both answer `services.formatting.styles` and `locales` unchanged. With the style engine unavailable the answer is 503 with the engine's own reason as `detail`, not the 422 of the window's `/api/format` routes: nothing the caller sent was wrong, and a caller can retry later or read `style_engine.available` on `/status` first.
+
 ### app/services/formatting.py · document, format_document
 - refers-to: app/services/formatting.py :: document, format_document
 - kind: explainer
