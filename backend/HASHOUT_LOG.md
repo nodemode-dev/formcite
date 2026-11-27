@@ -39,6 +39,7 @@ backend/
     ├── formats/
     │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
     │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
+    │   ├── bibtex_map.py      BibTeX entry types and fields to CSL-JSON and back, citation keys
     │   ├── bibtex_names.py    BibTeX name lists to CSL names (First, von, Last, Jr) and back
     │   ├── bibtex_text.py     LaTeX accents and specials to Unicode, and the reverse escapes
     │   ├── csljson.py         CSL-JSON format: shape checks with line numbers, stable writer
@@ -121,6 +122,7 @@ backend/
 - [app/core/window_key.py](#app-core-window-key)
 - [app/formats/__init__.py](#app-formats-init)
 - [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
+- [app/formats/bibtex_map.py](#app-formats-bibtex-map)
 - [app/formats/bibtex_names.py](#app-formats-bibtex-names)
 - [app/formats/bibtex_text.py](#app-formats-bibtex-text)
 - [app/formats/csljson.py](#app-formats-csljson)
@@ -401,6 +403,15 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - logged: v0.4.0 · 2026-11-27
 
 Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as btxdoc allows comments outside entries. `@comment` skips one balanced block, `@preamble` is read and dropped, `@string` defines a macro usable after it. Values are braces, quotes (a `"` inside must sit in braces), bare digits or a macro, joined with `#`. Month macros `jan` to `dec` expand to their own three letters so the mapper can turn them into numbers. Values keep inner braces and LaTeX; bibtex_text.py cleans them. Entry types and field names are lowercased. Any syntax fault raises `Invalid` with the line counted from the start of the text.
+
+## app/formats/bibtex_map.py {#app-formats-bibtex-map}
+
+### app/formats/bibtex_map.py · entry_to_csl, csl_to_fields, base_key
+- refers-to: app/formats/bibtex_map.py :: TYPES_IN, TYPES_OUT, entry_to_csl, csl_to_fields, base_key
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase.
 
 ## app/formats/bibtex_names.py {#app-formats-bibtex-names}
 
