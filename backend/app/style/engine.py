@@ -23,6 +23,16 @@ class StyleEngine(Protocol):
         locale: str = "en-US",
     ) -> dict[str, Any]: ...
 
+    def locales(self) -> list[str]: ...
+
+    def render_with_style(
+        self,
+        style_xml: str,
+        items: list[dict[str, Any]],
+        citations: list[dict[str, Any]],
+        locale: str = "en-US",
+    ) -> dict[str, Any]: ...
+
 
 class StyleEngineUnavailable(RuntimeError):
     pass
