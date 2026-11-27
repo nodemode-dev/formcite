@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.0
+
+Other apps and your own agents can now use your library, with your say-so. Nothing gets in without a token you approved.
+
+### New
+- A cite service for other apps on this computer. With a token, an app can search your library, read references, and get citations and a bibliography formatted. Without a token it gets no answer.
+- An app asks once and you decide. The request appears in the window's new Connections view, where you approve it to read, or to read and add, or deny it. You can remove an app's access there at any time.
+- The same from the terminal: `./formcite cli service requests`, `approve`, `deny`, `tokens`, `revoke`, and `issue` to make a token for something you run yourself.
+- A whole document in one call: an app sends its citations in order and gets each one formatted plus one bibliography, so numbered styles count correctly across the document.
+- An app allowed to add can add a reference, add by DOI or other identifier, import a file's worth, and tag. It cannot delete, trash or attach files.
+- Everything a token holder adds is written to a log you can read: `./formcite cli service log`.
+- An MCP server for agents: `./formcite mcp`. It offers ten read-only tools (search, read, cite, bibliography and more), and four that add to the library only when you start it with `--allow-write`.
+- The same tools over local HTTP on the running engine, where the token decides whether adding is allowed.
+- `./formcite agents install` registers the server with the agent clients it knows. `--dry-run` shows what it would write, and it never touches another server's entry.
+- A skill that teaches an agent to use FormCite: find a paper, add a DOI, cite in a style, import a file, and never invent a reference.
+
+### Changed
+- An app or agent formats citations through the cite service or the MCP tools. The window's own formatting routes still answer only the window.
+
+### Known issues
+- The window shows the Connections view but still does not show the library.
+- After you approve a request, the app shows under connected apps only once it has collected its token; until then it is in neither list.
+- The MCP server speaks the 2025-11-25 revision of the protocol. A client that speaks only the newer 2026-07-28 revision cannot use it yet.
+- `./formcite agents install` has not been run against a real Claude Code install on the build machine, and there is no uninstall command; the page in `docs/` says how to undo it by hand.
+- On Windows the token file is guarded by a lock inside one process only.
+- The desktop app has still not been compiled.
+
+### Under the hood
+- Tokens are shown once and kept only as a hash. The file that holds them never contains a token.
+- `docs/SERVICE_TOKENS.md`, `docs/CITE_SERVICE.md`, `docs/MCP.md`, `docs/MCP_HTTP.md` and `docs/AGENTS_INSTALL.md` describe each part; the MCP pages name the specification pages they were written from.
+
 ## 0.5.0
 
 Add a reference by typing its identifier, or by dropping its PDF. FormCite now has its official icon.
