@@ -5,8 +5,8 @@ IDENTIFIER_HELP = "doi=VALUE, arxiv=VALUE, isbn=VALUE, pmid=VALUE, or a bare ide
 
 
 def _where(source: dict) -> str:
-    services = ", ".join(source.get("services") or []) or "its service"
-    return f"{source['kind']} {source['value']} from {services}"
+    services = ", ".join(source.get("services") or []) or "none named"
+    return f"{source['kind']} {source['value']} (lookup services: {services})"
 
 
 def _added(result: dict, args) -> str:
