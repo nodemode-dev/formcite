@@ -77,9 +77,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"PASS {style} ({engine.version()})")
             continue
         changed = sum(1 for line in difflib.ndiff(want.splitlines(), got.splitlines()) if line[:1] in "+-")
-        print(f"FAIL {style}: {changed} changed lines against expected/{style}.json")
+        print(f"FAIL {style}: {changed} changed lines against {target}")
         if args.diff:
-            sys.stdout.writelines(difflib.unified_diff(want.splitlines(True), got.splitlines(True), f"expected/{style}.json", "rendered"))
+            sys.stdout.writelines(difflib.unified_diff(want.splitlines(True), got.splitlines(True), str(target), "rendered"))
         failed += 1
     return 1 if failed else 0
 
