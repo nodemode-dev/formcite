@@ -411,7 +411,14 @@ Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as 
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase.
+The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase; ß, æ, ø and ł are spelled out first because NFKD does not decompose them.
+
+### app/formats/bibtex_map.py · _month
+- refers-to: app/formats/bibtex_map.py :: _month, _date_fields
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+btxdoc puts the day in the month field (`month = jul # "~4,"`, `"1~" # jan`). The reader takes the first word whose first three letters name a month, or a lone number 1 to 12, plus a day number when a month word is present. A month it cannot read is dropped rather than refused, since btxdoc treats the field as free text. The writer emits the bare macro, and `macro # "~D"` when there is a day.
 
 ## app/formats/bibtex_names.py {#app-formats-bibtex-names}
 

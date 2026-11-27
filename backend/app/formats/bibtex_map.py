@@ -1,8 +1,6 @@
 import re
 import unicodedata
 
-from app.store.errors import Invalid
-
 from .bibtex_lex import MONTHS, Entry
 from .bibtex_names import dump_names, parse_names
 from .bibtex_text import to_latex, to_unicode
@@ -68,25 +66,24 @@ def _raw(value: str) -> str:
     return re.sub(r"\s+", " ", text.replace("{", "").replace("}", "")).strip()
 
 
-def _month(value: str, line: int) -> int:
-    text = to_unicode(value).strip().lower().rstrip(".")
-    if text.isdigit() and 1 <= int(text) <= 12:
-        return int(text)
-    if text[:3] in MONTH_NAMES:
-        return MONTH_NAMES[text[:3]]
-    raise Invalid(f"BibTeX line {line}: month '{value}' is not a month")
+def _month(value: str) -> list[int]:
+    text = to_unicode(value).lower()
+    words = re.findall(r"[a-z]+", text)
+    numbers = [int(n) for n in re.findall(r"\d+", text)]
+    month = next((MONTH_NAMES[w[:3]] for w in words if w[:3] in MONTH_NAMES), None)
+    if month is None:
+        return [numbers[0]] if len(numbers) == 1 and 1 <= numbers[0] <= 12 else []
+    day = next((n for n in numbers if 1 <= n <= 31), None)
+    return [month, day] if day else [month]
 
 
-def _issued(fields: dict, line: int) -> dict | None:
+def _issued(fields: dict) -> dict | None:
     year = _raw(fields.get("year", ""))
     if not year:
         return None
     if not year.isdigit():
         return {"raw": year}
-    parts = [int(year)]
-    if fields.get("month"):
-        parts.append(_month(fields["month"], line))
-    return {"date-parts": [parts]}
+    return {"date-parts": [[int(year)] + _month(fields.get("month", ""))]}
 
 
 def _accessed(value: str) -> dict | None:
@@ -125,7 +122,7 @@ def entry_to_csl(entry: Entry) -> dict:
         csl["keyword"] = ", ".join(words)
     if entry.type in THESIS_GENRE and "genre" not in csl:
         csl["genre"] = THESIS_GENRE[entry.type]
-    issued = _issued(fields, entry.line)
+    issued = _issued(fields)
     if issued:
         csl["issued"] = issued
     if fields.get("urldate"):
@@ -158,6 +155,8 @@ def _date_fields(issued) -> dict:
         out = {"year": "{" + str(parts[0][0]) + "}"}
         if len(parts[0]) > 1 and str(parts[0][1]).isdigit() and 1 <= int(parts[0][1]) <= 12:
             out["month"] = MONTHS[int(parts[0][1]) - 1]
+            if len(parts[0]) > 2 and str(parts[0][2]).isdigit():
+                out["month"] += ' # "~' + str(int(parts[0][2])) + '"'
         return out
     raw = issued.get("raw") or issued.get("literal")
     return {"year": "{" + to_latex(str(raw)) + "}"} if raw else {}
@@ -204,6 +203,7 @@ def csl_to_fields(csl: dict) -> tuple[str, dict]:
 
 
 def _ascii_word(text: str) -> str:
+    text = text.replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
     folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]", "", folded.lower())
 
