@@ -38,6 +38,15 @@ def set_enabled(body: Switch) -> dict:
     return _run(overview.set_network, body.enabled)
 
 
+class Contact(BaseModel):
+    contact: str | None = None
+
+
+@router.put("/contact")
+def set_contact(body: Contact) -> dict:
+    return _run(overview.set_contact, body.contact)
+
+
 @router.get("/log")
 def log(limit: int = Query(100, ge=1, le=5000)) -> dict:
     return _run(overview.log, limit)
