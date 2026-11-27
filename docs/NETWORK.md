@@ -1,0 +1,75 @@
+# The network layer
+
+FormCite works offline. From version 0.5.0 it can look a reference up by its identifier (DOI, arXiv id, ISBN, PubMed ID) through public services. Every outbound connection FormCite makes goes through one package, `backend/app/net/`. No other code in FormCite opens a connection.
+
+## The rules
+
+1. **Nothing in the background.** FormCite calls a service only when a person or an agent asked for exactly that lookup: a verb such as `./formcite cli add doi=...`, a route such as `POST /api/library/lookup`, or identifying a file someone dropped. There is no timer, no start-up check, no update check and no prefetch.
+2. **Every host is declared.** A service is registered with a name, one host, a purpose and the address of its own documentation. A fetch is refused unless the address is `https` and its host is exactly the registered host. A redirect is followed only to `https` on a host some registered service declares, and at most three times.
+3. **You hold the switches.** The whole network can be switched off, and so can each service. When a switch is off, the lookup fails with a plain sentence before any connection is opened, and nothing is added to the library.
+4. **Every call is logged** in a file in your data folder that you can read.
+
+Other limits: a call waits at most 10 seconds by default; an answer larger than 5 MB is refused; answers may be gzip-compressed; each service gets a polite minimum gap between two calls (one second unless the service asks for more), kept inside one running FormCite process. Every request carries the same `User-Agent`: `FormCite/VERSION (+https://github.com/nodemode-dev/formcite)`.
+
+## The switches
+
+They live in `network.json` in the data folder, beside `libraries.json` (the data folder is `~/FormCite` unless `FORMCITE_DATA_DIR` names another). The file is written atomically. When it is missing, the network and every service are on.
+
+| How | Command line | Engine route (changes need the window key) |
+|---|---|---|
+| See every service and its switch | `./formcite cli network list` | `GET /api/network/services` |
+| Network off or on | `./formcite cli network off`, `network on` | `PUT /api/network/enabled` `{"enabled": false}` |
+| One service off or on | `./formcite cli network disable NAME`, `network enable NAME` | `PUT /api/network/services/NAME` `{"enabled": false}` |
+| Read the log | `./formcite cli network log --limit 20` | `GET /api/network/log?limit=20` |
+
+Setting the environment variable `FORMCITE_OFFLINE=1` forces the network off for that process, whatever `network.json` says. It is read on every call and never written to the file.
+
+## The log
+
+`network-log.jsonl` in the data folder holds one JSON object per call:
+
+```
+{"time": "2026-11-26T23:59:01-05:00", "service": "crossref", "host": "api.crossref.org", "path": "/works/10.1038/nature12373", "status": 200, "error": null, "ms": 429}
+```
+
+`time` is US Eastern. `path` keeps the query string, and its values are kept on purpose: they are the identifier you asked about (a DOI, an ISBN, a PubMed ID), so the log shows what was sent. If you consider an identifier private, the log holds it. The file is append-only; when it reaches 1 MB it is renamed to `network-log.jsonl.1` (replacing the previous one) and a new file starts. A call refused before a connection (a switch off, a host not declared, an address that is not https) writes no line, because nothing was sent.
+
+## The errors
+
+| Error | When | Engine answer |
+|---|---|---|
+| `NetworkOff` | the network or that service is switched off, or `FORMCITE_OFFLINE=1` | 422 with the sentence |
+| `NetworkError` | no answer, a time-out, a host name that cannot be found, a bad status, an answer too large or not readable | 422 with a sentence naming the service |
+| `RemoteNotFound` | the service answered 404 | 404 |
+
+## Services the lookup modules register
+
+Filled from what the lookup modules declare when this page was written. The engine always answers the current list at `GET /api/network/services`, and `./formcite cli network list` prints it.
+
+| Name | Host | Purpose | Its documentation | Gap |
+|---|---|---|---|---|
+| `arxiv` | `export.arxiv.org` | a preprint's title, authors, dates, abstract and categories by arXiv id | https://info.arxiv.org/help/api/user-manual.html | 3 s |
+| `openlibrary` | `openlibrary.org` | book records by ISBN, through the Open Library Books API | https://openlibrary.org/dev/docs/api/books | 1 s |
+
+Services for DOI and PubMed lookup were still being written when this page was made. For the rest, read the `net.register(...)` calls at the top of each file in `backend/app/lookup/` (`doi.py`, `pubmed.py` and the others), and `docs/LOOKUP.md`.
+
+## How to add a service
+
+1. Read the service's own documentation: its address, parameters, answer shape and usage rules (rate limits, contact parameters).
+2. At the top of your module in `backend/app/lookup/`, declare it once:
+
+```python
+from app import net
+
+net.register(
+    "example",
+    "api.example.org",
+    "What FormCite asks this service for, in one sentence.",
+    "https://api.example.org/docs",
+    interval=1.0,
+)
+```
+
+3. Fetch only through `net.fetch_json("example", "https://api.example.org/...", params={...})` or `net.fetch_text(...)`. Never import `urllib.request`, `http.client`, `socket`, `requests` or `httpx`.
+4. Let `RemoteNotFound` mean "no such record" and let `NetworkOff` and `NetworkError` reach the person unchanged: their sentences already name the service.
+5. Add the service to the table above.
