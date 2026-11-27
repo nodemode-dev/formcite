@@ -5,11 +5,15 @@ FormCite works offline. From version 0.5.0 it can look a reference up by its ide
 ## The rules
 
 1. **Nothing in the background.** FormCite calls a service only when a person or an agent asked for exactly that lookup: a verb such as `./formcite cli add doi=...`, a route such as `POST /api/library/lookup`, or identifying a file someone dropped. There is no timer, no start-up check, no update check and no prefetch.
-2. **Every host is declared.** A service is registered with a name, one host, a purpose and the address of its own documentation. A fetch is refused unless the address is `https` and its host is exactly the registered host. A redirect is followed only to `https` on a host some registered service declares, and at most three times.
+2. **Every host is declared.** A service is registered with a name, one host, a purpose and the address of its own documentation. A fetch is refused unless the address is `https` and its host is exactly the registered host. A redirect is followed only to `https` on a host some registered service declares, at most three times, and never to a service you have switched off.
 3. **You hold the switches.** The whole network can be switched off, and so can each service. When a switch is off, the lookup fails with a plain sentence before any connection is opened, and nothing is added to the library.
 4. **Every call is logged** in a file in your data folder that you can read.
 
 Other limits: a call waits at most 10 seconds by default; an answer larger than 5 MB is refused; answers may be gzip-compressed; each service gets a polite minimum gap between two calls (one second unless the service asks for more), kept inside one running FormCite process. Every request carries the same `User-Agent`: `FormCite/VERSION (+https://github.com/nodemode-dev/formcite)`.
+
+## The contact address
+
+Some services ask callers to name someone they can write to: Crossref (its `mailto` parameter), NCBI (its `email` parameter) and Open Library (a contact in the `User-Agent`). FormCite sends no address unless you set one. Set it with `./formcite cli network contact you@example.org`, clear it with `network contact --clear`, or use `PUT /api/network/contact` `{"contact": "you@example.org"}`; it is kept in `network.json`. The environment variable `FORMCITE_CONTACT_EMAIL` is used when the file holds none. Once set, the address goes to Crossref's works route as `mailto`, to NCBI as `email`, and to every service inside the `User-Agent` as `mailto:ADDRESS`. That is the only personal detail FormCite ever sends.
 
 ## The switches
 
