@@ -14,6 +14,8 @@ from app.store.errors import Invalid, NotFound
 
 USER_AGENT = f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite)"
 MAX_BYTES = 5 * 1024 * 1024
+MAX_REDIRECTS = 3
+REDIRECTS = (301, 302, 303, 307, 308)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -75,18 +77,52 @@ def _request(service_name: str, url: str, params: dict | None, headers: dict | N
     return body, charset
 
 
+def _next_url(service: services.Service, url: str, location: str | None) -> str:
+    if not location:
+        raise NetworkError(f"{service.name} sent a redirect without an address.")
+    target = urllib.parse.urljoin(url, location)
+    parts = urllib.parse.urlsplit(target)
+    if parts.scheme != "https":
+        raise NetworkError(f"{service.name} redirected to an address that is not https, so FormCite stopped.")
+    if (parts.hostname or "").lower() not in services.hosts():
+        raise NetworkError(f"{service.name} redirected to {parts.hostname}, a host no FormCite service declares, so FormCite stopped.")
+    return target
+
+
 def _call(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
+    for _ in range(MAX_REDIRECTS + 1):
+        try:
+            return _once(service, url, sent, timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in REDIRECTS:
+                raise _from_status(service, exc) from None
+            url = _next_url(service, url, exc.headers.get("Location"))
+            exc.close()
+    raise NetworkError(f"{service.name} redirected more than {MAX_REDIRECTS} times, so FormCite stopped.")
+
+
+def _from_status(service: services.Service, exc: urllib.error.HTTPError) -> Exception:
+    if exc.code == 404:
+        return _with_status(RemoteNotFound(f"{service.name} has no record at that address (404)."), 404)
+    return _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code)
+
+
+def _once(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
     request = urllib.request.Request(url, headers=sent, method="GET")
     try:
         with _OPENER.open(request, timeout=timeout) as response:
             return _read(response), response.headers.get_content_charset() or "utf-8", response.status
     except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise _with_status(RemoteNotFound(f"{service.name} has no record at that address (404)."), 404) from None
-        raise _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code) from None
+        if exc.code in REDIRECTS:
+            raise
+        raise _from_status(service, exc) from None
     except (socket.timeout, TimeoutError):
         raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, socket.gaierror):
+            raise NetworkError(f"FormCite could not reach {service.name}: the host name {service.host} could not be found. Check the connection.") from None
+        if isinstance(exc.reason, (socket.timeout, TimeoutError)):
+            raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
         raise NetworkError(f"FormCite could not reach {service.name} at {service.host}: {exc.reason}.") from None
     except NetworkError as exc:
         raise NetworkError(f"{service.name}: {exc}.") from None
