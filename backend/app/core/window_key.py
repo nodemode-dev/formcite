@@ -8,6 +8,8 @@ LAUNCH_ENV = "FORMCITE_LAUNCH_CODE"
 REFUSED = "Only the FormCite window can do this"
 READS = ("GET", "HEAD", "OPTIONS")
 OPEN = ("/api/window/key",)
+SERVICE_PREFIX = "/api/cite/v1/"
+MCP_PATH = "/mcp"
 KEY = secrets.token_urlsafe(32)
 LAUNCH_CODE = os.environ.pop(LAUNCH_ENV, "").strip()
 STATE = {"claimed": False}
@@ -37,11 +39,20 @@ def claim(code=None) -> tuple[str | None, int]:
     return KEY, GRANTED
 
 
+def token_checked(path: str) -> bool:
+    if "/." in path or "//" in path or "\\" in path:
+        return False
+    return path.startswith(SERVICE_PREFIX) or path == MCP_PATH
+
+
 class WindowKeyGuard:
     def __init__(self, app) -> None:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and token_checked(str(scope.get("path", ""))):
+            await self.app(scope, receive, send)
+            return
         if scope["type"] != "http" or scope.get("method") in READS or str(scope.get("path", "")) in OPEN:
             await self.app(scope, receive, send)
             return
