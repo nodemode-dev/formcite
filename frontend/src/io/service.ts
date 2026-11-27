@@ -44,6 +44,7 @@ export function toApp(r: Row): ConnectedApp {
 export const serviceTransport: ConnectionsTransport = {
   requests: async () => rows(await api.get<unknown>('/service/requests'), 'requests').map(toRequest).filter((r) => r.id),
   apps: async () => rows(await api.get<unknown>('/service/tokens'), 'tokens').map(toApp).filter((a) => a.id),
+  waiting: async () => rows(await api.get<unknown>('/cite/v1/pair/approved/waiting'), 'requests').map(toRequest).filter((r) => r.id),
   approve: async (id, scope) => { await api.post(`/service/requests/${encodeURIComponent(id)}/approve`, { scope }); },
   deny: async (id) => { await api.post(`/service/requests/${encodeURIComponent(id)}/deny`, {}); },
   revoke: async (id) => { await api.del(`/service/tokens/${encodeURIComponent(id)}`); },

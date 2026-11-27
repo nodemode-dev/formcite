@@ -25,6 +25,7 @@ export interface ConnectedApp {
 export interface ConnectionsTransport {
   requests(): Promise<PendingRequest[]>;
   apps(): Promise<ConnectedApp[]>;
+  waiting(): Promise<PendingRequest[]>;
   approve(id: string, scope: Grant): Promise<void>;
   deny(id: string): Promise<void>;
   revoke(id: string): Promise<void>;
@@ -41,6 +42,9 @@ export interface ConnectionsEvents {
   'request:update': PendingRequest;
   'request:remove': string;
   'request:arrived': PendingRequest[];
+  'waiting:add': PendingRequest;
+  'waiting:update': PendingRequest;
+  'waiting:remove': string;
   'app:add': ConnectedApp;
   'app:update': ConnectedApp;
   'app:remove': string;
@@ -61,6 +65,7 @@ export class Connections {
   readonly events = new Emitter<ConnectionsEvents>();
   private readonly requests = new Map<string, PendingRequest>();
   private readonly apps = new Map<string, ConnectedApp>();
+  private readonly waiting = new Map<string, PendingRequest>();
   private readonly busy = new Set<string>();
   private status: ConnectionsStatus = { loaded: false, loading: false, error: '' };
   private transport: ConnectionsTransport | null = null;
@@ -81,9 +86,10 @@ export class Connections {
     const t = this.transport;
     if (!t) return Promise.resolve();
     this.setStatus({ ...this.status, loading: true });
-    this.inflight = Promise.all([t.requests(), t.apps()])
-      .then(([reqs, apps]) => {
+    this.inflight = Promise.all([t.requests(), t.apps(), t.waiting()])
+      .then(([reqs, apps, waiting]) => {
         this.mergeRequests(reqs);
+        this.mergeWaiting(waiting);
         this.mergeApps(apps);
         this.setStatus({ loaded: true, loading: false, error: '' });
       })
@@ -120,7 +126,11 @@ export class Connections {
     try {
       await run(t);
       done();
-      if (reloadApps) this.mergeApps(await t.apps());
+      if (reloadApps) {
+        const [waiting, apps] = await Promise.all([t.waiting(), t.apps()]);
+        this.mergeWaiting(waiting);
+        this.mergeApps(apps);
+      }
       return true;
     } catch (err) {
       this.setStatus({ ...this.status, error: err instanceof Error ? err.message : String(err) });
@@ -161,6 +171,16 @@ export class Connections {
     }
     if (arrived.length && this.status.loaded) this.events.emit('request:arrived', arrived);
     if (this.requests.size !== before || arrived.length) this.events.emit('count', this.requests.size);
+  }
+
+  private mergeWaiting(list: PendingRequest[]): void {
+    const seen = new Set(list.map((r) => r.id));
+    for (const id of [...this.waiting.keys()]) if (!seen.has(id)) { this.waiting.delete(id); this.events.emit('waiting:remove', id); }
+    for (const r of list) {
+      const old = this.waiting.get(r.id);
+      if (!old) { this.waiting.set(r.id, r); this.events.emit('waiting:add', r); }
+      else if (!sameRequest(old, r)) { this.waiting.set(r.id, r); this.events.emit('waiting:update', r); }
+    }
   }
 
   private mergeApps(list: ConnectedApp[]): void {
