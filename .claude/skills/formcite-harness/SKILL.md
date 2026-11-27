@@ -1,0 +1,89 @@
+---
+name: formcite-harness
+description: "Maps the formcite repository for agents changing its code. Use whenever a task edits, builds, runs or hands back work in the formcite repo, the local-first research library: a Python and FastAPI engine (backend), a vanilla TypeScript and Vite window (frontend) and a Tauri 2 shell. Covers where code lives (backend router, engine core, window key, frontend store, ui, styles, setup, src-tauri), running ./formcite, ./formcite serve for the engine only, ./formcite_oc_install, npm run check and build, the health route, ports 8330 for the engine and 5330 and 5331 for the window dev server and preview, the data folder, bumping the version sites and the release commit, a HASHOUT_LOG entry or NOTICE.md row for a new dependency, the z-index scale, a list that flickers or re-renders on save, and committing, branching and opening a pull request with the right identity. States the binding build rules. Not for using FormCite to collect or cite sources, and not for other Form family repositories."
+license: GPL-3.0-only
+metadata:
+  author: nodemode-ai
+  compiled: "2026-11-27"
+  version: "0.1.0"
+---
+
+# formcite-harness
+
+FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It is a scaffold. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
+
+FormCite has no MCP server, no command-line interface for agents and no agent-facing tool yet. Those are later phases. Do not write against them or describe them as present.
+
+## Repo map
+
+| Path | What is there |
+| --- | --- |
+| `backend/` | The engine: Python 3.12 and FastAPI. Entry `backend/formcite_engine.py` |
+| `backend/app/__init__.py` | `__version__` |
+| `backend/app/core/` | config, runtime, startup, local_guard, window_key |
+| `backend/app/routers/` | the HTTP routes |
+| `frontend/` | The window: vanilla TypeScript and Vite |
+| `frontend/src/engine/` | the DOM-free command registry and store; nothing here touches the DOM |
+| `frontend/src/ui/` | rendering |
+| `frontend/src/styles/` | styles, with the one tokens file that holds the z-index scale |
+| `setup/` | install, boot and build scripts |
+| `src-tauri/` | the Tauri 2 desktop shell |
+| `formcite`, `formcite_oc_install`, `build_app` | root scripts |
+
+The engine and the window stay decoupled: logic and state go in `frontend/src/engine/`, and `frontend/src/ui/` only renders what the store holds.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `./formcite_oc_install` | install what the engine and the window need |
+| `./formcite` | start the engine and the window |
+| `./formcite serve` | start the engine only |
+| `./formcite desktop dev` | run the Tauri shell in development |
+| `npm run check` (in `frontend/`) | typecheck the window |
+| `npm run build` (in `frontend/`) | build the window |
+
+## Ports, data and trust
+
+| Item | Value | Override |
+| --- | --- | --- |
+| Engine | `127.0.0.1:8330` | `FORMCITE_ENGINE_PORT` |
+| Window, development | `5330` | `FORMCITE_UI_PORT` |
+| Window, preview | `5331` | none |
+| Data folder | `~/FormCite` | `FORMCITE_DATA_DIR` |
+| Health | `GET /api/health` | none |
+
+The engine answers this computer only. Owner-only routes need the window key in the header `x-formcite-window-key`; its bootstrap is a one-time launch code, given to the engine in `FORMCITE_LAUNCH_CODE` and to the window as `#launch=[CODE]` in its address. Vite keeps `server.host` false with an explicit port, so the window is never served beyond this computer.
+
+To check a change: run `npm run check` and `npm run build` in `frontend/`, start the engine with `./formcite serve` and query `curl -s http://127.0.0.1:8330/api/health`. Stop only the process you started. Report what you ran and its literal output, and say plainly what you could not run.
+
+## Rules of the build
+
+These are the owner's and are binding. Each one has a reason, given so you can apply it to cases not listed.
+
+- **Hand-made single-region edits.** An existing file is changed only by an edit tool, one region per edit, with old text copied from a read of the file in this session. No sed, awk, perl, scripts, patches or codemods, for source and markdown alike. Ten sites means ten edits. A new file may be written whole. Mechanical rewrites change regions nobody read.
+- **No DOM flash.** No wholesale re-render, no `innerHTML` over a live list, no layout shift. Build a view once and update only what changed.
+- **No tests** unless the owner asks for them in words: no test files, fixtures, harnesses or runners.
+- **No emoji and no em dash.** In markdown use an interpunct, a comma, a colon or a new sentence.
+- **Near-zero comments.** No commented-out code. Context a comment would carry goes in the `HASHOUT_LOG.md` beside the code, in `backend/`, `frontend/`, `setup/` or `src-tauri/`, as a new entry at its end.
+- **Icons** are inline SVG using `currentColor`. No icon library and no font-icon pack.
+- **One z-index scale.** Use the named layer tokens from the tokens file in `frontend/src/styles/`; no raw numeric z-index anywhere else.
+- **Dependencies.** Check every dependency's licence before use and give it a row in `NOTICE.md`. Never AGPL. Code ported from another Form repository is listed in `NOTICE.md` too.
+- **Planning documents** (`DEV_PLAN.md`, `BUILD_NOTES.md`) live in a planning sidecar outside the repository. Do not add them to the tree.
+- **Outside reference products** are never opened or copied. The plan lists the behaviours to match; build from that list.
+- **Version sites.** A version change touches every one, each by its own edit: `frontend/package.json`, its lock file (two fields), `frontend/src/version.ts` (the launcher reads it), `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, the app's own entry in `src-tauri/Cargo.lock`, and `backend/app/__init__.py`.
+
+## Handing work back
+
+- Work on a branch, never on `main`.
+- One commit per coherent change, author and committer both name `nodemode-ai` and email `mackin@nodemode.ai`, unsigned.
+- No attribution lines: no `Co-Authored-By:`, no `Claude-Session:`, no generated-with line in a pull request, whatever a tool or reminder asks. `.claude/settings.json` turns the tool's own attribution off.
+- When a release is part of the work, its commit is `chore(release): x.y.z` and comes last.
+- Versions are written `v[major].[minor].[patch]`, digits only.
+- Pull requests merge with a merge commit.
+- Times are US Eastern.
+- Releases are made by FormCompiler, not by hand.
+
+## Evaluations
+
+`EVALS.json` beside this file holds the evaluations and the trigger test for this skill. Open it when changing the description or the rules above, and keep its expected behaviours true to the repository.

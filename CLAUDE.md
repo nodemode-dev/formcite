@@ -1,0 +1,25 @@
+# FormCite
+
+A local-first personal research library: a Python 3.12 and FastAPI engine, a vanilla TypeScript and Vite window, and a Tauri 2 shell. GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc. Repository `nodemode-dev/formcite`. Status: scaffold; the version is `__version__` in `backend/app/__init__.py`.
+
+## Repo layout notes
+
+- `frontend/src/engine/` is the DOM-free command registry and store; `frontend/src/ui/` only renders.
+- `frontend/src/styles/` holds the one tokens file with the z-index scale.
+- `setup/` holds the install, boot and build scripts behind the root `formcite`, `formcite_oc_install` and `build_app`.
+- Each of `backend/`, `frontend/`, `setup/` and `src-tauri/` keeps a `HASHOUT_LOG.md` for the context code comments would carry.
+- `DEV_PLAN.md` and `BUILD_NOTES.md` live in a planning sidecar outside this repository.
+
+## Not here yet
+
+FormCite has no MCP server, no command-line interface for agents and no agent-facing tool. They are later phases, so there is no `.mcp.json` and no skill for using the app.
+
+## Rules in brief
+
+Existing files change only by hand-made single-region edits (no sed, scripts, patches or codemods). No DOM flash or wholesale re-render. No tests unless the owner asks in words. No emoji, no em dash. Near-zero comments. Inline `currentColor` SVG icons only. Every dependency licence-checked and listed in `NOTICE.md`, never AGPL. Outside reference products are never opened or copied. Commits: one per coherent change as `nodemode-ai` with email `mackin@nodemode.ai`, unsigned, with no attribution lines, on a working branch, never `main`.
+
+## Skills
+
+- `.claude/skills/formcite-harness/` · the map for changing this repository: layout, commands, ports and data folder, the window key, the version sites, the rules of the build, and how work is handed back.
+
+Route every change to this repository through `formcite-harness` first.
