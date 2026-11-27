@@ -76,6 +76,7 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
 
   let stopBusy: Disposer | null = null;
   let frame = 0;
+  let wanted = -1;
 
   const model = new ItemListModel(lib, {
     reset(total) {
@@ -89,7 +90,11 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
       setText(errorLine, '');
       paint();
     },
-    rows() { paint(); },
+    rows() {
+      const r = wanted >= 0 ? model.at(wanted) : undefined;
+      if (r) { wanted = -1; lib.select(r.id); }
+      paint();
+    },
     row(i) { const node = pool.find((p) => Number(p.dataset.index) === i); if (node) fill(node, i); },
     error(message) { setText(errorLine, message); },
     busy(on) {
@@ -144,6 +149,7 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     if (top < scroll.scrollTop) scroll.scrollTop = top;
     else if (top + ROW_H > scroll.scrollTop + scroll.clientHeight) scroll.scrollTop = top + ROW_H - scroll.clientHeight;
     const r = model.at(i);
+    wanted = r ? -1 : i;
     if (r) lib.select(r.id);
   }
 
