@@ -1296,6 +1296,29 @@ A record's own `citation-key` is used as its base when it matches `KEY_OK` and n
 
 A non-empty text that parses to zero records is `Invalid`. This also refuses an empty JSON list, which is accepted as the cost of catching a wrong format name.
 
+## Phase 4 follow-ups by the orchestrator {#phase-4-follow-ups}
+
+### app/net/switches.py · contact, set_contact
+- refers-to: app/net/switches.py :: CONTACT_ENV, _valid_contact, contact, set_contact, state
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+One optional contact address for the services that ask callers to name one, kept in `network.json` with the switches; `FORMCITE_CONTACT_EMAIL` is the fallback when the file holds none. Empty unless a person sets it. The DOI and PubMed modules used to read the environment variable themselves; they now ask `net.contact()`, and `fetch.user_agent()` adds `mailto:ADDRESS` to the `User-Agent` when one is set, which is what Open Library asks for. Route `PUT /api/network/contact`, verb `network contact [ADDRESS] [--clear]`.
+
+### app/net/fetch.py · _next_url and the switch of the landing service
+- refers-to: app/net/fetch.py :: _next_url; app/net/services.py :: by_host
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The switch was checked only for the service a call starts with, so `doi-org` still reached `api.crossref.org` by redirect with `crossref` switched off. A redirect is now refused with `NetworkOff` when every service that declares the landing host is off. Seen working on a real call: with `crossref` off, `add doi=10.1038/nature12373` stopped at the redirect and added nothing.
+
+### app/cli.py · _fail
+- refers-to: app/cli.py :: _fail
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`main` adds a period to a refusal; the net and lookup refusals are whole sentences that already end in one, so `_fail` drops a doubled period.
+
 ## Phase 4 · identify a dropped PDF (slice C6) {#phase-4-identify-pdf}
 
 ### app/lookup/pdf_find.py · finders, rank
