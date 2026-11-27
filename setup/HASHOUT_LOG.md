@@ -384,3 +384,19 @@ Follows the formvfx `setup/build_native` pattern: activate `backend/venv`, insta
 - logged: v0.4.0 · 2026-11-27
 
 The closing line also prints the count from `formcite_style.bundled_locales()` (63 in Hayagriva 0.10.1), so a build that dropped the locale archive shows at once.
+
+## setup/agents.py {#setup-agents-py}
+
+### setup/agents.py · what was kept from the donor
+- refers-to: setup/agents.py :: install_claude, install_codex, install_cursor, install_antigravity, backup, copy_skills, ours
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Ported from FormTxt `setup/agents.py`, install half only. Kept: the four clients and the file and format each is written in (Claude Code through `claude mcp add --scope user`; Codex as a `[mcp_servers.formcite]` block in `$CODEX_HOME/config.toml` or `~/.codex/config.toml`; Cursor `~/.cursor/mcp.json`; Antigravity `~/.gemini/config/mcp_config.json` written through a `.part` file and `os.replace`), the timestamped `.bak-YYYYMMDD-HHMMSS` copy before a file is changed, the skill copy into `~/.claude/skills` and `~/.agents/skills`, and "left alone" for a `formcite` entry FormCite did not write. Other servers in a file are never read beyond being kept.
+
+### setup/agents.py · what was changed or left out
+- refers-to: setup/agents.py :: main, check, server_args, claude_bin
+- kind: rationale
+- logged: v0.6.0 · 2026-11-27
+
+Left out: `sync` and the `.agents/skills` mirror inside the repo, `agents/manifest.json`, the dock and extension fields, the shared agent finder module and its hash check, and the repo-side config check (`.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml`, `.claude-plugin`). FormCite ships none of those files, and the mirror would be a second copy of one skill with nothing reading it. The finder is replaced by `FORMCITE_CLAUDE_BIN` or `shutil.which("claude")`. Added: `--allow-write`, the only way the server is registered as `./formcite mcp --allow-write`; Cursor now shares Antigravity's careful JSON writer; Codex and Claude Code also refuse to replace a `formcite` entry that does not name this launcher; `check` now reports what is registered in the person's home instead of checking repo files. On Windows the command is `formcite.bat mcp`, which assumes the batch launcher carries an `mcp` arm.
