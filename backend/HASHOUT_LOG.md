@@ -53,6 +53,7 @@ backend/
     │   └── formtxt.py         to_sources(), from_sources(): FormTxt sources shape
     ├── routers/
     │   ├── __init__.py        package marker
+    │   ├── duplicates.py      duplicates group: /api/library/duplicates... over services/duplicates.py
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── registry.py        command-group registry, the one place groups are registered
@@ -125,6 +126,7 @@ backend/
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
 - [app/routers/__init__.py](#app-routers-init)
+- [app/routers/duplicates.py](#app-routers-duplicates)
 - [app/routers/format.py](#app-routers-format)
 - [app/routers/library.py](#app-routers-library)
 - [app/routers/registry.py](#app-routers-registry)
@@ -372,7 +374,7 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-`FORMATS` maps each known name (`csljson`, `bibtex`, `ris`) to its module, or `None` until first use. `_load` imports `app.formats.<name>` lazily and returns `None` only when that exact module is missing, so a format that is not written yet answers `Invalid("format not available: NAME")` from `get` while a broken format module still raises its real error. `detect` tries the file extension against each available module's `EXTENSIONS`, then `sniff` on the first 4096 characters: `[` or `{` is CSL-JSON, `@` is BibTeX, `TY  -` is RIS. Each format module provides `NAME`, `EXTENSIONS`, `parse(text) -> list[dict]` and `dump(items) -> str`.
+`FORMATS` maps each known name (`csljson`, `bibtex`, `ris`) to its module, or `None` until first use. `_load` imports `app.formats.<name>` lazily and returns `None` only when that exact module is missing or does not yet have callable `parse` and `dump` (a module still being written is not cached), so a format that is not written yet answers `Invalid("format not available: NAME")` from `get` while a broken format module still raises its real error. `detect` tries the file extension against each available module's `EXTENSIONS`, then `sniff` on the first 4096 characters: `[` or `{` is CSL-JSON, `@` is BibTeX, `TY  -` is RIS. Each format module provides `NAME`, `EXTENSIONS`, `parse(text) -> list[dict]` and `dump(items) -> str`.
 
 ---
 
@@ -487,6 +489,17 @@ Maps to the `Source` object FormTxt keeps in a document's `sources` array (FormT
 ## app/routers/__init__.py {#app-routers-init}
 
 Empty package marker, verbatim from FormTxt.
+
+---
+
+## app/routers/duplicates.py {#app-routers-duplicates}
+
+### app/routers/duplicates.py · routes and the window key
+- refers-to: app/routers/duplicates.py :: router
+- kind: rationale
+- logged: v0.4.0 · 2026-11-27
+
+Its own group (`duplicates`) with prefix `/api/library/duplicates`, so `routers/library.py` stays untouched. `GET /api/library/duplicates` lists the groups; `POST /check` `{csl}` answers `{matches}`; `POST /merge` `{keep, others}` answers what moved. Both POSTs pass `WindowKeyGuard` only with `x-formcite-window-key` (check changes nothing but is a POST, so it needs the key too). Errors go through `routers/library.py` `_run`: unknown ids 404, refusals 422.
 
 ---
 

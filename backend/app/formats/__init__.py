@@ -19,6 +19,8 @@ def _load(name: str) -> ModuleType | None:
         if exc.name != f"{__name__}.{name}":
             raise
         return None
+    if not all(callable(getattr(module, attr, None)) for attr in ("parse", "dump")):
+        return None
     FORMATS[name] = module
     return module
 
