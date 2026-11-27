@@ -49,6 +49,10 @@ backend/
     │   ├── ris_tags.py        RIS tags to CSL fields and back, fixed write order
     │   ├── ris_types.py       RIS reference types to CSL types and back
     │   └── ris_values.py      RIS names, dates, pages, ISBN or ISSN
+    ├── lookup/
+    │   ├── __init__.py        lookup registry: KINDS, get, guess, resolve, lazy kind loading
+    │   ├── guess.py           guess(): the kind and value of a free string, no network
+    │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -129,6 +133,9 @@ backend/
 - [app/formats/bibtex_text.py](#app-formats-bibtex-text)
 - [app/formats/csljson.py](#app-formats-csljson)
 - [app/formats/ris.py and ris_*.py](#app-formats-ris)
+- [app/lookup/__init__.py](#app-lookup-init)
+- [app/lookup/guess.py](#app-lookup-guess)
+- [app/lookup/isbn.py and isbn_*.py](#app-lookup-isbn)
 - [app/record/fields.py](#app-record-fields)
 - [app/record/normalize.py](#app-record-normalize)
 - [app/record/formtxt.py](#app-record-formtxt)
@@ -482,6 +489,28 @@ The first value of a single-valued tag wins; later repeats are dropped. `DA` fil
 - logged: v0.4.0 · 2026-11-27
 
 RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
+
+## app/lookup/__init__.py {#app-lookup-init}
+
+### app/lookup/__init__.py · lazy registry
+- refers-to: app/lookup/__init__.py :: _load, get, resolve
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+Kind modules (`doi`, `arxiv`, `isbn`, `pubmed`) are imported on first use, as in `formats/__init__.py`. A module that has not landed, or lacks `clean` and `fetch`, leaves its slot `None` and `get` answers "lookup by KIND is not available". `pmid` is an alias of `pubmed`. `resolve(text, kind=None)` cleans with the kind module when the kind is given, else calls `guess`, then `fetch`; it answers `{record, source: {kind, value, services}}` so callers can say where a record came from. Nothing here opens a connection; only `fetch` in a kind module does, through `app.net`.
+
+---
+
+## app/lookup/guess.py {#app-lookup-guess}
+
+### app/lookup/guess.py · guess and its refusals
+- refers-to: app/lookup/guess.py :: guess, _clean, _isbn_ok
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+Order: a `kind=` or `kind:` prefix wins; then `PMID 123` forms; then a doi.org address or a string starting `10.`; then an arxiv.org address or the bare new-style id (`2301.00001`, old-style ids only with a prefix or address); then a pubmed address. A bare run of 1 to 8 digits is refused with a sentence asking for `pmid=`, because it could be many things. A 10 or 13 digit string (hyphens and spaces allowed, `ISBN-13:` allowed) is an ISBN only when its check digit holds; otherwise it is refused. Ambiguity is refused, never guessed. `_clean` hands the value to the kind module's `clean` when that module is present, and falls back to its own shape check so `guess` works before the kind lands.
+
+---
 
 ## app/record/fields.py {#app-record-fields}
 
@@ -975,3 +1004,12 @@ A record's own `citation-key` is used as its base when it matches `KEY_OK` and n
 - logged: v0.4.0 · 2026-11-26
 
 A non-empty text that parses to zero records is `Invalid`. This also refuses an empty JSON list, which is accepted as the cost of catching a wrong format name.
+
+## Phase 4 · identify a dropped PDF (slice C6) {#phase-4-identify-pdf}
+
+### app/lookup/pdf_find.py · finders, rank
+- refers-to: app/lookup/pdf_find.py :: find_doi, find_arxiv, find_isbn, find_pmid, rank
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+`DOI_RE` is the Crossref pattern `10.\d{4,9}/[-._;()/:A-Z0-9]+` with `<>[]` added for older DOIs; trailing `.,;:` and an unbalanced closing bracket are trimmed. `_rejoin` joins a line to the next only when the DOI runs to the end of the line, ends in a character a DOI cannot end in (`- . / _ :`) and the next line starts with DOI characters and no space, so a join is never a guess. arXiv: the `arXiv:` stamp (new and old ids), `arxiv.org/abs|pdf/` addresses, and an old-style `archive/NNNNNNN` only for a known archive name; a bare `NNNN.NNNNN` is never taken, it looks like a page or figure number. The version suffix is dropped. ISBN needs the letters ISBN before it and a correct check digit (ISBN-10 mod 11, ISBN-13 weights 1 and 3). PMID needs the letters PMID. `rank` orders metadata, page 1, later pages, then DOI, arXiv, PMID, ISBN, then first seen, and drops repeats of the same kind and value.
