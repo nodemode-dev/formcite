@@ -18,6 +18,13 @@ MAX_REDIRECTS = 3
 REDIRECTS = (301, 302, 303, 307, 308)
 
 
+def user_agent() -> str:
+    contact = switches.contact()
+    if not contact:
+        return USER_AGENT
+    return f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite; mailto:{contact})"
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -64,7 +71,7 @@ def _request(service_name: str, url: str, params: dict | None, headers: dict | N
     _check_url(service, url)
     switches.check(service.name)
     pace.wait_turn(service.name, service.interval)
-    sent = {"User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}
+    sent = {"User-Agent": user_agent(), "Accept": accept, "Accept-Encoding": "gzip"}
     sent.update(headers or {})
     started = time.monotonic()
     status: int | None = None
