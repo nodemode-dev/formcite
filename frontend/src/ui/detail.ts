@@ -1,5 +1,222 @@
 import type { Engine } from '../engine';
+import { DetailModel, FIELDS, TYPES, fieldText, sizeText, type DetailState, type FieldSpec } from '../engine/detail';
+import type { Attachment, ItemDetail, Note } from '../io/detail';
+import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
+import { toast } from './toast';
 
-export function mountDetail(_engine: Engine, _host: HTMLElement): void {
-  void 0;
+const ICON = {
+  trash: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
+  open: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/></svg>',
+  remove: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+};
+
+type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+interface Row { spec: FieldSpec; node: HTMLElement; control: Control; busy: Disposer | null }
+
+function fieldRow(spec: FieldSpec): HTMLElement {
+  const id = `fc-dt-${spec.key.toLowerCase()}`;
+  let control: string;
+  if (spec.kind === 'type') {
+    control = `<select class="fc-dt-input" id="${id}">${TYPES.map((t) => `<option value="${t}">${t}</option>`).join('')}</select>`;
+  } else if (spec.kind === 'block') {
+    control = `<textarea class="fc-dt-input fc-dt-block" id="${id}" spellcheck="true"></textarea>`;
+  } else {
+    control = `<input class="fc-dt-input" id="${id}" type="text" spellcheck="false" autocomplete="off">`;
+  }
+  return el(`<div class="fc-dt-row${spec.kind === 'block' ? ' is-block' : ''}" data-field="${escapeHtml(spec.key)}">
+    <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
+}
+
+const SHELL = `<div class="fc-dt is-empty">
+  <div class="fc-dt-head">
+    <span class="fc-dt-status" role="status"></span>
+    <button type="button" class="fc-dt-btn fc-dt-trash" title="Move to trash">${ICON.trash}<span class="fc-dt-trash-text">Trash</span></button>
+  </div>
+  <p class="fc-dt-error" role="alert"></p>
+  <div class="fc-dt-fields"></div>
+  <section class="fc-dt-sec fc-dt-tags-sec">
+    <h3 class="fc-dt-sec-title">Tags</h3>
+    <div class="fc-dt-tags"></div>
+    <input class="fc-dt-input fc-dt-tag-input" type="text" placeholder="Add a tag and press Enter" autocomplete="off">
+  </section>
+  <section class="fc-dt-sec">
+    <h3 class="fc-dt-sec-title">Attachments <span class="fc-dt-count fc-dt-att-count"></span></h3>
+    <div class="fc-dt-list fc-dt-atts"></div>
+  </section>
+  <section class="fc-dt-sec">
+    <h3 class="fc-dt-sec-title">Notes <span class="fc-dt-count fc-dt-note-count"></span></h3>
+    <div class="fc-dt-list fc-dt-notes"></div>
+  </section>
+</div>`;
+
+function plain(html: string): string {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  return (t.content.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+export function mountDetail(engine: Engine, host: HTMLElement): void {
+  const placeholder = host.querySelector<HTMLElement>('.fc-empty');
+  const root = el(SHELL);
+  host.append(root);
+  const status = q(root, '.fc-dt-status');
+  const error = q(root, '.fc-dt-error');
+  const fieldsHost = q(root, '.fc-dt-fields');
+  const tagsHost = q(root, '.fc-dt-tags');
+  const tagInput = q<HTMLInputElement>(root, '.fc-dt-tag-input');
+  const attsHost = q(root, '.fc-dt-atts');
+  const notesHost = q(root, '.fc-dt-notes');
+  const attCount = q(root, '.fc-dt-att-count');
+  const noteCount = q(root, '.fc-dt-note-count');
+  const trashBtn = q<HTMLButtonElement>(root, '.fc-dt-trash');
+  const trashText = q(root, '.fc-dt-trash-text');
+
+  const rows: Row[] = FIELDS.map((spec) => {
+    const node = fieldRow(spec);
+    fieldsHost.append(node);
+    return { spec, node, control: q<Control>(node, '.fc-dt-input'), busy: null };
+  });
+
+  let loadBusy: Disposer | null = null;
+  const showError = (text: string): void => { setText(error, text); setTitle(error, text); };
+
+  const model = new DetailModel(engine.library, {
+    state(state: DetailState, message: string) {
+      setClass(root, 'is-empty', state === 'empty');
+      if (placeholder) setHidden(placeholder, state !== 'empty');
+      if (state === 'loading') {
+        if (!loadBusy) loadBusy = delayedIndicator(() => setText(status, 'Loading'), () => setText(status, ''));
+      } else if (loadBusy) { loadBusy(); loadBusy = null; }
+      setClass(root, 'is-loading', state === 'loading');
+      showError(state === 'error' ? message : '');
+      if (state !== 'ready') disarmTrash();
+    },
+    item(item: ItemDetail) { paint(item); },
+  });
+
+  function paint(item: ItemDetail): void {
+    for (const r of rows) {
+      const text = fieldText(item, r.spec.key);
+      if (r.control instanceof HTMLSelectElement && text && !TYPES.includes(text) && !r.control.querySelector(`option[value="${CSS.escape(text)}"]`)) {
+        r.control.append(el(`<option value="${escapeHtml(text)}">${escapeHtml(text)}</option>`));
+      }
+      if (r.control instanceof HTMLTextAreaElement) {
+        if (r.control.value !== text && document.activeElement !== r.control) r.control.value = text;
+      } else setValue(r.control, text);
+      setClass(r.node, 'is-error', false);
+    }
+    paintTags(item.tags);
+    paintAttachments(item.attachments ?? []);
+    paintNotes(item.notes ?? []);
+  }
+
+  function paintTags(tags: string[]): void {
+    patchList(tagsHost, tags, {
+      key: (t) => t.toLowerCase(),
+      create: (t) => el(`<span class="fc-dt-tag"><span class="fc-dt-tag-name">${escapeHtml(t)}</span><button type="button" class="fc-dt-tag-x" title="Remove tag">${ICON.remove}</button></span>`),
+      update: (node, t) => setText(q(node, '.fc-dt-tag-name'), t),
+    });
+  }
+
+  function paintAttachments(list: Attachment[]): void {
+    setText(attCount, String(list.length));
+    patchList(attsHost, list, {
+      key: (a) => a.id,
+      create: (a) => el(`<div class="fc-dt-item"><span class="fc-dt-item-name">${escapeHtml(a.name)}</span><span class="fc-dt-item-meta">${escapeHtml(sizeText(a.size))}</span><button type="button" class="fc-dt-btn fc-dt-open" title="Open in FormPDF or the system viewer">${ICON.open}<span>Open</span></button></div>`),
+      update: (node, a) => { setText(q(node, '.fc-dt-item-name'), a.name); setText(q(node, '.fc-dt-item-meta'), sizeText(a.size)); },
+    });
+  }
+
+  function paintNotes(list: Note[]): void {
+    setText(noteCount, String(list.length));
+    patchList(notesHost, list, {
+      key: (n) => n.id,
+      create: (n) => el(`<div class="fc-dt-item"><span class="fc-dt-item-name">${escapeHtml(plain(n.body))}</span></div>`),
+      update: (node, n) => { const text = plain(n.body); setText(q(node, '.fc-dt-item-name'), text); setTitle(node, text); },
+    });
+  }
+
+  async function commit(row: Row): Promise<void> {
+    if (!model.current) return;
+    const value = row.control.value;
+    row.busy?.();
+    row.busy = delayedIndicator(() => setClass(row.node, 'is-saving', true), () => setClass(row.node, 'is-saving', false));
+    try {
+      const changed = await model.save(row.spec, value);
+      setClass(row.node, 'is-error', false);
+      setTitle(row.node, '');
+      if (changed) showError('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      setClass(row.node, 'is-error', true);
+      setTitle(row.node, msg);
+      showError(`${row.spec.label}: ${msg}`);
+    } finally {
+      row.busy?.();
+      row.busy = null;
+    }
+  }
+
+  for (const row of rows) {
+    row.control.addEventListener(row.control instanceof HTMLSelectElement ? 'change' : 'blur', () => { void commit(row); });
+    row.control.addEventListener('keydown', (ev) => {
+      const e = ev as KeyboardEvent;
+      if (e.key === 'Escape' && model.current) {
+        row.control.value = fieldText(model.current, row.spec.key);
+        row.control.blur();
+      } else if (e.key === 'Enter' && (row.spec.kind !== 'block' || e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        void commit(row);
+      }
+    });
+  }
+
+  tagInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const name = tagInput.value.trim();
+    if (!name) return;
+    model.addTag(name).then((tags) => { tagInput.value = ''; paintTags(tags); }, (err: Error) => showError(`Tags: ${err.message}`));
+  });
+
+  tagsHost.addEventListener('click', (e) => {
+    const x = (e.target as Element).closest('.fc-dt-tag-x');
+    const tag = x?.closest<HTMLElement>('.fc-dt-tag');
+    const name = tag ? q(tag, '.fc-dt-tag-name').textContent ?? '' : '';
+    if (!name) return;
+    model.removeTag(name).then(paintTags, (err: Error) => showError(`Tags: ${err.message}`));
+  });
+
+  attsHost.addEventListener('click', (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('.fc-dt-open');
+    const id = btn?.closest<HTMLElement>('.fc-dt-item')?.dataset.key;
+    if (!btn || !id) return;
+    setDisabled(btn, true);
+    model.open(id).then(
+      (r) => { const via = String(r.opened_with ?? r.via ?? ''); toast(via ? `Opened with ${via}.` : 'Opened.'); },
+      (err: Error) => showError(`Open: ${err.message}`),
+    ).finally(() => setDisabled(btn, false));
+  });
+
+  let armed = 0;
+  function disarmTrash(): void {
+    if (armed) { clearTimeout(armed); armed = 0; }
+    setClass(trashBtn, 'is-armed', false);
+    setText(trashText, 'Trash');
+  }
+  trashBtn.addEventListener('click', () => {
+    if (!model.current) return;
+    if (!armed) {
+      setClass(trashBtn, 'is-armed', true);
+      setText(trashText, 'Confirm');
+      armed = window.setTimeout(disarmTrash, 4000);
+      return;
+    }
+    disarmTrash();
+    setDisabled(trashBtn, true);
+    model.trash().then(() => toast('Moved to trash.'), (err: Error) => showError(`Trash: ${err.message}`)).finally(() => setDisabled(trashBtn, false));
+  });
+
+  if (engine.library.selected) void model.load(engine.library.selected);
 }
