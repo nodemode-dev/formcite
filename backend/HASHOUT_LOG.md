@@ -82,6 +82,7 @@ backend/
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
+    │   ├── mcp_http.py        POST /mcp at the root: MCP over local HTTP; GET and DELETE answer 405
     │   ├── network.py         network group: /api/network services, switches, log
     │   ├── registry.py        command-group registry, the one place groups are registered
     │   ├── system.py          system group: health, window key, ping
@@ -1485,6 +1486,13 @@ The cite service's formatting routes under `/api/cite/v1`, each `Depends(reader)
 - logged: v0.6.0 · 2026-11-27
 
 `writer` is the write guard: the same sentences and 403 as `require("write")`, built on `auth.check` and `auth.bearer`, bc a FastAPI dependency that raises cannot be wrapped from outside and the write log must also hold a write refused for scope. When the token is good for reading but not writing, that refusal is logged under the holder's host and name; a missing or unknown token has no holder and is not logged. `_write` runs the service call and logs the outcome either way: `ok` with the ids created and changed, or `refused` with the 404 or 422 sentence. Writes are thin skins over `services/library.py`, `services/lookup.py` and `services/transfer.py`. No delete, trash or file attach is offered to a token in this phase.
+
+### app/cli_servicelog.py · register
+- refers-to: app/cli_servicelog.py :: register, _say
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`./formcite cli service-log [--limit N]` prints `writelog.recent` as JSON on stdout and one line a write on stderr. A top-level verb of its own, so the `service` verbs of `app/cli_service.py` stay with their owner. Hooked into `app/cli.py` with one `__import__` line.
 
 ## Phase 5 · MCP over local HTTP (slice C5) {#phase-5-mcp-http}
 
