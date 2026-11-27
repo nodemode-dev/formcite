@@ -249,3 +249,14 @@ Verbatim. The engine is put in a kill-on-close job so it dies with the shell on 
 - logged: v0.1.0 · 2026-11-26
 
 Verbatim. Saves position, size and maximized state to `window.json` in the app config folder at most every 2 s and on close; drops a saved place that is off every monitor.
+
+---
+
+## src/reveal.rs, src/main.rs · the splash and the window share one ground {#splash-ground}
+
+### src/reveal.rs · background
+- refers-to: src/reveal.rs :: background, DARK, LIGHT; src/main.rs :: open_main
+- kind: fix
+- logged: v0.12.0 · 2026-11-27
+
+The old `BACKGROUND` (10,10,10) was the family's card color, not this window's: FormCite's pre-paint ground is `#08080a` dark and `#f3f1ed` light. `background` asks the splash window for the system theme and builds the main window on the matching ground, so off macOS (where the window is visible from build) a light system no longer shows a dark frame under a light page. A saved Dark choice on a light system still gets the light ground for that frame; the shell cannot read the page's storage (the page is on 127.0.0.1 at a new port each launch, the splash on the app origin). The splash page moves to `frontend/public/splash/index.html` (see frontend/HASHOUT_LOG.md #src-live-dot-splash); `tauri.conf.json` must point the splash window there. Not compiled: this sandbox has no GTK. Read against FormLedger's `src-tauri/src/reveal.rs` and form.md's, which still use the constant: `WebviewWindow::theme` returns `tauri::Result<tauri::Theme>`, `get_webview_window` needs the `Manager` import already in the file, and `open_main` passes its `&AppHandle`.
