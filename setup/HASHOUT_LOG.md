@@ -90,6 +90,13 @@ Reads VERSION from frontend/src/version.ts and falls back to 0.1.0 when that fil
 
 `./formcite cli ARGS...` changes to `backend/` and execs `venv/bin/python -m app.cli` with the remaining arguments (see `backend/HASHOUT_LOG.md` · app/cli.py). It needs the venv from `install` but no running engine. `FORMCITE_CALLER_DIR`, exported at the top, lets relative file paths resolve against the caller's folder.
 
+### formcite · mcp
+- refers-to: formcite :: case arm `mcp` and its usage line
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+`./formcite mcp [--allow-write] [--library NAME]` changes to `backend/` and execs `venv/bin/python -m app.mcp.stdio` (see `backend/HASHOUT_LOG.md` · app/mcp/). Unlike the donor's `setup/mcp_stdio.py`, which forwarded each line to a running engine over HTTP and started one if needed, FormCite opens the library in-process like `cli`, so no engine is needed and nothing listens. `exec` keeps the launcher from adding anything to stdout.
+
 ---
 
 ## formcite.bat {#formcite-bat}
@@ -107,6 +114,13 @@ Reads VERSION from frontend/src/version.ts and falls back to 0.1.0 when that fil
 - logged: v0.3.0 · 2026-11-27
 
 Runs `backend\venv\Scripts\python.exe -m app.cli %REST%` inside `pushd backend`/`popd`. Not run on Windows here. `%REST%` comes from the `for /f` split, so quoting of arguments with spaces follows cmd rules; `FORMCITE_CALLER_DIR` is set at the top as in the POSIX launcher.
+
+### formcite.bat · mcp
+- refers-to: formcite.bat :: `if /i "%CMD%"=="mcp"` line, :usage
+- kind: warning-context
+- logged: v0.6.0 · 2026-11-27
+
+Runs `backend\venv\Scripts\python.exe -m app.mcp.stdio %REST%` inside `pushd backend`/`popd`, the same shape as `cli`. Not run on Windows here. The script needs `@echo off` in force (it is, at the top) so cmd echoes nothing onto the MCP stdout stream.
 
 ---
 
