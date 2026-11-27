@@ -1,4 +1,3 @@
-import os
 import re
 
 from app import net
@@ -13,7 +12,6 @@ HOST = "eutils.ncbi.nlm.nih.gov"
 EFETCH = f"https://{HOST}/entrez/eutils/efetch.fcgi"
 TOOL = "formcite"
 INTERVAL = 0.4
-CONTACT_ENV = "FORMCITE_CONTACT_EMAIL"
 
 net.register(
     "pubmed",
@@ -54,8 +52,8 @@ def clean(value: str) -> str:
 
 def params(pmid: str) -> dict:
     out = {"db": "pubmed", "id": pmid, "retmode": "xml", "tool": TOOL}
-    email = os.environ.get(CONTACT_ENV, "").strip()
-    if email and "@" in email and not any(c.isspace() for c in email):
+    email = net.contact()
+    if email:
         out["email"] = email
     return out
 
