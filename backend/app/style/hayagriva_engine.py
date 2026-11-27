@@ -7,7 +7,7 @@ from typing import Any
 
 from app.style.engine import StyleEngineUnavailable
 
-UNAVAILABLE = "The citation style engine is not built on this machine; run ./setup/build_style to build it."
+UNAVAILABLE = "The citation style engine is not installed: run ./formcite install (setup/build_style --from-source builds it with Rust)."
 
 
 class HayagrivaEngine:
