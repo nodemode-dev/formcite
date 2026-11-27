@@ -2,8 +2,8 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.3.0
-Last updated: 2026-11-26 (US Eastern) · library store, style engine, library commands and the command line
+Current build version: v0.4.0
+Last updated: 2026-11-26 (US Eastern) · the record, the formats, import and export, duplicates, formatting and the wider style engine
 
 ---
 
