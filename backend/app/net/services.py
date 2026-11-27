@@ -38,6 +38,12 @@ def all_services() -> list[Service]:
         return sorted(_SERVICES.values(), key=lambda s: s.name)
 
 
+def by_host(host: str) -> list[Service]:
+    wanted = host.strip().lower()
+    with _LOCK:
+        return sorted((s for s in _SERVICES.values() if s.host == wanted), key=lambda s: s.name)
+
+
 def hosts() -> set[str]:
     with _LOCK:
         return {s.host for s in _SERVICES.values()}
