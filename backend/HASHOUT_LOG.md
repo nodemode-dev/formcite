@@ -1443,3 +1443,10 @@ Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every
 - logged: v0.6.0 · 2026-11-27
 
 A whole document in one engine `render`: each `{ids, locators?}` becomes one citation group, in order, and the records are every id cited, in order of first citation. One render is what makes numeric styles number by first citation (a repeated source reuses its number) and lets author-date styles disambiguate across the document; rendering citation by citation would restart both. The answer pairs each group's ids with its text and html, plus one bibliography of everything cited. A bad citation is `Invalid` naming its position.
+
+### app/routers/cite_write.py · formatting routes
+- refers-to: app/routers/cite_write.py :: router, reader, _run, cite, bibliography, preview, own_style, document
+- kind: explainer
+- logged: v0.6.0 · 2026-11-27
+
+The cite service's formatting routes under `/api/cite/v1`, each `Depends(reader)` (`require("read")`, held at module level so a check script can override it) bc they change nothing. Same bodies and answers as `/api/format`, through `services/formatting.py` only. `_run` maps `NotFound` to 404 and `Invalid` to 422, as `routers/format.py` does. Registered as group `cite_write` in `registry.py` with one `__import__` line.
