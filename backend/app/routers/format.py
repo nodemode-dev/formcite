@@ -48,6 +48,11 @@ def styles() -> dict:
     return _run(svc.styles)
 
 
+@router.get("/locales")
+def locales() -> dict:
+    return _run(svc.locales)
+
+
 @router.post("/cite")
 def cite(body: CiteBody) -> dict:
     return _run(svc.format_cite, body.ids, body.style, body.locale, body.locators)
