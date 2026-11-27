@@ -12,3 +12,9 @@ def check10(first9: str) -> str:
 def to13(isbn10: str) -> str:
     body = "978" + isbn10[:9]
     return body + check13(body)
+
+
+def to10(isbn13: str) -> str | None:
+    if not isbn13.startswith("978"):
+        return None
+    return isbn13[3:12] + check10(isbn13[3:12])

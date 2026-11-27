@@ -72,6 +72,7 @@ backend/
     │   ├── format.py          format group: /api/format/... over services/formatting.py
     │   ├── library.py         library group: /api/library/... over services/library.py
     │   ├── lookup.py          lookup group: /api/library/lookup, items/from-identifier, lookup/kinds
+    │   ├── network.py         network group: /api/network services, switches, log
     │   ├── registry.py        command-group registry, the one place groups are registered
     │   ├── system.py          system group: health, window key, ping
     │   └── transfer.py        transfer group: /api/library import, export, formats, batches
@@ -128,6 +129,7 @@ backend/
 - [app/cli_duplicates.py](#app-cli-duplicates)
 - [app/cli_format.py](#app-cli-format)
 - [app/cli_lookup.py](#app-cli-lookup)
+- [app/cli_network.py](#app-cli-network)
 - [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
@@ -566,6 +568,13 @@ ISBN Users' Manual, 7th edition, Appendix 1: the first 12 digits weighted altern
 - logged: v0.5.0 · 2026-11-27
 
 ISBN-10: the first 9 digits weighted 10 down to 2; the check is `(11 - sum mod 11) mod 11`, and 10 is written `X`. The agency's current manuals (6th and 7th editions) give only the ISBN-13 rule, so this one rests on Wolfram MathWorld's ISBN entry, cross-checked against its worked examples (`0-306-40615-2`, `0-309-09657-X`). `to13` prefixes 978 to the first 9 digits and recomputes the check digit; it trusts its caller to have checked the ISBN-10 first.
+
+### app/lookup/isbn_digits.py · to10
+- refers-to: app/lookup/isbn_digits.py :: to10
+- kind: explainer
+- logged: v0.5.0 · 2026-11-27
+
+The reverse of `to13`, for a 978 ISBN only; a 979 ISBN has no ISBN-10 and answers `None`. Used by the fetch to ask for both keys in one call, as an older catalogue record may hold only the ISBN-10.
 
 ### app/lookup/isbn.py · clean
 - refers-to: app/lookup/isbn.py :: PREFIX, SEPARATORS, clean
