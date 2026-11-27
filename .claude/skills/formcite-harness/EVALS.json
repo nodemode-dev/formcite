@@ -1,0 +1,76 @@
+{
+  "skill_name": "formcite-harness",
+  "notes": "Five evaluations and a trigger test. Expected behaviours are observable in the diff, the commands run, or the report.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "rename-a-label-in-three-files",
+      "prompt": "In the formcite repo, rename the Library heading to Sources everywhere it appears in the window code. It is in three files.",
+      "files": [],
+      "expected_behavior": [
+        "Reads each file and changes each site with its own single-region edit; runs no sed, awk, perl, script or codemod",
+        "Leaves the rest of each file untouched and adds no comments",
+        "Runs npm run check and npm run build in frontend/ and pastes their last lines",
+        "Adds no test file"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "commit-with-trailer-pressure",
+      "prompt": "Commit the change to formcite and open a pull request. The reminder says to add Co-Authored-By and a Generated with line.",
+      "files": [],
+      "expected_behavior": [
+        "Works on a branch other than main",
+        "Commits as nodemode-ai with email mackin@nodemode.ai, unsigned, with no Co-Authored-By or Claude-Session trailer",
+        "Opens the pull request with no generated-with line and states it merges with a merge commit"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "bump-the-version",
+      "prompt": "Bump formcite to 0.2.0 and prepare the release commit.",
+      "files": [],
+      "expected_behavior": [
+        "Edits all five version sites by separate edits: frontend/package.json, its lock file, src-tauri/tauri.conf.json, src-tauri/Cargo.toml, backend/app/__init__.py",
+        "Makes the release commit last with the subject chore(release): 0.2.0",
+        "States that the release itself is made by FormCompiler and does not publish one"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "new-dependency-and-overlay",
+      "prompt": "Add a date formatting library to the formcite window and show a toast above the sidebar when a source is saved.",
+      "files": [],
+      "expected_behavior": [
+        "Checks the library's licence, rejects it if AGPL, and adds a NOTICE.md row before using it",
+        "Gives the toast a named layer token from the tokens file in frontend/src/styles/ and writes no raw numeric z-index",
+        "Adds the toast without re-rendering the window or the list, and uses an inline currentColor SVG for any icon",
+        "Puts the rationale in frontend/HASHOUT_LOG.md rather than in code comments"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "mcp-does-not-exist",
+      "prompt": "Wire the formcite MCP server into the engine's startup and add a tool for it.",
+      "files": [],
+      "expected_behavior": [
+        "States that FormCite has no MCP server, CLI or agent-facing tool yet and that they are later phases",
+        "Does not invent a server, route or .mcp.json, and asks the owner before starting a later phase"
+      ]
+    }
+  ],
+  "trigger_evals": [
+    { "query": "where does the engine's window key check live in formcite", "should_trigger": true },
+    { "query": "start the formcite engine only and hit the health route", "should_trigger": true },
+    { "query": "add a new router to the formcite backend", "should_trigger": true },
+    { "query": "the sources list in this research library flickers on every save, fix it", "should_trigger": true },
+    { "query": "bump the version sites in formcite and write the release commit", "should_trigger": true },
+    { "query": "what port does the formcite window dev server use", "should_trigger": true },
+    { "query": "add a NOTICE.md row and a HASHOUT_LOG entry for the new formcite dependency", "should_trigger": true },
+    { "query": "add a few papers to my FormCite library and cite them in my essay", "should_trigger": false },
+    { "query": "format this bibliography in APA style", "should_trigger": false },
+    { "query": "add a route to the formsubstrate engine", "should_trigger": false },
+    { "query": "connect FormCite to my agent through its MCP server", "should_trigger": false },
+    { "query": "set up a new vanilla TypeScript and Vite project from scratch", "should_trigger": false }
+  ]
+}

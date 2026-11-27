@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>FormCite</title>
+  <style>
+    html, body { background: #111111; margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    html[data-oled] body { background: #000000; }
+    #app { visibility: hidden; }
+    body.app-ready #app { visibility: visible; }
+    .hidden { display: none !important; }
+  </style>
+  <script>
+(function () {
+  var KEY = 'formcite.theme';
+  var DEFAULT_THEME = 'studio';
+  var DEFAULT_ACCENT = '#a077e0';
+  var LIGHT = { 'light': 1, 'soft-light': 1 };
+  var OLED = { 'amoled': 1 };
+  var PROFILES = {
+    'studio':        ['#111111', '#17151b', '#222127', '#2a2a2a', '#34333a', '#f7f7f7', '#a4a4a4', '#717072', '#1c1b1d', '#5e5e60', '#191919'],
+    'nodemode-dark': ['#0a0a0a', '#121218', '#1a1a24', '#2a2a35', '#3a3a48', '#e8e8ee', '#a8a8b8', '#6a6a7a', '#0a0a0a', 'rgba(255,255,255,0.04)'],
+    'midnight':      ['#0b1020', '#101830', '#182242', '#25325c', '#324274', '#e4e9f7', '#9fabd0', '#63709a', '#0b1020', 'rgba(160,180,255,0.06)'],
+    'mono':          ['#0e0e0e', '#161616', '#202020', '#333333', '#454545', '#f0f0f0', '#ababab', '#6e6e6e', '#0e0e0e', 'rgba(255,255,255,0.05)'],
+    'contrast':      ['#000000', '#0a0a0a', '#161616', '#555555', '#777777', '#ffffff', '#d8d8d8', '#9a9a9a', '#000000', 'rgba(255,255,255,0.10)'],
+    'amoled':        ['#000000', '#000000', '#141414', '#262626', '#3a3a3a', '#ededed', '#a6a6a6', '#858585', '#000000', '#262626', '#000000'],
+    'light':         ['#ecebe6', '#f7f6f1', '#e2e0d8', '#d1cdc1', '#beb9aa', '#26241d', '#4c4a40', '#8b887a', '#e7e5dd', 'rgba(70,60,30,0.10)', '#f4f3ed'],
+    'soft-light':    ['#e8ebef', '#f4f6f8', '#dce0e6', '#c3c9d2', '#777d89', '#2b323c', '#454d59', '#5b6370', '#dfe3e8', 'rgba(43,50,60,0.08)']
+  };
+  var NAMES = ['--bg-primary', '--bg-secondary', '--bg-tertiary', '--border-color', '--border-light', '--text-primary', '--text-secondary', '--text-muted', '--canvas-bg', '--grid-color'];
+  var theme = DEFAULT_THEME, accent = DEFAULT_ACCENT;
+  try {
+    var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && typeof s === 'object') {
+      if (typeof s.theme === 'string' && PROFILES[s.theme]) theme = s.theme;
+      if (typeof s.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(s.accentColor)) accent = s.accentColor;
+    }
+  } catch (e) {
+    theme = DEFAULT_THEME; accent = DEFAULT_ACCENT;
+  }
+  var p = PROFILES[theme], root = document.documentElement, i;
+  root.setAttribute('data-theme-profile', theme);
+  if (OLED[theme]) root.setAttribute('data-oled', '');
+  for (i = 0; i < NAMES.length; i++) root.style.setProperty(NAMES[i], p[i]);
+  root.style.setProperty('--bg-node', p[10] || p[1]);
+  root.style.setProperty('--shadow-lg', LIGHT[theme] ? '0 4px 14px rgba(96, 90, 70, 0.16)' : '0 8px 32px rgba(0, 0, 0, 0.5)');
+  root.style.setProperty('--accent-color', accent);
+  root.style.setProperty('--accent-color-dim', accent + '33');
+  root.style.setProperty('--accent-color-hover', 'color-mix(in srgb, ' + accent + ' 82%, #ffffff)');
+  root.style.background = p[0];
+  if (LIGHT[theme]) {
+    root.classList.add('theme-light-pending');
+    var apply = function () { if (document.body) { document.body.classList.add('theme-light'); root.classList.remove('theme-light-pending'); return true; } return false; };
+    if (!apply()) {
+      var mo = new MutationObserver(function () { if (apply()) mo.disconnect(); });
+      mo.observe(root, { childList: true });
+    }
+  }
+})();
+  </script>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/shell.css">
+  <link rel="stylesheet" href="/src/styles/light-mode.css">
+  <link rel="stylesheet" href="/src/styles/scrollbars.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="overlay-root"></div>
+  <div id="toast-root"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

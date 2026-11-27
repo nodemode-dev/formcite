@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -e
+FORMCITE_CALLER_DIR="$PWD"
+export FORMCITE_CALLER_DIR
+cd "$(dirname "$0")"
+usage() {
+  ver="$(sed -n "s/^export const VERSION = '\(.*\)';$/\1/p" frontend/src/version.ts 2>/dev/null || true)"
+  printf 'formcite %s\n' "${ver:-0.1.0}"
+  cat << 'USAGE'
+
+usage: ./formcite [command] [options]
+
+  (none) | boot       boot the engine (8330) and the window dev server (5330) together
+  serve               boot the engine only (headless)
+  install             install backend and frontend
+  backend             same as serve
+  frontend            boot the window dev server only
+  build               production build of the frontend into frontend/dist
+  install-desktop     install PyInstaller and check the Tauri toolchain
+  freeze              freeze the engine into the desktop app's sidecar
+  desktop dev         run the Tauri desktop shell against the engine
+  desktop build       build the window, freeze the engine and bundle the app (./build_app does all of it)
+  clean [--all]       remove build output (--all also venv and node_modules)
+  help                this text
+USAGE
+}
+cmd="${1:-boot}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  boot|dev) exec setup/boot_all "$@" ;;
+  serve|backend) cd backend && exec ./boot_backend "$@" ;;
+  install) exec setup/install_all "$@" ;;
+  frontend) cd frontend && exec ./boot_frontend "$@" ;;
+  build) exec setup/build_frontend "$@" ;;
+  install-desktop) exec setup/install_desktop "$@" ;;
+  freeze) exec setup/freeze_backend "$@" ;;
+  desktop)
+    sub="${1:-dev}"
+    [ $# -gt 0 ] && shift
+    case "$sub" in
+      dev) exec setup/desktop_dev "$@" ;;
+      build) exec setup/desktop_build "$@" ;;
+      *) usage; exit 2 ;;
+    esac ;;
+  clean) exec setup/clean "$@" ;;
+  help|-h|--help) usage ;;
+  *) printf '[formcite] unknown command: %s\n\n' "$cmd"; usage; exit 2 ;;
+esac

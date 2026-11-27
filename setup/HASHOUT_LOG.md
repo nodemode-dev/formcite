@@ -1,0 +1,353 @@
+# HASHOUT_LOG · setup and root launchers · formcite
+
+Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
+
+Current build version: v0.2.0
+Last updated: 2026-11-27 · initial port of the launcher and setup suite
+
+---
+
+## Org-navi-map
+
+```
+formcite-root/
+├── formcite                    launcher, dispatches sub-commands (bash)
+├── formcite.bat                launcher (Windows)
+├── formcite_oc_install         install both sides (bash)
+├── formcite_oc_install.bat     install both sides (Windows)
+├── build_app                   desktop app build, start to finish (macOS, Linux)
+├── build_app.bat               desktop app build (Windows)
+└── setup/
+    ├── lib.sh                  shared helpers: fc_say, fc_die, fc_venv, fc_os, fc_python, fc_launch_code, fc_rust_env, fc_rust_fresh
+    ├── install_all             run backend and frontend oc_install
+    ├── install_all.bat
+    ├── boot_all                boot engine and window dev server, launch code
+    ├── boot_all.bat
+    ├── build_frontend          npm run build in frontend
+    ├── build_frontend.bat
+    ├── clean                   remove build output
+    ├── desktop_dev             Tauri dev shell over boot_all
+    ├── desktop_build           window, frozen engine, Tauri bundle
+    ├── desktop_build.bat
+    ├── install_desktop         PyInstaller and Tauri toolchain check
+    ├── install_desktop.bat
+    ├── freeze_backend          PyInstaller freeze of the engine into the sidecar
+    ├── freeze_backend.bat
+    └── HASHOUT_LOG.md          this file
+```
+
+---
+
+## Table of contents
+
+- [formcite](#formcite)
+- [formcite.bat](#formcite-bat)
+- [formcite_oc_install](#formcite-oc-install)
+- [formcite_oc_install.bat](#formcite-oc-install-bat)
+- [build_app](#build-app)
+- [build_app.bat](#build-app-bat)
+- [setup/lib.sh](#setup-lib)
+- [setup/install_all](#setup-install-all)
+- [setup/install_all.bat](#setup-install-all-bat)
+- [setup/boot_all](#setup-boot-all)
+- [setup/boot_all.bat](#setup-boot-all-bat)
+- [setup/build_frontend](#setup-build-frontend)
+- [setup/build_frontend.bat](#setup-build-frontend-bat)
+- [setup/clean](#setup-clean)
+- [setup/desktop_dev](#setup-desktop-dev)
+- [setup/desktop_build](#setup-desktop-build)
+- [setup/desktop_build.bat](#setup-desktop-build-bat)
+- [setup/install_desktop](#setup-install-desktop)
+- [setup/install_desktop.bat](#setup-install-desktop-bat)
+- [setup/freeze_backend](#setup-freeze-backend)
+- [setup/freeze_backend.bat](#setup-freeze-backend-bat)
+
+---
+
+## formcite {#formcite}
+
+### formcite · sub-command set
+- refers-to: formcite :: case "$cmd" (dispatch)
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+Ported from the donor launcher. Sub-commands: none or boot, serve (alias backend), install, frontend, build, install-desktop, freeze, desktop dev and build, clean, help. FormCite is headless first, so `serve` boots the engine alone. The donor's cli, mcp, agents, report, mcpb and icons commands are not ported because their scripts do not exist here yet; add the case arm and usage line together when each script lands.
+
+### formcite · usage version
+- refers-to: formcite :: usage
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Reads VERSION from frontend/src/version.ts and falls back to 0.1.0 when that file is absent.
+
+---
+
+## formcite.bat {#formcite-bat}
+
+### formcite.bat · desktop dev
+- refers-to: formcite.bat :: :desktop
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-27
+
+`desktop dev` needs a background job plus a trap, so on Windows it prints a pointer to Git Bash instead of running. `desktop build` runs natively. The same gap exists in the donor.
+
+---
+
+## formcite_oc_install {#formcite-oc-install}
+
+### formcite_oc_install · delegation
+- refers-to: formcite_oc_install :: exec
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Hands off to setup/install_all, which runs backend/oc_install then frontend/oc_install.
+
+---
+
+## formcite_oc_install.bat {#formcite-oc-install-bat}
+
+### formcite_oc_install.bat · delegation
+- refers-to: formcite_oc_install.bat :: call
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Hands off to setup\install_all.bat.
+
+---
+
+## build_app {#build-app}
+
+### build_app · scope
+- refers-to: build_app :: whole script
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+Ported from the donor. It needs src-tauri/tauri.conf.json (version read), assets/formcite_icon.png (icon source, used only when src-tauri/icons/icon.icns is missing) and a frozen engine that answers `--selfcheck`. None of those are created by this slice; the build fails at the step that needs the missing piece. The app name FormCite, the bundle name FormCite.app and the executable name formcite must match src-tauri.
+
+### build_app · cache folder
+- refers-to: build_app :: CARGO_TARGET_DIR
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+The Rust target folder lives under the user cache (formcite/tauri-target), overridable with FORMCITE_CARGO_TARGET, so the repo folder stays small and syncing tools do not touch it. Kept from the donor.
+
+---
+
+## build_app.bat {#build-app-bat}
+
+### build_app.bat · scope
+- refers-to: build_app.bat :: whole script
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Windows chain: install_all.bat, install_desktop.bat, desktop_build.bat. Same missing-piece caveats as build_app.
+
+---
+
+## setup/lib.sh {#setup-lib}
+
+### setup/lib.sh · fc_launch_code
+- refers-to: setup/lib.sh :: fc_launch_code
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+New in FormCite. Prints 24 random lowercase letters and digits from /dev/urandom. boot_all exports the result as FORMCITE_LAUNCH_CODE for the engine.
+
+### setup/lib.sh · removed donor helpers
+- refers-to: setup/lib.sh :: helper set
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-27
+
+The donor prefix ft_ and FORMTXT_ became fc_ and FORMCITE_. No helper was dropped. The rustc stamp file is `.formcite-rustc`.
+
+---
+
+## setup/install_all {#setup-install-all}
+
+### setup/install_all · order
+- refers-to: setup/install_all :: body
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Backend first, then frontend. Arguments pass through to both installers.
+
+---
+
+## setup/install_all.bat {#setup-install-all-bat}
+
+### setup/install_all.bat · order
+- refers-to: setup/install_all.bat :: body
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Same order as the bash twin; stops at the first failing installer.
+
+---
+
+## setup/boot_all {#setup-boot-all}
+
+### setup/boot_all · launch code
+- refers-to: setup/boot_all :: FORMCITE_LAUNCH_CODE block
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+New in FormCite. When the engine and window dev server boot together, a random code is generated, exported so the engine inherits it, and appended to the printed window address as `#launch=CODE`. The person opens that printed address. `./formcite serve` goes through backend/boot_backend directly and sets no code.
+
+### setup/boot_all · FORMCITE_DESKTOP
+- refers-to: setup/boot_all :: FORMCITE_DESKTOP checks
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+desktop_dev sets FORMCITE_DESKTOP=1 so no launch code is made: the Tauri window opens its own devUrl and cannot carry a hash. If the engine requires a code in the desktop shell, the desktop agent and the engine agent must agree on another handshake and this check changes with it.
+
+### setup/boot_all · ports
+- refers-to: setup/boot_all :: ui_port, engine_port
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Defaults 5330 and 8330 from FORMCITE_UI_PORT and FORMCITE_ENGINE_PORT; the printed lines only report them, the child scripts own the actual binding.
+
+---
+
+## setup/boot_all.bat {#setup-boot-all-bat}
+
+### setup/boot_all.bat · launch code
+- refers-to: setup/boot_all.bat :: powershell line
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Code made with PowerShell Get-Random over digits and lowercase letters, 24 characters; the variable is set before `start`, so both child windows inherit it. The pipes are escaped with a caret because they sit inside a for /f command.
+
+---
+
+## setup/build_frontend {#setup-build-frontend}
+
+### setup/build_frontend · body
+- refers-to: setup/build_frontend :: npm run build
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Runs the frontend build script into frontend/dist.
+
+---
+
+## setup/build_frontend.bat {#setup-build-frontend-bat}
+
+### setup/build_frontend.bat · guard
+- refers-to: setup/build_frontend.bat :: node_modules check
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Stops with a pointer to `formcite.bat install` when packages are missing.
+
+---
+
+## setup/clean {#setup-clean}
+
+### setup/clean · backend guard
+- refers-to: setup/clean :: find backend
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+The donor ran find on backend unconditionally; here it is guarded with a directory test so the script works before the backend exists.
+
+---
+
+## setup/desktop_dev {#setup-desktop-dev}
+
+### setup/desktop_dev · placeholder sidecar
+- refers-to: setup/desktop_dev :: bin creation
+- kind: rationale
+- logged: v0.1.0 · 2026-11-27
+
+Tauri's build step needs the declared sidecar file to exist, so an empty placeholder is created in dev when none is frozen. The donor assumed src-tauri/binaries existed; a mkdir -p was added.
+
+---
+
+## setup/desktop_build {#setup-desktop-build}
+
+### setup/desktop_build · order
+- refers-to: setup/desktop_build :: body
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Window build, engine freeze, icon generation when icon.icns is absent, then tauri build with passed arguments.
+
+---
+
+## setup/desktop_build.bat {#setup-desktop-build-bat}
+
+### setup/desktop_build.bat · order
+- refers-to: setup/desktop_build.bat :: body
+- kind: explainer
+- logged: v0.1.0 · 2026-11-27
+
+Same order; the icon check looks for icon.ico.
+
+---
+
+## setup/install_desktop {#setup-install-desktop}
+
+### setup/install_desktop · PyInstaller install
+- refers-to: setup/install_desktop :: pip install
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-27
+
+```
+if [ "$(ft_os)" = macos ]; then pip install -r requirements_desktop_macos.txt; else pip install -r requirements_desktop.txt; fi
+```
+
+The donor installed from desktop requirements files. FormCite has none, so the script installs `pyinstaller` directly.
+
+---
+
+## setup/install_desktop.bat {#setup-install-desktop-bat}
+
+### setup/install_desktop.bat · PyInstaller install
+- refers-to: setup/install_desktop.bat :: pip install
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-27
+
+```
+pip install -r requirements_desktop.txt || exit /b 1
+```
+
+Replaced by `pip install pyinstaller` for the same reason as the bash twin.
+
+---
+
+## setup/freeze_backend {#setup-freeze-backend}
+
+### setup/freeze_backend · trimmed collect flags
+- refers-to: setup/freeze_backend :: pyinstaller call
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-27
+
+```
+--add-data "$FORMTXT_ROOT/frontend/node_modules/@fontsource${sep}fonts" \
+--add-data "$FORMTXT_ROOT/frontend/node_modules/wordnet-db/dict${sep}wordnet" \
+--add-data "$FORMTXT_ROOT/backend/app/services/proofing/data${sep}app/services/proofing/data" \
+--collect-all docx --collect-submodules reportlab --collect-all pdfplumber --collect-all pypdfium2 \
+--collect-all rapidocr_onnxruntime --collect-all onnxruntime --collect-data openpyxl \
+--collect-submodules keyring --hidden-import olefile \
+```
+
+These bundle fonts, a dictionary, proofing data and document and OCR libraries that belong to the donor's editor. Also removed: the dictionary-presence guard on node_modules. FormCite ships the built window and the app and uvicorn modules only. Extend this list in the same edit that adds a runtime dependency to backend/requirements.txt.
+
+### setup/freeze_backend · assumptions
+- refers-to: setup/freeze_backend :: entry file and selfcheck
+- kind: warning-context
+- logged: v0.1.0 · 2026-11-27
+
+The entry file is backend/formcite_engine.py, the hidden-import root is a package named app, and the frozen engine is run with `--selfcheck`. If the engine agent names the package differently or has no selfcheck, edit this script and the .bat twin. The macOS GPL-library failure message dropped its donor-specific reinstall hint.
+
+---
+
+## setup/freeze_backend.bat {#setup-freeze-backend-bat}
+
+### setup/freeze_backend.bat · trimmed collect flags
+- refers-to: setup/freeze_backend.bat :: pyinstaller call
+- kind: removed-code
+- logged: v0.1.0 · 2026-11-27
+
+Same removals as the bash twin: fonts, dictionary and proofing data, document and OCR collect flags, keyring and olefile imports, and the dictionary-presence guard. The same assumptions about the entry file, the app package and `--selfcheck` apply.
