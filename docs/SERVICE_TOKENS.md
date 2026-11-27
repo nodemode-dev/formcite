@@ -66,7 +66,8 @@ In the window, on routes that need the window key on every method (GETs too, bec
 - `GET /api/service/requests` lists waiting requests
 - `POST /api/service/requests/{id}/approve` with `{"scope":"read"}` or `{"scope":"write"}` (leave it out to grant what was asked)
 - `POST /api/service/requests/{id}/deny`
-- `GET /api/cite/v1/pair/approved/waiting` lists requests that are approved and not yet collected (same window key rule, though it sits under the pairing path; answers 403 without the key). The Connections view shows them as "Approved, waiting for the app to collect" until the app collects its token, which moves the row to the connected apps, or fifteen minutes pass. A person cannot withdraw such an approval from the window: the store has no function for it, so it can only be left to expire or the token revoked after the app collects it.
+- `GET /api/cite/v1/pair/approved/waiting` lists requests that are approved and not yet collected (same window key rule, though it sits under the pairing path; answers 403 without the key). The Connections view shows them as "Approved, waiting for the app to collect" until the app collects its token, which moves the row to the connected apps, or fifteen minutes pass. The row has a "Withdraw approval" button.
+- `POST /api/service/requests/{id}/withdraw` withdraws an approval while it is approved and no token was made. The request ends as `denied`, so the app's next poll answers `"denied"` and no token is ever made. After the app has collected, it answers 422; revoke the token instead.
 - `GET /api/service/tokens` lists tokens, never their values
 - `DELETE /api/service/tokens/{id}` revokes one
 
