@@ -77,6 +77,7 @@ async function dropOne(adding: Adding, f: File, line: HTMLElement): Promise<void
   const fmt = adding.formatForName(f.name);
   if (!fmt) { toast(`${f.name}: not a PDF or a known import format.`, 'error'); return; }
   const r = await adding.importText(await f.text(), fmt);
+  say(line, r.ok, `${f.name}: ${r.text}`);
   toast(`${f.name}: ${r.text}`, r.ok ? 'info' : 'error');
 }
 
@@ -150,10 +151,16 @@ function mountImport(adding: Adding, body: HTMLElement): { node: HTMLElement; se
     <span class="fc-add-file"></span>
   </div>
   <textarea class="fc-add-area" spellcheck="false" placeholder="Paste BibTeX, RIS or CSL-JSON here"></textarea>
-  <div class="fc-add-row fc-add-end"><button type="button" class="fc-btn is-primary" data-act="import">Import</button></div>
+  <div class="fc-add-row fc-add-end">
+    <label class="fc-add-check"><input type="checkbox" data-opt="keywords">Turn keywords into tags</label>
+    <button type="button" class="fc-btn is-primary" data-act="import">Import</button>
+  </div>
   <p class="fc-add-line" aria-live="polite"></p>
 </section>`);
   body.append(s);
+  const keywords = q<HTMLInputElement>(s, '[data-opt="keywords"]');
+  keywords.checked = adding.keywordsAsTags;
+  keywords.addEventListener('change', () => { adding.keywordsAsTags = keywords.checked; });
   const sel = q<HTMLSelectElement>(s, 'select');
   const area = q<HTMLTextAreaElement>(s, 'textarea');
   const file = q<HTMLInputElement>(s, 'input[type="file"]');
