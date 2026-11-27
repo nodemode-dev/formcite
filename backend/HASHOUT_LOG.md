@@ -38,6 +38,7 @@ backend/
     │   └── window_key.py      window key, launch code exchange, write guard
     ├── formats/
     │   ├── __init__.py        format registry: FORMATS, names, get, detect, lazy loading
+    │   ├── bibtex.py          BibTeX format: NAME, EXTENSIONS, parse, dump, unique keys
     │   ├── bibtex_lex.py      .bib reader: entries, @string, months, # joins, line errors
     │   ├── bibtex_map.py      BibTeX entry types and fields to CSL-JSON and back, citation keys
     │   ├── bibtex_names.py    BibTeX name lists to CSL names (First, von, Last, Jr) and back
@@ -121,6 +122,7 @@ backend/
 - [app/core/startup.py](#app-core-startup)
 - [app/core/window_key.py](#app-core-window-key)
 - [app/formats/__init__.py](#app-formats-init)
+- [app/formats/bibtex.py](#app-formats-bibtex)
 - [app/formats/bibtex_lex.py](#app-formats-bibtex-lex)
 - [app/formats/bibtex_map.py](#app-formats-bibtex-map)
 - [app/formats/bibtex_names.py](#app-formats-bibtex-names)
@@ -394,6 +396,15 @@ Every HTTP request except GET, HEAD and OPTIONS, and except `/api/window/key`, n
 `FORMATS` maps each known name (`csljson`, `bibtex`, `ris`) to its module, or `None` until first use. `_load` imports `app.formats.<name>` lazily and returns `None` only when that exact module is missing or does not yet have callable `parse` and `dump` (a module still being written is not cached), so a format that is not written yet answers `Invalid("format not available: NAME")` from `get` while a broken format module still raises its real error. `detect` tries the file extension against each available module's `EXTENSIONS`, then `sniff` on the first 4096 characters: `[` or `{` is CSL-JSON, `@` is BibTeX, `TY  -` is RIS. Each format module provides `NAME`, `EXTENSIONS`, `parse(text) -> list[dict]` and `dump(items) -> str`.
 
 ---
+
+## app/formats/bibtex.py {#app-formats-bibtex}
+
+### app/formats/bibtex.py · parse, dump, _keys
+- refers-to: app/formats/bibtex.py :: parse, dump, _keys, _suffix
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+The module the registry loads. `parse` drops a byte-order mark and returns one CSL-JSON dict per entry. `dump` ignores the CSL `citation-key` and writes a fresh key per item from `bibtex_map.base_key`; when two or more items share a stem, every one of them gets a letter suffix (a, b, ... z, aa) in list order, so a key depends only on the list, never on what was imported. Values are always braced, field names padded to one width, a blank line between entries.
 
 ## app/formats/bibtex_lex.py {#app-formats-bibtex-lex}
 
