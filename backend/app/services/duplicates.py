@@ -1,6 +1,9 @@
 import sqlite3
 
-from app.store import items, matchkeys
+from app.store import collections, items, matchkeys, tags
+from app.store.db import tx
+from app.store.errors import Invalid
+from app.store.search import reindex_item
 
 
 def _live(conn: sqlite3.Connection, column: str, value: str) -> list[dict]:
@@ -75,3 +78,101 @@ def groups(conn: sqlite3.Connection) -> list[list[str]]:
     }
     out = [sorted(s, key=order.__getitem__) for s in multi]
     return sorted(out, key=lambda s: order[s[0]])
+
+
+def _empty(value) -> bool:
+    return value is None or value == "" or value == [] or value == {}
+
+
+def _check(conn: sqlite3.Connection, keep_id: str, other_ids: list[str]) -> list[str]:
+    others = list(dict.fromkeys(other_ids))
+    if not others:
+        raise Invalid("name at least one item to merge into the kept one")
+    if keep_id in others:
+        raise Invalid("the kept item cannot also be merged away")
+    kept = items.get(conn, keep_id)
+    if kept["trashed_at"]:
+        raise Invalid(f"item {keep_id} is in the trash; restore it first")
+    for other in others:
+        items.require(conn, other)
+    return others
+
+
+def _fill(conn: sqlite3.Connection, keep_id: str, others: list[str]) -> dict:
+    csl = items.get(conn, keep_id)["csl"]
+    filled = {}
+    for other in items.get_many(conn, others):
+        for key, value in other["csl"].items():
+            if key != "id" and _empty(csl.get(key)) and not _empty(value):
+                csl[key] = value
+                filled[key] = other["id"]
+    if filled:
+        items.update(conn, keep_id, csl)
+    return filled
+
+
+def _move_tags(conn: sqlite3.Connection, keep_id: str, marks: str, others: list[str]) -> list[str]:
+    before = set(tags.for_item(conn, keep_id))
+    conn.execute(
+        f"INSERT OR IGNORE INTO item_tags(item_id, tag_id) SELECT ?, tag_id FROM item_tags WHERE item_id IN ({marks})",
+        [keep_id, *others],
+    )
+    conn.execute(f"DELETE FROM item_tags WHERE item_id IN ({marks})", others)
+    return [t for t in tags.for_item(conn, keep_id) if t not in before]
+
+
+def _move_collections(conn: sqlite3.Connection, keep_id: str, marks: str, others: list[str]) -> list[str]:
+    before = {c["id"] for c in collections.for_item(conn, keep_id)}
+    conn.execute(
+        "INSERT OR IGNORE INTO collection_items(collection_id, item_id, position, added_at) "
+        f"SELECT collection_id, ?, position, added_at FROM collection_items WHERE item_id IN ({marks})",
+        [keep_id, *others],
+    )
+    conn.execute(f"DELETE FROM collection_items WHERE item_id IN ({marks})", others)
+    return [c["id"] for c in collections.for_item(conn, keep_id) if c["id"] not in before]
+
+
+def _move_rows(conn: sqlite3.Connection, table: str, keep_id: str, marks: str, others: list[str]) -> list[str]:
+    moved = [r[0] for r in conn.execute(f"SELECT id FROM {table} WHERE item_id IN ({marks}) ORDER BY created_at, id", others)]
+    conn.execute(f"UPDATE {table} SET item_id = ? WHERE item_id IN ({marks})", [keep_id, *others])
+    return moved
+
+
+def _move_relations(conn: sqlite3.Connection, keep_id: str, marks: str, others: list[str]) -> list[dict]:
+    group = [keep_id, *others]
+    moved = []
+    for r in conn.execute(
+        f"SELECT from_id, to_id, kind, created_at FROM relations WHERE from_id IN ({marks}) OR to_id IN ({marks})",
+        [*others, *others],
+    ).fetchall():
+        src = keep_id if r["from_id"] in others else r["from_id"]
+        dst = keep_id if r["to_id"] in others else r["to_id"]
+        if src in group and dst in group:
+            continue
+        added = conn.execute(
+            "INSERT OR IGNORE INTO relations(from_id, to_id, kind, created_at) VALUES (?, ?, ?, ?)",
+            (src, dst, r["kind"], r["created_at"]),
+        ).rowcount
+        if added:
+            moved.append({"from_id": src, "to_id": dst, "kind": r["kind"]})
+    conn.execute(f"DELETE FROM relations WHERE from_id IN ({marks}) OR to_id IN ({marks})", [*others, *others])
+    return moved
+
+
+def merge(conn: sqlite3.Connection, keep_id: str, other_ids: list[str]) -> dict:
+    with tx(conn):
+        others = _check(conn, keep_id, other_ids)
+        marks = ",".join("?" * len(others))
+        filled = _fill(conn, keep_id, others)
+        moved = {
+            "tags": _move_tags(conn, keep_id, marks, others),
+            "collections": _move_collections(conn, keep_id, marks, others),
+            "notes": _move_rows(conn, "notes", keep_id, marks, others),
+            "attachments": _move_rows(conn, "attachments", keep_id, marks, others),
+            "relations": _move_relations(conn, keep_id, marks, others),
+        }
+        for other in others:
+            items.trash(conn, other)
+        items.touch(conn, keep_id)
+        reindex_item(conn, keep_id)
+    return {"kept": keep_id, "trashed": others, "filled": filled, **moved}
