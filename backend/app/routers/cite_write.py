@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.service import auth, writelog
 from app.service.auth import Caller, require
-from app.services import formatting, library, lookup
+from app.services import formatting, library, lookup, transfer
 from app.store import libraries
 from app.store.errors import Invalid, NotFound
 
@@ -134,3 +134,15 @@ def item_from_identifier(body: IdentifierBody, caller: Caller = Depends(writer))
     return _write(caller, "POST /api/cite/v1/items/from-identifier",
                   lambda r: ([r["item"]["id"]] if r.get("added") else [], []),
                   lookup.add, body.text, on_duplicate=body.on_duplicate)
+
+
+class ImportBody(BaseModel):
+    text: str
+    format: str
+    on_duplicate: str = "skip"
+
+
+@router.post("/import", status_code=201)
+def import_records(body: ImportBody, caller: Caller = Depends(writer)) -> dict:
+    return _write(caller, "POST /api/cite/v1/import", lambda r: (list(r["added"]), []),
+                  transfer.run_import_text, body.text, body.format, body.on_duplicate)
