@@ -14,7 +14,7 @@ FormCite formats in-text citations and bibliographies in the engine only, behind
 
 `locators` maps an item id to a locator string (`"12"`, read as a page) or to `{"locator": "4", "label": "chapter"}` with a CSL locator label. Ids are cited in the order given (the style may reorder them, as APA does) and a repeated id counts once. Bibliography `text` joins the entries with new lines; `html` wraps them as `<div class="csl-bib-body"><div class="csl-entry">...</div></div>` around the simple inline markup the engine writes (`<span style="font-style: italic;">`, `<a href>`). In `preview` a record without an `id` gets `preview-1`, `preview-2` and so on.
 
-The common list: `apa`, `modern-language-association`, `chicago-author-date`, `chicago-notes`, `ieee`, `harvard-cite-them-right`, `vancouver`, `american-medical-association`, `nature`. Hayagriva 0.10.1 knows 93 names, deprecated aliases included.
+The common list: `apa`, `modern-language-association`, `chicago-author-date`, `chicago-notes`, `ieee`, `harvard-cite-them-right`, `nlm-citation-sequence` (the name Hayagriva 0.10.0 gave the style it used to call `vancouver`), `american-medical-association`, `nature`. Hayagriva 0.10.1 knows 93 names, deprecated aliases included, so the old name still resolves.
 
 ## Errors
 

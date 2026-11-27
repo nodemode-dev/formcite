@@ -14,7 +14,7 @@ COMMON = (
     "chicago-notes",
     "ieee",
     "harvard-cite-them-right",
-    "vancouver",
+    "nlm-citation-sequence",
     "american-medical-association",
     "nature",
 )
