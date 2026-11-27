@@ -25,6 +25,7 @@ backend/
 └── app/
     ├── __init__.py            __version__
     ├── cli.py                 ./formcite cli: argparse verbs over services/library.py, JSON out
+    ├── cli_format.py          cli verbs format, styles over services/formatting.py
     ├── cli_transfer.py        cli verbs import, export, formats over services/transfer.py
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
@@ -105,6 +106,7 @@ backend/
 - [.env.example](#env-example)
 - [app/__init__.py](#app-init)
 - [app/cli.py](#app-cli)
+- [app/cli_format.py](#app-cli-format)
 - [app/cli_transfer.py](#app-cli-transfer)
 - [app/main.py](#app-main)
 - [app/core/__init__.py](#app-core-init)
@@ -242,6 +244,15 @@ Single version site for the engine; `config.VERSION` and `/api/health` read it.
 Run as `./formcite cli ...` (the launcher runs `venv/bin/python -m app.cli` from `backend/`), in-process against the current library; no engine needed. Groups: `library list|new|use`, `item add|show|list|edit|trash|restore|purge|attach`, `collection new|list|add|remove`, `tag add|remove|list`, `note add|list`, `search`. Each verb stores `run` (a service call) and `say` (the stderr sentence) with `set_defaults`. Success: JSON on stdout, one sentence on stderr, exit 0. Store, file and library errors: one sentence on stderr, exit 1; argparse usage errors exit 2. Because the launcher changes directory, `item attach` resolves a relative PATH against `FORMCITE_CALLER_DIR`, which the root `formcite` exports. `close_all` runs in `finally` so the WAL is checkpointed on exit.
 
 ---
+
+## app/cli_format.py {#app-cli-format}
+
+### app/cli_format.py · format and styles
+- refers-to: app/cli_format.py :: register, _format_run, _format_say, _styles_run
+- kind: explainer
+- logged: v0.4.0 · 2026-11-27
+
+Hooked into `cli.py` by one `__import__("app.cli_format", ...).register(sub)` line in `parser`. `format --style NAME --ids ID... [--locale L] [--html]` renders the ids as one citation group and their bibliography in one library session (`formatting.format_both`). Stdout keeps the command line's JSON contract (`citation` and `bibliography[{id, entry}]`, text or HTML by `--html`); the stderr sentence is the readable form: style line, `Citation:` line, then one indented line per entry. `styles` lists `COMMON`, `--all` every engine name. Unknown style, missing id and engine not built reach `cli.main` as `Invalid` or `NotFound`: one sentence, exit 1.
 
 ## app/cli_transfer.py {#app-cli-transfer}
 
@@ -413,7 +424,7 @@ Shape rules come from the CSL project's `csl-data.json` schema (see `docs/FORMAT
 A tag line is two characters (a capital letter, then a capital or digit), two spaces, a hyphen, then a space and the value. A line that is not a tag line inside a record continues the last field, joined with one space. Blank lines are skipped. A byte-order mark and CR or CRLF line ends are accepted. Errors name the line: text before `TY`, a second `TY` before `ER`, `ER` without `TY`, a record with no `ER`.
 
 ### app/formats/ris_tags.py · to_csl, from_csl
-- refers-to: app/formats/ris_tags.py :: to_csl, from_csl, WRITE_ORDER
+- refers-to: app/formats/ris_tags.py :: to_csl, from_csl (the order of the put calls is the write order)
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
