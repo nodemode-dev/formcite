@@ -2,7 +2,7 @@ import json
 import sys
 from typing import Any, Callable
 
-from app.services import library
+from app.services import formatting, library
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
 
@@ -79,6 +79,78 @@ def _list_tags(args: dict) -> tuple[str, dict]:
     return "\n".join([f"{len(found)} tags."] + lines), {"tags": found}
 
 
+IDS = {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Item ids, in order."}
+STYLE = {"type": "string", "description": "A style id from list_styles, such as apa or chicago-author-date."}
+LOCALE = {"type": "string", "description": "A locale such as en-US (default en-US)."}
+
+
+def _cite(args: dict) -> tuple[str, dict]:
+    out = formatting.format_cite(args["ids"], args["style"], args.get("locale"), args.get("locators"))
+    return out.get("text") or "(empty citation)", out
+
+
+def _bibliography(args: dict) -> tuple[str, dict]:
+    out = formatting.format_bibliography(args["ids"], args["style"], args.get("locale"))
+    return out.get("text") or "(empty bibliography)", out
+
+
+def _format_document(args: dict) -> tuple[str, dict]:
+    out = formatting.format_document(args["citations"], args["style"], args.get("locale"))
+    lines = [f"[{n}] {c['text']}" for n, c in enumerate(out.get("citations") or [], 1)]
+    return "\n".join(lines + ["", out["bibliography"]["text"]]), out
+
+
+def _list_styles(args: dict) -> tuple[str, dict]:
+    out = formatting.styles()
+    return f"{len(out['styles'])} styles. Common: {', '.join(out['common'])}.", out
+
+
+FORMAT_TOOLS: list[dict] = [
+    {
+        "name": "cite",
+        "title": "Format one citation",
+        "description": "Format one in-text citation of one or more library items in a citation style.",
+        "input_schema": _schema({
+            "ids": IDS,
+            "style": STYLE,
+            "locale": LOCALE,
+            "locators": {"type": "object", "description": "Map of item id to a locator such as \"p. 12\" or {\"label\": \"page\", \"locator\": \"12\"}."},
+        }, ("ids", "style")),
+        "read_only": True,
+        "run": _cite,
+    },
+    {
+        "name": "bibliography",
+        "title": "Format a bibliography",
+        "description": "Format the bibliography entries of library items in a citation style.",
+        "input_schema": _schema({"ids": IDS, "style": STYLE, "locale": LOCALE}, ("ids", "style")),
+        "read_only": True,
+        "run": _bibliography,
+    },
+    {
+        "name": "format_document",
+        "title": "Format a document's citations",
+        "description": "Format several citations in document order and the bibliography they make, so numbering and disambiguation follow the style.",
+        "input_schema": _schema({
+            "citations": {"type": "array", "minItems": 1, "description": "Citations in document order, each {\"ids\": [...], \"locators\": {...}}.",
+                          "items": {"type": "object"}},
+            "style": STYLE,
+            "locale": LOCALE,
+        }, ("citations", "style")),
+        "read_only": True,
+        "run": _format_document,
+    },
+    {
+        "name": "list_styles",
+        "title": "List citation styles",
+        "description": "The citation styles FormCite can format with, the common ones first.",
+        "input_schema": _schema({}),
+        "read_only": True,
+        "run": _list_styles,
+    },
+]
+
+
 TOOLS: list[dict] = [
     {
         "name": "search",
@@ -124,6 +196,7 @@ TOOLS: list[dict] = [
         "read_only": True,
         "run": _list_tags,
     },
+    *FORMAT_TOOLS,
 ]
 
 
