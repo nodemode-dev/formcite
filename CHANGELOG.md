@@ -93,7 +93,7 @@ The window shows your library for the first time. This is a first pass: it works
 - An Add button: look up a DOI, arXiv id, ISBN or PubMed ID and add it, import pasted text or a file, and export what you are looking at.
 - A Trash view with Restore, Delete for good and Empty trash.
 - A Duplicates view that shows likely duplicates side by side and merges them, keeping the one you choose.
-- Preferences: theme and accent colour, the network switches and the contact address, and your libraries.
+- Preferences: theme and accent color, the network switches and the contact address, and your libraries.
 
 ### Known issues
 - Dropping a PDF on the window does not identify it in a browser, because a browser does not give the file's location. It needs the desktop app, which has still not been compiled.
@@ -159,7 +159,7 @@ Add a reference by typing its identifier, or by dropping its PDF. FormCite now h
 ### Known issues
 - The window still opens on an empty library and has no Preferences screen, so the network switches are on the command line and the engine's routes only.
 - PubMed book records and PubMed Central ids are refused; use the ISBN or the DOI.
-- An ISBN is looked up in Open Library only, and catalogue records vary in quality.
+- An ISBN is looked up in Open Library only, and catalog records vary in quality.
 - A DOI from an agency other than Crossref or DataCite cannot be looked up yet.
 - A scanned PDF without a text layer gives no identifier.
 - The polite gap between two calls to one service holds inside one running FormCite, not between the engine and a command-line run.
@@ -250,4 +250,4 @@ The first scaffold. The engine and the window start and talk to each other; ther
 
 ## 0.1.0
 
-- The repository's first commit: the licence, the notice and a short README.
+- The repository's first commit: the license, the notice and a short README.
