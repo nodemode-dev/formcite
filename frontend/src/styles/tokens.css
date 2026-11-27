@@ -67,6 +67,7 @@
   --fc-section-head-h: 32px;
   --fc-side-w: 240px;
   --fc-detail-w: 320px;
+  --fc-conn-row-h: 104px;
 
   --bg-hover: rgba(255, 255, 255, 0.06);
   --text-on-accent: #fff;
