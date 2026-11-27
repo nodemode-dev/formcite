@@ -1,8 +1,9 @@
 from typing import Any, Callable
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.services import window_rows
+from app.routers.service import window_only
+from app.services import opener, window_rows
 from app.store.errors import Invalid, NotFound
 
 GROUP = "window"
@@ -43,3 +44,8 @@ def rows(
 @router.get("/rows/{item_id}")
 def row(item_id: str) -> dict:
     return _run(window_rows.one_row, item_id)
+
+
+@router.post("/attachments/{attachment_id}/open", dependencies=[Depends(window_only)])
+def open_attachment(attachment_id: str) -> dict:
+    return _run(opener.open_attachment, attachment_id)
