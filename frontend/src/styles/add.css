@@ -29,3 +29,7 @@
 .fc-add-line.is-error { color: var(--danger-text); }
 .fc-add-sec.is-busy .fc-add-line { opacity: 0.5; }
 .fc-add-sec.is-busy .fc-btn { cursor: progress; }
+.fc-add-pick { display: inline-flex; align-items: center; }
+.fc-add-file { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.fc-add-area { height: var(--fc-add-area-h); resize: none; padding: var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; font-family: var(--font-mono, monospace); }
+.fc-add-end { justify-content: flex-end; }

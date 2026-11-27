@@ -47,7 +47,55 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
   sections.set('id', mountIdentifier(adding, body));
+  const imp = mountImport(adding, body);
+  sections.set('import', imp.node);
   show('id');
+  void adding.loadFormats().then((fs) => { imp.setFormats(fs.map((f) => f.name)); }).catch(() => undefined);
+}
+
+function fillSelect(sel: HTMLSelectElement, names: string[]): void {
+  for (const n of names) {
+    if (sel.querySelector(`option[value="${n}"]`)) continue;
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = n;
+    sel.append(o);
+  }
+}
+
+function mountImport(adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
+  const s = el<HTMLElement>(`
+<section class="fc-add-sec" data-sec="import" hidden>
+  <div class="fc-add-row">
+    <select class="fc-add-select" aria-label="Format"><option value="">Detect format</option></select>
+    <label class="fc-btn fc-add-pick">Choose file<input type="file" accept=".bib,.bibtex,.ris,.json,.txt" hidden></label>
+    <span class="fc-add-file"></span>
+  </div>
+  <textarea class="fc-add-area" spellcheck="false" placeholder="Paste BibTeX, RIS or CSL-JSON here"></textarea>
+  <div class="fc-add-row fc-add-end"><button type="button" class="fc-btn is-primary" data-act="import">Import</button></div>
+  <p class="fc-add-line" aria-live="polite"></p>
+</section>`);
+  body.append(s);
+  const sel = q<HTMLSelectElement>(s, 'select');
+  const area = q<HTMLTextAreaElement>(s, 'textarea');
+  const file = q<HTMLInputElement>(s, 'input[type="file"]');
+  const fileName = q<HTMLElement>(s, '.fc-add-file');
+  const line = q<HTMLElement>(s, '.fc-add-line');
+  file.addEventListener('change', () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    setText(fileName, f.name);
+    const fmt = adding.formatForName(f.name);
+    if (fmt) sel.value = fmt;
+    void f.text().then((t) => { area.value = t; });
+  });
+  q(s, '[data-act="import"]').addEventListener('click', () => {
+    const text = area.value;
+    if (!text.trim()) { say(line, false, 'Paste records or choose a file first.'); return; }
+    const stop = busy(s);
+    void adding.importText(text, sel.value || null).then((r) => { stop(); say(line, r.ok, r.text); });
+  });
+  return { node: s, setFormats: (names) => fillSelect(sel, names) };
 }
 
 function busy(node: HTMLElement): () => void {
