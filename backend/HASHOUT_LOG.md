@@ -55,6 +55,7 @@ backend/
     │   ├── arxiv_id.py        arXiv identifier forms: clean() to the canonical id, no network
     │   ├── arxiv_map.py       one parsed arXiv entry to a CSL-JSON preprint record
     │   ├── guess.py           guess(): the kind and value of a free string, no network
+    │   ├── isbn.py            ISBN lookup: KIND, SERVICES, clean to 13 digits, fetch
     │   ├── isbn_digits.py     ISBN-13 and ISBN-10 check digits, ISBN-10 to ISBN-13
     ├── record/
     │   ├── __init__.py        package marker
