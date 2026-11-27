@@ -641,6 +641,13 @@ One service, `arxiv`, host `export.arxiv.org`, with `interval=3.0`: arXiv's API 
 
 Accepts a bare number, `PMID: N`, `pmidN`, and `pubmed.ncbi.nlm.nih.gov/N` or the older `ncbi.nlm.nih.gov/pubmed/N` address (with or without scheme, `www.`, trailing slash or query). The canonical form is the digits without leading zeros; all zeros is refused. `MAX_DIGITS` (19) is FormCite's own guard against absurd input, not a documented PubMed limit. A PMCID is refused with a sentence: the E-utilities EFetch page offers no one-call PMCID to PMID conversion, so none is added. No network is touched.
 
+### app/lookup/pubmed.py · register, params, fetch
+- refers-to: app/lookup/pubmed.py :: net.register call, params, fetch
+- kind: rationale
+- logged: v0.5.0 · 2026-11-27
+
+One host, `eutils.ncbi.nlm.nih.gov`, registered as service `pubmed` at import. One GET to `efetch.fcgi` with `db=pubmed`, `id`, `retmode=xml` and `tool=formcite` (the E-utilities usage policy asks for `tool` and `email`). No API key is used. Without a key NCBI allows no more than three requests a second, so the interval passed to `net.register` is 0.4 s. The answer is read by `pubmed_xml.load`; the `PubmedArticle` whose `PMID` matches is mapped and run through `normalize`. An answer with no matching article is `NotFound`.
+
 ### app/lookup/pubmed_xml.py · load
 - refers-to: app/lookup/pubmed_xml.py :: load, MAX_CHARS, DECLARATION
 - kind: warning-context

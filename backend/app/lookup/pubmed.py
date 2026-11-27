@@ -1,9 +1,25 @@
 import re
 
-from app.store.errors import Invalid
+from app import net
+from app.record.normalize import normalize
+from app.store.errors import Invalid, NotFound
+
+from . import pubmed_csl, pubmed_xml
 
 KIND = "pubmed"
 SERVICES = ("pubmed",)
+HOST = "eutils.ncbi.nlm.nih.gov"
+EFETCH = f"https://{HOST}/entrez/eutils/efetch.fcgi"
+TOOL = "formcite"
+INTERVAL = 0.4
+
+net.register(
+    "pubmed",
+    HOST,
+    "PubMed records by PubMed ID (NCBI E-utilities EFetch), only when a person or an agent asks",
+    "https://www.ncbi.nlm.nih.gov/books/NBK25499/",
+    interval=INTERVAL,
+)
 
 ADDRESS = re.compile(
     r"^(?:https?://)?(?:www\.)?(?:pubmed\.ncbi\.nlm\.nih\.gov/|ncbi\.nlm\.nih\.gov/pubmed/)(\d+)/?(?:[?#].*)?$",
@@ -32,3 +48,17 @@ def clean(value: str) -> str:
     if len(digits) > MAX_DIGITS:
         raise Invalid(f"{value.strip()!r} is too long to be a PubMed ID.")
     return digits
+
+
+def params(pmid: str) -> dict:
+    return {"db": "pubmed", "id": pmid, "retmode": "xml", "tool": TOOL}
+
+
+def fetch(value: str) -> dict:
+    pmid = clean(value)
+    root = pubmed_xml.load(net.fetch_text("pubmed", EFETCH, params=params(pmid)))
+    for entry in root.iter("PubmedArticle"):
+        parsed = pubmed_xml.article(entry)
+        if parsed["pmid"].lstrip("0") == pmid:
+            return normalize(pubmed_csl.to_csl(parsed))
+    raise NotFound(f"PubMed has no article with the PubMed ID {pmid}.")
