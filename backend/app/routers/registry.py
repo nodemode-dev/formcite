@@ -2,6 +2,7 @@ from fastapi import APIRouter, FastAPI
 
 from app.routers import library, system
 from app.routers import transfer
+from app.routers import duplicates
 from app.routers import format as format_routes
 
 PREFIX = "/api"
@@ -22,4 +23,5 @@ def mount(app: FastAPI) -> None:
 register(system.GROUP, system.router)
 register(library.GROUP, library.router)
 register(transfer.GROUP, transfer.router)
+register(duplicates.GROUP, duplicates.router)
 register(format_routes.GROUP, format_routes.router)
