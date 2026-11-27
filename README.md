@@ -1,22 +1,83 @@
-# FormCite
+<p align="center">
+  <img src="assets/brand/formcite_icon_dark.png" width="128" height="128" alt="FormCite icon">
+</p>
 
-<img src="assets/brand/formcite_icon_dark.png" alt="The FormCite icon" width="128">
+<h1 align="center">FormCite</h1>
 
-A local-first personal research library from the FormAI family of apps: collect sources, organise them, and cite them from the app you are writing in.
+<p align="center">
+  <b>Library; the Form family's personal research library.</b><br>
+  Collect sources, organize them and cite them from the app you are writing in.<br>
+  Python and SQLite, on your own computer.
+</p>
 
-**Status:** early. The library works from the command line and over the engine's routes: references, collections, tags, notes, attached files, search and a trash; import and export in BibTeX, RIS and CSL-JSON with duplicates caught; and citations and bibliographies in the styles the engine bundles or in your own style file; and adding a reference from a DOI, an arXiv id, an ISBN, a PubMed ID or a dropped PDF; and a cite service and an MCP server that other apps and agents use with a token you approve ([`docs/`](docs/README.md)). The window now shows the library: collections and tags, a sortable list that stays smooth with thousands of items, a pane to read and edit one item, adding by identifier or import, export, duplicates, trash and preferences ([`docs/WINDOW.md`](docs/WINDOW.md)). It is new and only partly checked in a browser; the desktop app in `src-tauri/` has not been compiled.
+<p align="center">
+  <img alt="version 0.10.0" src="https://img.shields.io/badge/version-0.10.0-eef0f4?style=flat-square">
+  <img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&logo=python&logoColor=white">
+  <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
+  <img alt="Status: early" src="https://img.shields.io/badge/status-early-d69e2e?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#other-apps-and-agents">Apps and agents</a> ·
+  <a href="#what-formcite-sends-over-the-network">Network</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#run-it-from-source">Run from source</a>
+</p>
+
+## Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>A library</h3>
+      References, collections, tags, notes, attached files, full-text search and a trash. The list stays smooth with thousands of items.
+    </td>
+    <td width="33%" valign="top">
+      <h3>In and out</h3>
+      Import and export BibTeX, RIS and CSL-JSON, with duplicates caught on the way in and a view to merge them.
+    </td>
+    <td width="33%" valign="top">
+      <h3>Citations</h3>
+      Citations and bibliographies in the styles the engine bundles, or in your own style file.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>Adding</h3>
+      From a DOI, an arXiv id, an ISBN or a PubMed ID, or from a PDF you drop on the window.
+    </td>
+    <td width="33%" valign="top">
+      <h3>A window</h3>
+      Items, Duplicates, Trash, Connections and Preferences views (<a href="docs/WINDOW.md"><code>docs/WINDOW.md</code></a>). It follows the system's light or dark theme. Stored PDFs open in FormPDF when it is installed, and other files in your system viewer.
+    </td>
+    <td width="33%" valign="top">
+      <h3>Other apps and agents</h3>
+      A cite service and an MCP server, both closed until you approve a token. The command line needs no engine.
+    </td>
+  </tr>
+</table>
+
+The details of each part are in [`docs/`](docs/README.md).
+
+## Download
+
+There is no downloadable desktop app yet. The shell in `src-tauri/` has never been compiled, so a release is not out; until then you run FormCite from source.
 
 ## Run it from source
 
-**Requires:** Python 3.12 and Node 22, the versions the checks use.
+**Requires:** Python 3.12 or later and Node 22. Rust is needed only if no prebuilt citation style engine is found for your platform.
 
 ```sh
 ./formcite_oc_install      # engine venv and window packages
 ./formcite                 # engine on 127.0.0.1:8330, window at http://localhost:5330
 ./formcite serve           # the engine alone, with no window
 ./formcite cli --help      # the library from the command line, no engine needed
-./setup/build_style        # build the citation style engine (needs Rust), once
 ```
+
+The install puts in a prebuilt citation style engine when it finds one (in `wheels/`, in `native/formcite-style/dist/`, or in the folder `FORMCITE_STYLE_WHEELS` names). Otherwise it builds the engine from source, which needs Rust (`./setup/build_style`). With neither, everything works except formatting a citation, which answers 503 until you run `./setup/build_style --from-source` with Rust installed. No wheel is shipped in this repository yet.
+
+A few commands to try, once the install is done:
 
 ```sh
 ./formcite cli item add title="A" author="Doe, J" year=2024
@@ -62,6 +123,34 @@ Nothing, unless you ask for a lookup. `./formcite cli add doi=...` (or `arxiv=`,
 
 In the window, Preferences lists every service with a switch for each. `./formcite cli network list` shows these with their switches, `network off` stops every call, `network disable NAME` stops one service, and `network log` shows every call that was made. Setting `FORMCITE_OFFLINE=1` forces the network off. No email address is sent unless you set one with `network contact`. The rules are in [`docs/NETWORK.md`](docs/NETWORK.md).
 
-The data folder is `~/FormCite` (`FORMCITE_DATA_DIR`). Working on the code: see [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
+The data folder is `~/FormCite`; `FORMCITE_DATA_DIR` moves it.
 
-**License:** GPL-3.0-only. Copyright (C) 2026 NodeAgentc, Inc. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+> [!IMPORTANT]
+> **Status:** early. The library, the command line, the cite service and the MCP server work; the window is new and only partly checked in a browser; the desktop app in `src-tauri/` has not been compiled.
+
+**Contributing:** see [`CONTRIBUTING.md`](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md) and [`AGENTS.md`](AGENTS.md).
+
+## Repository
+
+| Path | What it is |
+| --- | --- |
+| `backend/` | the engine: Python and FastAPI, the library store, the command line, the cite service and the MCP server |
+| `frontend/` | the window: TypeScript and Vite |
+| `native/formcite-style/` | the citation style engine, a Rust module built on Hayagriva |
+| `src-tauri/` | the desktop shell, not yet compiled |
+| `docs/` | one page per part ([`docs/README.md`](docs/README.md)) |
+| `setup/` | install, build and boot scripts |
+| `assets/brand/` | the logo and icon art |
+
+## Maintainers
+
+| Maintainer | Role |
+| --- | --- |
+| [@nodemode-ai](https://github.com/nodemode-ai) | Code owner |
+| [@gbarnai](https://github.com/gbarnai) | Code owner |
+
+Code owners are set in [`.github/CODEOWNERS`](.github/CODEOWNERS).
+
+## License
+
+FormCite is licensed under the GNU General Public License v3.0 ([`LICENSE`](LICENSE), SPDX `GPL-3.0-only`). Copyright (C) 2026 NodeAgentc, Inc. Third-party notices: [`NOTICE.md`](NOTICE.md).
