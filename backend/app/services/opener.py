@@ -9,10 +9,11 @@ from app.store.errors import Invalid, NotFound
 
 FORMPDF_ENV = "FORMCITE_FORMPDF_APP"
 FORMPDF_BUNDLES = (Path("/Applications/FormPDF.app"), Path.home() / "Applications" / "FormPDF.app")
-NO_HANDOFF = (
-    "FormPDF has no way yet to take a file from another app: its open-path route needs FormPDF's own window key, "
-    "so FormCite opened the file in the system viewer."
-)
+HANDOFF_WAIT = 2.0
+NOT_PDF = "only a PDF is handed to FormPDF, so FormCite opened the file in the system viewer."
+NOT_STORED = "a linked file lives outside the library, so FormCite does not hand it to another app and opened it in the system viewer."
+NOT_FOUND = "FormPDF was not found on this computer, so FormCite opened the file in the system viewer."
+FAILED = "FormPDF did not take the file ({why}), so FormCite opened it in the system viewer."
 
 
 def formpdf_install() -> str | None:
@@ -53,13 +54,48 @@ def open_system(path: Path) -> None:
         raise Invalid(f"the system viewer could not be started: {exc}") from exc
 
 
+def formpdf_argv(install: str, path: Path) -> list[str]:
+    if sys.platform == "darwin" and Path(install).is_dir():
+        return ["open", "-a", install, str(path)]
+    return [install, str(path)]
+
+
+def hand_to_formpdf(install: str, path: Path) -> str | None:
+    try:
+        proc = subprocess.Popen(
+            formpdf_argv(install, path), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True
+        )
+    except (OSError, ValueError) as exc:
+        return str(exc)
+    try:
+        code = proc.wait(timeout=HANDOFF_WAIT)
+    except subprocess.TimeoutExpired:
+        return None
+    return None if code == 0 else f"it exited with code {code}"
+
+
 def open_attachment(attachment_id: str) -> dict:
+    with session() as (lib, conn):
+        linked = attachments.get(conn, attachment_id)["mode"] == "link"
     path = stored_path(attachment_id)
     install = formpdf_install()
-    open_system(path)
+    reason = ""
+    used = False
+    if install is None:
+        reason = NOT_FOUND
+    elif linked:
+        reason = NOT_STORED
+    elif path.suffix.lower() != ".pdf":
+        reason = NOT_PDF
+    else:
+        why = hand_to_formpdf(install, path)
+        used = why is None
+        reason = "" if used else FAILED.format(why=why)
+    if not used:
+        open_system(path)
     return {
         "id": attachment_id,
         "path": str(path),
-        "opened_with": "system",
-        "formpdf": {"found": install is not None, "path": install, "used": False, "reason": NO_HANDOFF},
+        "opened_with": "formpdf" if used else "system",
+        "formpdf": {"found": install is not None, "path": install, "used": used, "reason": reason},
     }
