@@ -86,7 +86,7 @@ function fieldRow(spec: FieldSpec): HTMLElement {
   } else {
     control = `<input class="fc-dt-input" id="${id}" type="text" spellcheck="false" autocomplete="off">`;
   }
-  const hint = spec.key === 'title' ? `<span class="fc-dt-hint" id="${id}-hint">Shift+Enter to save</span>` : '';
+  const hint = spec.key === 'title' ? `<span class="fc-dt-hint" id="${id}-hint">Enter to save</span>` : '';
   if (hint) control = control.replace('<textarea ', `<textarea aria-describedby="${id}-hint" `);
   return el(`<div class="fc-dt-row${spec.kind === 'block' ? ' is-block' : ''}" data-field="${escapeHtml(spec.key)}">
     <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${hint}${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
@@ -478,7 +478,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
         row.control.blur();
       } else if (e.key === 'Enter' && row.control.classList.contains('fc-dt-title')) {
         e.preventDefault();
-        if (e.shiftKey || e.metaKey || e.ctrlKey) void commit(row);
+        if (!e.isComposing) void commit(row);
       } else if (e.key === 'Enter' && (row.spec.kind !== 'block' || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         void commit(row);
