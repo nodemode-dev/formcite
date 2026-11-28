@@ -3,6 +3,7 @@ import { DetailModel, FIELDS, ROLES, TYPES, creatorBlank, fieldText, newCreator,
 import type { Attachment, ItemDetail, Note } from '../io/detail';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
 import { toast } from './toast';
+import { onTitleFieldMode, titleFieldMode } from '../engine/preferences';
 
 const ICON = {
   trash: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
@@ -68,6 +69,7 @@ const AUTO_SIZE = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'co
 
 function fit(control: Control): void {
   if (AUTO_SIZE || !control.classList.contains('fc-dt-title')) return;
+  if (control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow') { control.style.removeProperty('height'); return; }
   control.style.height = '0';
   control.style.height = `${control.scrollHeight + 2}px`;
 }
@@ -84,8 +86,10 @@ function fieldRow(spec: FieldSpec): HTMLElement {
   } else {
     control = `<input class="fc-dt-input" id="${id}" type="text" spellcheck="false" autocomplete="off">`;
   }
+  const hint = spec.key === 'title' ? `<span class="fc-dt-hint" id="${id}-hint">Shift+Enter to save</span>` : '';
+  if (hint) control = control.replace('<textarea ', `<textarea aria-describedby="${id}-hint" `);
   return el(`<div class="fc-dt-row${spec.kind === 'block' ? ' is-block' : ''}" data-field="${escapeHtml(spec.key)}">
-    <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
+    <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${hint}${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
 }
 
 const SHELL = `<div class="fc-dt is-empty">
@@ -121,6 +125,7 @@ function plain(html: string): string {
 export function mountDetail(engine: Engine, host: HTMLElement): void {
   const placeholder = host.querySelector<HTMLElement>('.fc-empty');
   const root = el(SHELL);
+  root.setAttribute('data-title-field', titleFieldMode());
   host.append(root);
   const status = q(root, '.fc-dt-status');
   const error = q(root, '.fc-dt-error');
@@ -452,6 +457,11 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     }
   }
 
+  onTitleFieldMode((m) => {
+    if (root.getAttribute('data-title-field') !== m) root.setAttribute('data-title-field', m);
+    for (const r of rows) fit(r.control);
+  });
+
   for (const row of rows) {
     if (row.control.classList.contains('fc-dt-title')) {
       row.control.addEventListener('input', () => {
@@ -466,6 +476,9 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
         row.control.value = fieldText(model.current, row.spec.key);
         fit(row.control);
         row.control.blur();
+      } else if (e.key === 'Enter' && row.control.classList.contains('fc-dt-title')) {
+        e.preventDefault();
+        if (e.shiftKey || e.metaKey || e.ctrlKey) void commit(row);
       } else if (e.key === 'Enter' && (row.spec.kind !== 'block' || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         void commit(row);
