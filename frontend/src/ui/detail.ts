@@ -67,8 +67,18 @@ interface Row { spec: FieldSpec; node: HTMLElement; control: Control; busy: Disp
 
 const AUTO_SIZE = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 
+function markOverflow(control: Control): void {
+  const row = control.closest<HTMLElement>('.fc-dt-row');
+  if (!row || !control.clientHeight) return;
+  const fixed = control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow';
+  const over = fixed && control.scrollHeight > control.clientHeight + 1 ? 'true' : 'false';
+  if (row.getAttribute('data-overflow') !== over) row.setAttribute('data-overflow', over);
+}
+
 function fit(control: Control): void {
-  if (AUTO_SIZE || !control.classList.contains('fc-dt-title')) return;
+  if (!control.classList.contains('fc-dt-title')) return;
+  markOverflow(control);
+  if (AUTO_SIZE) return;
   if (control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow') { control.style.removeProperty('height'); return; }
   control.style.height = '0';
   control.style.height = `${control.scrollHeight + 2}px`;
@@ -86,7 +96,7 @@ function fieldRow(spec: FieldSpec): HTMLElement {
   } else {
     control = `<input class="fc-dt-input" id="${id}" type="text" spellcheck="false" autocomplete="off">`;
   }
-  const hint = spec.key === 'title' ? `<span class="fc-dt-hint" id="${id}-hint">Shift+Enter to save</span>` : '';
+  const hint = spec.key === 'title' ? `<span class="fc-dt-hint" id="${id}-hint">Enter to save</span>` : '';
   if (hint) control = control.replace('<textarea ', `<textarea aria-describedby="${id}-hint" `);
   return el(`<div class="fc-dt-row${spec.kind === 'block' ? ' is-block' : ''}" data-field="${escapeHtml(spec.key)}">
     <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${hint}${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
@@ -464,6 +474,8 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
 
   for (const row of rows) {
     if (row.control.classList.contains('fc-dt-title')) {
+      const control = row.control;
+      new ResizeObserver(() => markOverflow(control)).observe(control);
       row.control.addEventListener('input', () => {
         if (/[\r\n]/.test(row.control.value)) row.control.value = row.control.value.replace(/\s*[\r\n]+\s*/g, ' ');
         fit(row.control);
@@ -478,7 +490,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
         row.control.blur();
       } else if (e.key === 'Enter' && row.control.classList.contains('fc-dt-title')) {
         e.preventDefault();
-        if (e.shiftKey || e.metaKey || e.ctrlKey) void commit(row);
+        if (!e.isComposing) void commit(row);
       } else if (e.key === 'Enter' && (row.spec.kind !== 'block' || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         void commit(row);

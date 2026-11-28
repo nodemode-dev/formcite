@@ -38,6 +38,23 @@
       if (typeof s.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(s.accentColor) && s.accentColor.toLowerCase() !== '#a077e0') accent = s.accentColor;
     }
   } catch (e) { mode = 'system'; }
+  if (d.getAttribute('data-fc-saved') === '1') {
+    var fm = d.getAttribute('data-fc-mode'), fd = d.getAttribute('data-fc-dark'), fl = d.getAttribute('data-fc-light'), fa = d.getAttribute('data-fc-accent') || '', ft = d.getAttribute('data-fc-title-field');
+    if (fm === 'light' || fm === 'dark' || fm === 'system') mode = fm;
+    if (DARK.indexOf(fd) >= 0) look.dark = fd;
+    if (LIGHT.indexOf(fl) >= 0) look.light = fl;
+    accent = /^#[0-9a-fA-F]{6}$/.test(fa) && fa.toLowerCase() !== '#a077e0' ? fa : '';
+    try {
+      var kt = JSON.parse(localStorage.getItem('formcite.theme') || 'null'), kd = JSON.parse(localStorage.getItem('formcite.detail') || 'null');
+      kt = kt && typeof kt === 'object' && !Array.isArray(kt) ? kt : {};
+      kd = kd && typeof kd === 'object' && !Array.isArray(kd) ? kd : {};
+      kt.theme = mode; kt.accentColor = accent;
+      kd.titleField = ft === 'grow' ? 'grow' : 'fixed';
+      localStorage.setItem('formcite.theme', JSON.stringify(kt));
+      localStorage.setItem('formcite.look', JSON.stringify(look));
+      localStorage.setItem('formcite.detail', JSON.stringify(kd));
+    } catch (e) {}
+  }
   t = mode === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
   d.setAttribute('data-theme', t);
   d.setAttribute('data-theme-pref', mode);

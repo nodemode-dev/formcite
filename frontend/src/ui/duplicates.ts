@@ -1,7 +1,7 @@
 import type { Engine } from '../engine';
 import { DUP_FIELDS, defaultKeep, differing, fieldText, groupKey, plural, type DupField } from '../engine/review';
 import { loadDuplicates, mergeGroup, type DupMember } from '../io/review';
-import { delayedIndicator, el, patchList, q, setClass, setText } from './dom';
+import { delayedIndicator, el, patchList, q, setClass, setHidden, setText } from './dom';
 import { toast } from './toast';
 
 interface Group { key: string; members: DupMember[] }
@@ -62,6 +62,7 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
 
   const fillGroup = (n: HTMLElement, g: Group): void => {
     setClass(n, 'is-gone', false);
+    setHidden(q(n, '.fc-rv-gone'), true);
     const diff = differing(g.members);
     const keep = keepOf(g);
     setText(q(n, '.fc-rv-gname'), plural(g.members.length, 'copy', 'copies') + (diff.size ? ` · differs in ${[...diff].map((k) => DUP_FIELDS.find((f) => f.key === k)?.label.toLowerCase()).join(', ')}` : ' · identical'));
@@ -76,6 +77,7 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     const n = el(`<article class="fc-rv-group">
       <div class="fc-rv-ghead"><span class="fc-rv-gname"></span><div class="fc-rv-act"><button type="button" class="fc-rv-btn is-primary" data-act="merge">Merge into the one kept</button></div></div>
       <div class="fc-rv-cols"></div>
+      <div class="fc-rv-gone" role="status" hidden><span class="fc-rv-gone-text"></span></div>
     </article>`);
     fillGroup(n, g);
     return n;
@@ -128,13 +130,15 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     const others = g.members.filter((m) => m.id !== keep).map((m) => m.id);
     const before = groups;
     groups = groups.filter((x) => x.key !== g.key);
-    gnode.dataset.gone = 'Merged';
+    const kept = fieldText(g.members.find((m) => m.id === keep) ?? g.members[0], 'title') || 'Untitled';
+    setText(q(gnode, '.fc-rv-gone-text'), `Merged into ${kept}. ${others.length === 1 ? 'The extra copy is' : 'The extra copies are'} in the trash.`);
+    setHidden(q(gnode, '.fc-rv-gone'), false);
     setClass(gnode, 'is-gone', true);
     paint();
     mergeGroup(keep, others).then((res) => {
       engine.library.itemsRemoved(res.trashed);
       engine.library.itemChanged(res.kept);
-      toast(`Merged ${plural(res.trashed.length, 'copy', 'copies')}. The extras are in the trash.`, 'info');
+      toast(`Merged ${plural(res.trashed.length, 'copy', 'copies')}. ${res.trashed.length === 1 ? 'The extra is' : 'The extras are'} in the trash.`, 'info');
     }).catch((e: Error) => { groups = before; render(); showNote(e.message, true); });
   });
 

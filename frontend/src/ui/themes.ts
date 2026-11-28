@@ -1,3 +1,5 @@
+import { saveLook } from '../io/look';
+
 export interface ThemeEntry { id: string; label: string }
 
 export const DARK_THEMES: ThemeEntry[] = [
@@ -71,5 +73,6 @@ export function setLook(patch: Partial<Look>): void {
   } catch (e) {
     console.error('[theme] save failed:', e);
   }
+  saveLook({ dark: look.dark, light: look.light });
   applyLook(look);
 }

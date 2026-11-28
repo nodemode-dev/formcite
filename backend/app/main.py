@@ -1,14 +1,19 @@
+import html
 import json
 import mimetypes
 import os
+import re
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core import config
+from app.core import config, look_store
+from app.routers import look as look_routes
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.routers import registry
@@ -47,7 +52,30 @@ app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_me
 app.add_middleware(WindowKeyGuard)
 app.add_middleware(LocalGuard, origins=config.cors_origins())
 registry.mount(app)
+app.include_router(look_routes.router)
+
+_HTML_TAG = re.compile(r"<html\b[^>]*>", re.IGNORECASE)
+_NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+
+
+def _served_index(dist: Path) -> str:
+    page = (dist / "index.html").read_text(encoding="utf-8")
+    look = look_store.state()
+    if not look["saved"]:
+        return page
+    attrs = "".join(f' data-fc-{k.replace("_", "-")}="{html.escape(str(look[k]), quote=True)}"' for k in look_store.DEFAULTS)
+    match = _HTML_TAG.search(page)
+    if match is None:
+        return page
+    tag = match.group(0)
+    return page[: match.start()] + tag[:-1] + attrs + ' data-fc-saved="1">' + page[match.end():]
+
 
 _dist = config.dist_dir()
 if _dist is not None:
+    def _index(dist: Path = _dist) -> HTMLResponse:
+        return HTMLResponse(_served_index(dist), headers=_NO_STORE)
+
+    app.add_api_route("/", _index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/index.html", _index, methods=["GET"], include_in_schema=False)
     app.mount("/", StaticFiles(directory=str(_dist), html=True), name="frontend")
