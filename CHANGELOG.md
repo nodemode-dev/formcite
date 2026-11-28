@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.9
+
+Your theme and settings now stay with your library, the title saves on Enter, and a removed row says what happened.
+
+### New
+- **Your look stays put:** the theme, accent and Title field setting are kept with the library's data, not in the browser, and the first frame of the window already shows them. In the desktop app they no longer reset each time it opens. A look chosen in an older version is carried over the first time this one opens.
+- **Undo for a restore:** after restoring an item from Trash, "Undo" puts it back in the trash, in place.
+
+### Improved
+- **Merged, restored and deleted rows** leave a clear placeholder in their place, for example "Merged into [the kept title]. The extra copy is in the trash.", until the list is next loaded.
+- **Fixed-height title:** the box cuts cleanly at three lines, with a soft fade at the bottom only when the title is longer.
+- **System appearance:** checked with the system on dark and on light; the window opens in the right theme both ways.
+
+### Changed
+- **Enter saves the title,** like the other one-line fields. Shift+Enter and Ctrl or Cmd+Enter still save. The "Enter to save" hint shows only while the title has focus.
+- **Preferences** lists "Fixed height" first for the Title field.
+
+### Removed
+- The old splash file `splash.html`. The desktop app has used `splash/index.html` since 0.12.0.
+
+### Known issues
+- In the desktop app the splash follows the system's light or dark setting, not a named theme: it is shown before the engine has started.
+- A merge cannot be undone from the placeholder.
+
+### Under the hood
+- The desktop shell was compiled on Linux for the first time for this version and built without errors or warnings. Not run: the packaged desktop app on macOS or Windows.
+
 ## 0.13.0
 
 Themes can be picked from one list, the title field has a setting, and removing a row no longer moves the rows below it.
