@@ -3,6 +3,8 @@ import {
   createLibrary, readCurrentLibrary, readLibraries, readNetLog, readNetwork, setContact, setNetworkEnabled, setServiceEnabled, useLibrary,
   type LibraryInfo, type NetLogEntry, type NetOverview,
 } from '../io/preferences';
+import { engineHasLook, saveLook } from '../io/look';
+import { readLook } from '../ui/themes';
 
 export const LOG_ROWS = 12;
 
@@ -44,6 +46,7 @@ function saveAppearance(a: Appearance): void {
   } catch (e) {
     console.error('[appearance] save failed:', e);
   }
+  saveLook({ mode: normalizeMode(a.theme), accent: isHex(a.accentColor) ? a.accentColor.toLowerCase() : '' });
 }
 
 export function applyAppearance(a: Appearance = readAppearance()): void {
@@ -108,6 +111,7 @@ export function setTitleFieldMode(mode: TitleField): void {
   } catch (e) {
     console.error('[detail prefs] save failed:', e);
   }
+  saveLook({ title_field: m });
   for (const fn of titleFieldListeners) fn(m);
 }
 
@@ -142,3 +146,15 @@ export const prefs = {
   createLibrary,
   useLibrary,
 };
+
+function moveLocalLookToEngine(): void {
+  if (engineHasLook()) return;
+  let found = false;
+  try { found = [KEY, DETAIL_KEY, 'formcite.look'].some((k) => localStorage.getItem(k) !== null); } catch { found = false; }
+  if (!found) return;
+  const a = readAppearance();
+  const look = readLook();
+  saveLook({ mode: a.theme, accent: a.accentColor.toLowerCase(), dark: look.dark, light: look.light, title_field: titleFieldMode() });
+}
+
+moveLocalLookToEngine();
