@@ -43,7 +43,16 @@ def _ensure(path: Path) -> Path:
 
 def data_dir() -> Path:
     raw = env("DATA_DIR")
-    return _ensure(Path(raw).expanduser() if raw else Path.home() / "FormCite")
+    folder = _ensure(Path(raw).expanduser() if raw else Path.home() / "FormCite")
+    key = str(folder.resolve())
+    if key not in _SETTLED:
+        _SETTLED.add(key)
+        from app.core.data_folder import settle
+        settle(folder.resolve())
+    return folder
+
+
+_SETTLED: set[str] = set()
 
 
 def discovery_path() -> Path:

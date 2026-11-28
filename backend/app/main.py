@@ -13,7 +13,6 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.core import config, look_store
-from app.routers import look as look_routes
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 from app.routers import registry
@@ -52,7 +51,6 @@ app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_me
 app.add_middleware(WindowKeyGuard)
 app.add_middleware(LocalGuard, origins=config.cors_origins())
 registry.mount(app)
-app.include_router(look_routes.router)
 
 _HTML_TAG = re.compile(r"<html\b[^>]*>", re.IGNORECASE)
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}

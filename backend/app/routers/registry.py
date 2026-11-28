@@ -1,4 +1,4 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 
 from app.routers import library, system
 from app.routers import transfer
@@ -19,10 +19,19 @@ def register(name: str, router: APIRouter) -> None:
     GROUPS[name] = router
 
 
+def _unknown(rest: str) -> None:
+    raise HTTPException(404, "Not Found")
+
+
 def mount(app: FastAPI) -> None:
     for router in GROUPS.values():
         app.include_router(router, prefix=PREFIX)
     app.include_router(__import__("app.routers.mcp_http", fromlist=["router"]).router)
+    app.include_router(__import__("app.routers.look", fromlist=["router"]).router)
+    app.add_api_route(
+        PREFIX + "/{rest:path}", _unknown, include_in_schema=False,
+        methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
 
 
 register(system.GROUP, system.router)

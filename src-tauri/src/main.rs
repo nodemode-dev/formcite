@@ -200,7 +200,6 @@ fn main() {
                     .env("FORMCITE_ENGINE_PORT", "0")
                     .env(engine_start::PARENT_ENV, std::process::id().to_string())
                     .env(engine_start::SHELL_ENV, std::process::id().to_string())
-                    .env("FORMCITE_WINDOW_KEY_STDOUT", "1")
                     .env("FORMCITE_LAUNCH_CODE", &code)
                     .spawn()
                     .map_err(|err| engine_start::Failure::NotStarted(err.to_string()))
@@ -218,7 +217,6 @@ fn main() {
 
             tauri::async_runtime::spawn(async move {
                 let pattern = regex::Regex::new(r"http://127\.0\.0\.1:(\d+)").unwrap();
-                let key_pattern = regex::Regex::new(r"formcite-window-key: ([A-Za-z0-9_-]{32,})").unwrap();
                 let (tx, mut events) = tauri::async_runtime::channel::<EngineStep>(64);
                 let late = tx.clone();
                 tauri::async_runtime::spawn(async move {
@@ -231,8 +229,6 @@ fn main() {
                 });
                 start_limit(&late, engine_start::Wait::Address.limit(), Some(engine_start::Wait::Address));
                 let mut port: Option<u16> = None;
-                let mut key: Option<String> = None;
-                let mut waiting = false;
                 let mut stopped = false;
                 let mut tail = engine_start::Tail::default();
                 let mut failure = engine_start::Failure::Stopped(None);
@@ -254,28 +250,21 @@ fn main() {
                             break;
                         }
                     };
-                    if key.is_none() {
-                        key = key_pattern.captures(&text).map(|found| found[1].to_string());
-                    }
                     for line in text.lines() {
                         tail.push(line);
                     }
                     if port.is_none() {
                         port = pattern.captures(&text).and_then(|c| c[1].parse::<u16>().ok());
                     }
-                    if port.is_some() && key.is_some() {
+                    if port.is_some() {
                         break;
-                    }
-                    if port.is_some() && !waiting {
-                        waiting = true;
-                        start_limit(&late, engine_start::Wait::Key.limit(), Some(engine_start::Wait::Key));
                     }
                 }
                 drop(late);
-                match port.filter(|_| key.is_some()) {
+                match port {
                     Some(port) => {
                         let url: tauri::Url = format!("http://127.0.0.1:{port}/#launch={code}").parse().unwrap();
-                        if !open_main(&handle, url, key) {
+                        if !open_main(&handle, url, None) {
                             engine_failed(&handle, engine_start::Failure::Window, &engine_start::Tail::default());
                         }
                     }
