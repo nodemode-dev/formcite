@@ -45,6 +45,21 @@ pub fn app_ready<R: Runtime>(app: tauri::AppHandle<R>) {
     show_main(&app);
 }
 
+fn remember_look<R: Runtime>(splash: &WebviewWindow<R>) {
+    let Some(folder) = crate::engine_start::data_folder(&|name: &str| std::env::var(name).ok(), std::env::home_dir().as_deref()) else { return };
+    let Ok(text) = std::fs::read_to_string(folder.join("window-look.json")) else { return };
+    let Ok(saved) = serde_json::from_str::<serde_json::Value>(&text) else { return };
+    let word = |key: &str, fallback: &str| saved.get(key).and_then(|value| value.as_str()).unwrap_or(fallback).to_string();
+    let theme = serde_json::json!({ "theme": word("mode", "system"), "accentColor": word("accent", "") }).to_string();
+    let look = serde_json::json!({ "dark": word("dark", "default"), "light": word("light", "default") }).to_string();
+    let script = format!(
+        "try {{ localStorage.setItem('formcite.theme', {}); localStorage.setItem('formcite.look', {}); }} catch (e) {{}}",
+        serde_json::Value::String(theme),
+        serde_json::Value::String(look)
+    );
+    let _ = splash.eval(&script);
+}
+
 fn show_main<R: Runtime>(app: &tauri::AppHandle<R>) {
     if REVEALED.swap(true, Ordering::SeqCst) {
         return;
@@ -54,6 +69,7 @@ fn show_main<R: Runtime>(app: &tauri::AppHandle<R>) {
         std::thread::sleep(wait);
     }
     if let Some(splash) = app.get_webview_window("splash") {
+        remember_look(&splash);
         let _ = splash.eval("window.formciteSplashDone && window.formciteSplashDone()");
         std::thread::sleep(BAR_FINISH);
     }
