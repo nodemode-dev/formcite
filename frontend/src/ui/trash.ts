@@ -1,7 +1,8 @@
 import type { Engine } from '../engine';
 import { plural } from '../engine/review';
 import { emptyTrash, loadTrash, purgeItem, restoreItem, type TrashedItem } from '../io/review';
-import { delayedIndicator, el, patchList, q, setClass, setHidden, setText } from './dom';
+import { detailApi } from '../io/detail';
+import { delayedIndicator, el, patchList, q, setClass, setDisabled, setHidden, setText } from './dom';
 import { toast } from './toast';
 
 const SHELL = `
@@ -27,6 +28,7 @@ function rowNode(item: TrashedItem): HTMLElement {
       <button type="button" class="fc-rv-btn is-danger-fill" data-act="purge-yes" hidden>Delete for good</button>
       <button type="button" class="fc-rv-btn" data-act="purge-no" hidden>Keep</button>
     </div>
+    <div class="fc-rv-gone" role="status" hidden><span class="fc-rv-gone-text"></span><button type="button" class="fc-rv-btn" data-act="undo" hidden>Undo</button></div>
   </article>`);
   fillRow(n, item);
   return n;
@@ -34,6 +36,7 @@ function rowNode(item: TrashedItem): HTMLElement {
 
 function fillRow(n: HTMLElement, item: TrashedItem): void {
   setClass(n, 'is-gone', false);
+  setHidden(q(n, '.fc-rv-gone'), true);
   setText(q(n, '.fc-rv-title'), item.title || 'Untitled');
   const who = item.first_creator || 'No creator';
   setText(q(n, '.fc-rv-sub'), item.year ? `${who} · ${item.year}` : who);
@@ -99,9 +102,11 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
     }
   };
 
-  const drop = (row: HTMLElement, id: string, word: string): void => {
+  const drop = (row: HTMLElement, id: string, message: string, undo: boolean): void => {
     items = items.filter((i) => i.id !== id);
-    row.dataset.gone = word;
+    setText(q(row, '.fc-rv-gone-text'), message);
+    setHidden(q(row, '[data-act="undo"]'), !undo);
+    setHidden(q(row, '.fc-rv-gone'), false);
     setClass(row, 'is-gone', true);
     paint();
   };
@@ -131,13 +136,19 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
       else if (act === 'purge-no') setConfirm(row, false);
       else if (act === 'restore') {
         const before = items;
-        drop(row, id, 'Restored');
+        drop(row, id, 'Restored to the library.', true);
         restoreItem(id).then(() => {
           engine.library.itemsRestored([id]);
         }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
+      } else if (act === 'undo') {
+        setDisabled(btn, true);
+        detailApi.trash(id).then(() => {
+          engine.library.itemsRemoved([id]);
+          return load();
+        }).catch((e: Error) => showNote(e.message, true)).finally(() => setDisabled(btn, false));
       } else if (act === 'purge-yes') {
         const before = items;
-        drop(row, id, 'Deleted');
+        drop(row, id, 'Deleted for good.', false);
         purgeItem(id).then(() => {
           engine.library.itemsRemoved([id]);
         }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
