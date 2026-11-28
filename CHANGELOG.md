@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.12.0
+
+FormCite gets the Form family's themes, a reshaped Add dialog, a live dot in the sidebar head and a new splash page.
+
+### New
+- **Themes:** every theme from form.md and FormPortal. Preferences keeps System, Light and Dark and adds a grid of 15 dark themes (Default, Studio, Night, Graphite, Midnight, Forest, Ember, Violet, Slate, Mono, Ocean, Rose, Terminal, AMOLED, High contrast) and 6 light themes (Default, Paper, Sand, Sage, Mist, High contrast). The theme is set before the first paint.
+- **The sidebar head** shows a dot for the engine (live, reconnecting, down) and the version.
+- **A splash page** with FormCite's own icon, in dark and light, for the desktop app.
+
+### Improved
+- **The Add dialog** has the family's shape: a head, tabs, a body of fixed height and a foot with the main button at the end. Escape closes it from anywhere and focus returns to the Add button.
+- **A long title wraps** in the details pane and no longer runs off its row.
+- **Duplicates, Trash and Connections** show their empty and error notes the way the library does, with no blank band above the first row.
+
+### Changed
+- A theme saved by an older version is moved to the matching new one on first load. The old light value that showed as dark now opens as Light with Mist.
+- Enter and Shift+Enter both save a title.
+
+### Fixed
+- On Linux and Windows the desktop window's own background follows the light or dark setting, so a light page no longer sits on a dark frame. Written and read against FormLedger's shell, not compiled for this version.
+
+### Known issues
+- In the desktop app the splash follows the system's light or dark setting, not a named theme.
+- Merging a duplicate set or restoring from Trash moves the rows below up to close the gap.
+- Choosing an item with a much longer or shorter title moves the fields below the title by the difference in the title's height.
+
+### Under the hood
+- `docs/CITE_SERVICE.md` records a run of the cite service against a real engine: a stand-in client paired, a person's approval was clicked in Connections, and search, get, cite, bibliography, add and import answered; all six were refused before approval and after access was removed. The caller was not form.ext's hello example.
+- Not run for this version: the desktop shell was not compiled, and nothing ran on macOS or Windows.
+
 ## 0.11.0
 
 ### New

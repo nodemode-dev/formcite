@@ -1,19 +1,20 @@
 .fc-rv {
-  --rv-row: 44px;
-  --rv-bar: 44px;
-  --rv-line: 24px;
-  --rv-btn: 28px;
+  --rv-row: calc(var(--ctl) + var(--space-3));
+  --rv-bar: calc(var(--ctl) + var(--space-3));
+  --rv-btn: var(--ctl-md);
   --rv-act: 232px;
   --rv-col: 280px;
   display: grid;
-  grid-template-rows: var(--rv-bar) var(--rv-line) minmax(0, 1fr);
+  grid-template-rows: var(--rv-bar) minmax(0, 1fr);
+  position: relative;
   height: 100%;
   min-height: 0;
 }
 .fc-rv-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--line-0); }
 .fc-rv-summary { color: var(--text-secondary); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-rv-bar-act { display: grid; grid-auto-flow: column; column-gap: var(--space-2); align-items: center; justify-content: end; min-width: var(--rv-act); }
-.fc-rv-note { padding: 0 var(--space-4); line-height: var(--rv-line); font-size: var(--fs-12); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-rv-note { position: absolute; inset: var(--rv-bar) 0 auto 0; padding: var(--space-4); text-align: center; pointer-events: none; font-size: var(--fs-12); color: var(--text-muted); }
+.fc-rv-note:empty { display: none; }
 .fc-rv-note.is-error { color: var(--danger-text); }
 .fc-rv-list { overflow-y: auto; min-height: 0; position: relative; }
 .fc-rv-btn { height: var(--rv-btn); padding: 0 var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: var(--fs-12); cursor: pointer; white-space: nowrap; }

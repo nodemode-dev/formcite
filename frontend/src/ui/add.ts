@@ -10,18 +10,19 @@ const CLOSE = `<svg ${S}><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
 type Tab = 'id' | 'import' | 'export';
 
 const DIALOG = `
-<div class="fc-add" hidden>
-  <div class="fc-add-scrim" data-close></div>
-  <div class="fc-add-panel" role="dialog" aria-modal="true" aria-label="Add to the library">
-    <div class="fc-add-head">
-      <div class="fc-add-tabs" role="tablist">
-        <button type="button" class="fc-add-tab is-on" data-tab="id" role="tab">By identifier</button>
-        <button type="button" class="fc-add-tab" data-tab="import" role="tab">Import</button>
-        <button type="button" class="fc-add-tab" data-tab="export" role="tab">Export</button>
-      </div>
+<div class="fc-add">
+  <div class="fc-add-scrim" data-close aria-hidden="true"></div>
+  <div class="fc-add-panel" role="dialog" aria-modal="true" aria-labelledby="fc-add-title" tabindex="-1">
+    <header class="fc-add-head">
+      <h2 class="fc-add-title" id="fc-add-title">Add to the library</h2>
       <button type="button" class="fc-add-x" data-close aria-label="Close">${CLOSE}</button>
+    </header>
+    <div class="fc-add-tabs" role="tablist" aria-label="Ways to add">
+      <button type="button" class="fc-add-tab is-on" data-tab="id" role="tab" aria-selected="true">By identifier</button>
+      <button type="button" class="fc-add-tab" data-tab="import" role="tab" aria-selected="false" tabindex="-1">Import</button>
+      <button type="button" class="fc-add-tab" data-tab="export" role="tab" aria-selected="false" tabindex="-1">Export</button>
     </div>
-    <div class="fc-add-body"></div>
+    <div class="fc-add-sections"></div>
   </div>
 </div>`;
 
@@ -32,20 +33,60 @@ export function mountAdd(engine: Engine, host: HTMLElement): void {
   host.append(open);
   const dlg = el<HTMLElement>(DIALOG);
   overlay.append(dlg);
-  const body = q<HTMLElement>(dlg, '.fc-add-body');
+  const body = q<HTMLElement>(dlg, '.fc-add-sections');
+  const panel = q<HTMLElement>(dlg, '.fc-add-panel');
   const tabs = Array.from(dlg.querySelectorAll<HTMLButtonElement>('.fc-add-tab'));
   const sections = new Map<Tab, HTMLElement>();
+  let current: Tab = 'id';
+  let returnTo: HTMLElement | null = null;
 
   const show = (tab: Tab): void => {
-    for (const t of tabs) setClass(t, 'is-on', t.dataset.tab === tab);
+    current = tab;
+    for (const t of tabs) {
+      const on = t.dataset.tab === tab;
+      setClass(t, 'is-on', on);
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    }
     for (const [k, s] of sections) setHidden(s, k !== tab);
   };
-  const close = (): void => { setHidden(dlg, true); open.focus(); };
+  const first = (): HTMLElement => sections.get(current)?.querySelector<HTMLElement>('input:not([type="file"]):not([type="checkbox"]), select, textarea') ?? panel;
+  const isOpen = (): boolean => dlg.classList.contains('is-open');
+  const openDialog = (): void => {
+    if (isOpen()) return;
+    returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : open;
+    setClass(dlg, 'is-open', true);
+    first().focus({ preventScroll: true });
+  };
+  const close = (): void => {
+    if (!isOpen()) return;
+    setClass(dlg, 'is-open', false);
+    (returnTo && returnTo.isConnected ? returnTo : open).focus({ preventScroll: true });
+    returnTo = null;
+  };
 
-  open.addEventListener('click', () => { setHidden(dlg, false); });
+  open.addEventListener('click', openDialog);
   for (const t of tabs) t.addEventListener('click', () => show(t.dataset.tab as Tab));
+  q(dlg, '.fc-add-tabs').addEventListener('keydown', (e) => {
+    const k = (e as KeyboardEvent).key;
+    const i = tabs.findIndex((t) => t.dataset.tab === current);
+    const next = k === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : k === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length] : null;
+    if (!next) return;
+    e.preventDefault();
+    show(next.dataset.tab as Tab);
+    next.focus();
+  });
   for (const c of dlg.querySelectorAll('[data-close]')) c.addEventListener('click', close);
-  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  window.addEventListener('keydown', (e) => {
+    if (!isOpen()) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const stops = Array.from(panel.querySelectorAll<HTMLElement>('button, input, select, textarea')).filter((n) => !n.closest('[hidden]') && !(n as HTMLButtonElement).disabled && n.tabIndex >= 0 && n.getAttribute('type') !== 'file');
+    if (!stops.length) return;
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    const to = e.shiftKey ? (at <= 0 ? stops[stops.length - 1] : null) : (at === stops.length - 1 || at < 0 ? stops[0] : null);
+    if (to) { e.preventDefault(); to.focus(); }
+  });
 
   sections.set('id', mountIdentifier(adding, body));
   const imp = mountImport(adding, body);
@@ -101,12 +142,17 @@ function mountDrop(adding: Adding, overlay: HTMLElement, line: HTMLElement): voi
 function mountExport(engine: Engine, adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
   const s = el<HTMLElement>(`
 <section class="fc-add-sec" data-sec="export" hidden>
-  <p class="fc-add-label">Export <span class="fc-add-scope"></span></p>
-  <div class="fc-add-row">
-    <select class="fc-add-select" aria-label="Format"></select>
-    <button type="button" class="fc-btn is-primary" data-act="export">Export</button>
+  <div class="fc-add-body">
+    <div class="fc-add-field">
+      <label class="fc-add-label" for="fc-add-export-format">Format</label>
+      <select class="fc-add-select" id="fc-add-export-format"></select>
+    </div>
+    <p class="fc-add-note">Exports <span class="fc-add-scope"></span></p>
+    <p class="fc-add-line" aria-live="polite"></p>
   </div>
-  <p class="fc-add-line" aria-live="polite"></p>
+  <footer class="fc-add-foot">
+    <button type="button" class="fc-btn is-primary" data-act="export">Export</button>
+  </footer>
 </section>`);
   body.append(s);
   const sel = q<HTMLSelectElement>(s, 'select');
@@ -145,17 +191,22 @@ function fillSelect(sel: HTMLSelectElement, names: string[]): void {
 function mountImport(adding: Adding, body: HTMLElement): { node: HTMLElement; setFormats: (names: string[]) => void } {
   const s = el<HTMLElement>(`
 <section class="fc-add-sec" data-sec="import" hidden>
-  <div class="fc-add-row">
-    <select class="fc-add-select" aria-label="Format"><option value="">Detect format</option></select>
-    <label class="fc-btn fc-add-pick">Choose file<input type="file" accept=".bib,.bibtex,.ris,.json,.txt" hidden></label>
-    <span class="fc-add-file"></span>
+  <div class="fc-add-body">
+    <div class="fc-add-field">
+      <label class="fc-add-label" for="fc-add-import-format">Format</label>
+      <div class="fc-add-row">
+        <select class="fc-add-select" id="fc-add-import-format"><option value="">Detect format</option></select>
+        <label class="fc-btn fc-add-pick">Choose file<input type="file" accept=".bib,.bibtex,.ris,.json,.txt" hidden></label>
+        <span class="fc-add-file"></span>
+      </div>
+    </div>
+    <textarea class="fc-add-area" spellcheck="false" placeholder="Paste BibTeX, RIS or CSL-JSON here" aria-label="Records to import"></textarea>
+    <p class="fc-add-line" aria-live="polite"></p>
   </div>
-  <textarea class="fc-add-area" spellcheck="false" placeholder="Paste BibTeX, RIS or CSL-JSON here"></textarea>
-  <div class="fc-add-row fc-add-end">
+  <footer class="fc-add-foot">
     <label class="fc-add-check"><input type="checkbox" data-opt="keywords">Turn keywords into tags</label>
     <button type="button" class="fc-btn is-primary" data-act="import">Import</button>
-  </div>
-  <p class="fc-add-line" aria-live="polite"></p>
+  </footer>
 </section>`);
   body.append(s);
   const keywords = q<HTMLInputElement>(s, '[data-opt="keywords"]');
@@ -195,13 +246,17 @@ function say(line: HTMLElement, ok: boolean, text: string): void {
 function mountIdentifier(adding: Adding, body: HTMLElement): HTMLElement {
   const s = el<HTMLElement>(`
 <section class="fc-add-sec" data-sec="id">
-  <label class="fc-add-label" for="fc-add-id">DOI, arXiv id, ISBN or PubMed ID</label>
-  <div class="fc-add-row">
-    <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="10.1000/xyz123, arXiv:2301.00001, PMID: 123">
+  <div class="fc-add-body">
+    <div class="fc-add-field">
+      <label class="fc-add-label" for="fc-add-id">DOI, arXiv id, ISBN or PubMed ID</label>
+      <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="10.1000/xyz123, arXiv:2301.00001, PMID: 123">
+    </div>
+    <p class="fc-add-line" aria-live="polite"></p>
+  </div>
+  <footer class="fc-add-foot">
     <button type="button" class="fc-btn" data-act="preview">Look up</button>
     <button type="button" class="fc-btn is-primary" data-act="add">Add</button>
-  </div>
-  <p class="fc-add-line" aria-live="polite"></p>
+  </footer>
 </section>`);
   body.append(s);
   const input = q<HTMLInputElement>(s, 'input');

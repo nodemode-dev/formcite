@@ -7,30 +7,48 @@
   <title>FormCite</title>
   <link rel="icon" type="image/png" href="/favicon.png">
   <style>
-    html, body { background: #08080a; margin: 0; padding: 0; height: 100%; overflow: hidden; }
-    html[data-theme="light"], html[data-theme="light"] body { background: #f3f1ed; }
+    html, body { background: var(--ground); margin: 0; padding: 0; height: 100%; overflow: hidden; }
     #app { visibility: hidden; }
     body.app-ready #app { visibility: visible; }
     .hidden { display: none !important; }
   </style>
   <script>
 (function () {
-  var d = document.documentElement, mode = 'system', accent = '', t;
+  var d = document.documentElement, mode = 'system', accent = '', t, look = { dark: 'default', light: 'default' };
+  var DARK = ['default', 'studio', 'night', 'graphite', 'midnight', 'forest', 'ember', 'violet', 'slate', 'mono', 'ocean', 'rose', 'terminal', 'amoled', 'contrast'];
+  var LIGHT = ['default', 'paper', 'sand', 'sage', 'mist', 'contrast'];
+  var OLD = { studio: ['dark', 'studio'], 'nodemode-dark': ['dark', 'night'], midnight: ['dark', 'midnight'], mono: ['dark', 'mono'], contrast: ['dark', 'contrast'], amoled: ['dark', 'amoled'], 'soft-light': ['light', 'mist'] };
   try {
+    var l = JSON.parse(localStorage.getItem('formcite.look') || 'null');
+    if (l && typeof l === 'object') {
+      if (DARK.indexOf(l.dark) >= 0) look.dark = l.dark;
+      if (LIGHT.indexOf(l.light) >= 0) look.light = l.light;
+    }
     var s = JSON.parse(localStorage.getItem('formcite.theme') || 'null');
     if (s && typeof s === 'object') {
       if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'system') mode = s.theme;
-      else if (typeof s.theme === 'string') mode = 'dark';
+      else if (typeof s.theme === 'string') {
+        var m = OLD[s.theme] || ['dark', 'default'];
+        mode = m[0];
+        if (m[0] === 'dark') look.dark = m[1]; else look.light = m[1];
+        s.theme = mode;
+        localStorage.setItem('formcite.theme', JSON.stringify(s));
+        localStorage.setItem('formcite.look', JSON.stringify(look));
+      }
       if (typeof s.accentColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(s.accentColor) && s.accentColor.toLowerCase() !== '#a077e0') accent = s.accentColor;
     }
   } catch (e) { mode = 'system'; }
   t = mode === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
   d.setAttribute('data-theme', t);
   d.setAttribute('data-theme-pref', mode);
+  d.setAttribute('data-dark-theme', look.dark);
+  d.setAttribute('data-light-theme', look.light);
+  if (look.dark === 'amoled') d.setAttribute('data-oled', '');
   if (accent) d.style.setProperty('--accent', accent);
 })();
   </script>
   <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/themes.css">
   <link rel="stylesheet" href="/src/styles/shell.css">
   <link rel="stylesheet" href="/src/styles/connections.css">
   <link rel="stylesheet" href="/src/styles/side.css">

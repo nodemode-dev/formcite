@@ -1,10 +1,12 @@
 import type { Engine, EngineStatus } from '../engine';
 import { readHealth } from '../io/api';
 import { hasWindowKey, loadWindowKey, wasLaunched } from '../io/window-key';
-import { delayedIndicator, q, setClass, setText } from './dom';
+import { VERSION } from '../version';
+import { delayedIndicator, el, q, setClass, setText } from './dom';
 import { toast } from './toast';
 
 const POLL_MS = 10000;
+const RECONNECT_MS = 30000;
 
 function label(s: EngineStatus): string {
   if (s.link === 'up') return s.version ? `Engine ${s.version} reachable` : 'Engine reachable';
@@ -12,7 +14,38 @@ function label(s: EngineStatus): string {
   return 'Checking engine';
 }
 
+type LiveState = 'live' | 'reconnecting' | 'down';
+
+function liveState(link: EngineStatus['link']): LiveState {
+  return link === 'up' ? 'live' : link === 'down' ? 'down' : 'reconnecting';
+}
+
+function mountLive(engine: Engine, host: HTMLElement): void {
+  const head = host.querySelector<HTMLElement>('.fc-sb-head');
+  if (!head) return;
+  const box = el<HTMLElement>(`<span class="fc-sb-live" title="Version ${VERSION}"><span class="fc-sb-dot" data-state="reconnecting" aria-hidden="true"></span><span class="fc-sb-version">${VERSION}</span></span>`);
+  head.appendChild(box);
+  const dot = q<HTMLElement>(box, '.fc-sb-dot');
+  let lostAt = 0;
+  let timer = 0;
+  const write = (): void => {
+    const link = engine.getState().engine.link;
+    let next = liveState(link);
+    if (link === 'down' && dot.dataset.state === 'live') lostAt = Date.now();
+    if (link !== 'down') lostAt = 0;
+    if (next === 'down' && lostAt && Date.now() - lostAt < RECONNECT_MS) {
+      next = 'reconnecting';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(write, RECONNECT_MS - (Date.now() - lostAt) + 50);
+    }
+    if (dot.dataset.state !== next) dot.dataset.state = next;
+  };
+  write();
+  engine.events.on('engine:status', write);
+}
+
 export function bindStatus(engine: Engine, host: HTMLElement): void {
+  mountLive(engine, host);
   const node = q<HTMLElement>(host, '.fc-st-engine');
   const text = q<HTMLElement>(node, '.fc-st-text');
   let ready = false;

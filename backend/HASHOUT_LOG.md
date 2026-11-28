@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.11.0
+Current build version: v0.12.0
 Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
 
 ---
@@ -1681,3 +1681,7 @@ New in v0.10.0 (2026-11-27). "Untitled" is a live item whose `title`, trimmed of
 ## app/services/opener.py {#app-open-in-formpdf}
 
 Opening a stored PDF attachment now hands it to FormPDF by launching the install with the file path as its argument, an argv list and never a shell string. FormPDF 0.61 supports exactly this: its desktop shell reads `.pdf` paths from its command line (`src-tauri/src/main.rs` `from_args`), forwards the arguments of a second launch to the running window through the single-instance plugin, and on macOS receives them from `open -a` as `RunEvent::Opened`. Its HTTP `open-path` route is not used: `WindowKeyGuard` refuses every write without the window key, which is why FormTxt's hand-off to port 8198 gets a 403. The launch waits two seconds; an exit with a non-zero code, or a launch that fails, falls back to the system viewer and says why in `formpdf.reason`. Only copied or moved PDFs go: a linked file lives outside the library and a non-PDF is not something FormPDF opens, so both use the system viewer with a reason. `opened_with` is now `formpdf` or `system`. Run with stand-in scripts for FormPDF (one logging its argument, one exiting 3): the PDF reached the logging script as the stored path, the other cases fell back with the right reason. Not run: a real FormPDF, macOS `open -a`, Windows.
+
+## app/routers/pair.py, app/routers/service.py, app/routers/cite_read.py, app/routers/cite_write.py, app/service/ {#app-cite-service-real-run}
+
+Run in v0.12.0 work (2026-11-27), no code changed. A stand-in Python client asked to pair with scope `write`, a click on Approve in the Connections view in headless Chrome approved it, the client collected the token and ran search, get, cite (apa), bibliography (ieee), add and import against a 2,000-item library: 200, 200, 200, 200, 201, 201. Before approval every call was 403 (`none was sent` without a token, `not known` with a made-up one); after Remove access, 403 `was revoked`. Writes by a revoked token are refused in `auth.check` before `_write`, so they are not in `service-log.jsonl`; that matches the rule that a refusal without a valid holder is not logged. An unknown route under `/api/cite/v1` answers Starlette's 404 `Not Found` to GET and 405 to POST; the 405 is a route outside this slice matching the path for GET only. FormCite answers no JSON-RPC codes; -32001 and -32601 belong to the host that wraps these calls. One data folder was shared across the two runs, so the first click on Remove access in the first run hit the older token row; the revoke result above is from a second run aimed at the live token's row by `data-key`.

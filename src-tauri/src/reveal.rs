@@ -5,7 +5,17 @@ use std::time::{Duration, Instant};
 use tauri::{Manager, Runtime, WebviewWindow};
 
 pub const SPLASH_MIN: Duration = Duration::from_millis(2600);
-pub const BACKGROUND: tauri::window::Color = tauri::window::Color(10, 10, 10, 255);
+const DARK: tauri::window::Color = tauri::window::Color(8, 8, 10, 255);
+const LIGHT: tauri::window::Color = tauri::window::Color(243, 241, 237, 255);
+
+pub fn background<R: Runtime>(app: &tauri::AppHandle<R>) -> tauri::window::Color {
+    let theme = app.get_webview_window("splash").and_then(|splash| splash.theme().ok());
+    if matches!(theme, Some(tauri::Theme::Light)) {
+        LIGHT
+    } else {
+        DARK
+    }
+}
 const BAR_FINISH: Duration = Duration::from_millis(220);
 const FALLBACK: Duration = Duration::from_secs(20);
 
