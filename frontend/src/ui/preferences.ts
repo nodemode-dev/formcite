@@ -117,6 +117,8 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
       if (r.getAttribute('aria-selected') !== on) r.setAttribute('aria-selected', on);
     }
     setText(modeHint, mode === 'system' ? `Following the system (${shown.kind})` : '');
+    const on = rows.find((r) => r.getAttribute('aria-selected') === 'true');
+    if (on && list.clientHeight > 0 && (on.offsetTop < list.scrollTop || on.offsetTop + on.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = on.offsetTop - (list.clientHeight - on.offsetHeight) / 2;
   };
   const pickRow = (r: HTMLElement): void => {
     const kind = r.dataset.kind === 'light' ? 'light' : 'dark';
@@ -139,8 +141,6 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
     const at = rows.findIndex((r) => r.getAttribute('aria-selected') === 'true');
     const next = rows[Math.max(0, Math.min(rows.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1)))];
     pickRow(next);
-    if (next.offsetTop < list.scrollTop) list.scrollTop = next.offsetTop;
-    else if (next.offsetTop + next.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = next.offsetTop + next.offsetHeight - list.clientHeight;
   });
   onSystemKind(() => showAppearance());
 

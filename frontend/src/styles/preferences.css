@@ -71,5 +71,6 @@
 .fc-theme-row:hover { background: var(--hover); }
 .fc-theme-row[aria-selected="true"] { background: var(--accent-color-dim); color: var(--text-primary); }
 .fc-swatch-sm { height: var(--space-5); }
+.fc-swatch-sm > .fc-swatch-line { margin: 0 var(--space-1); height: var(--radius-hair); }
 .fc-pref-slot { min-height: var(--fc-pr-row-h); }
 .fc-pr-error { margin: 0; height: var(--fc-pr-line-h); line-height: var(--fc-pr-line-h); color: var(--danger-text); font-size: var(--fs-12); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
