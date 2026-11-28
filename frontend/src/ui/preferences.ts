@@ -6,7 +6,7 @@ import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
 import { delayedIndicator, el, escapeHtml, mountOnce, patchList, q, setChecked, setClass, setDisabled, setText, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
-import { DARK_THEMES, LIGHT_THEMES, readLook, setLook, type ThemeEntry } from './themes';
+import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
 
@@ -17,16 +17,26 @@ function themeGrid(kind: 'dark' | 'light', label: string, list: ThemeEntry[]): s
   return `<div class="fc-pr-themes"><span class="fc-pr-label">${label}</span><div class="fc-theme-grid" role="radiogroup" aria-label="${label}" data-grid="${kind}">${picks}</div><span class="fc-pr-hint">Used whenever the appearance is ${kind}.</span></div>`;
 }
 
+function themeList(): string {
+  const rows = ALL_THEMES.map((t) => `<li class="fc-theme-row" role="option" aria-selected="false" data-kind="${t.kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch fc-swatch-sm" data-${t.kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.name)}</span></li>`).join('');
+  return `<div class="fc-pr-themes"><span class="fc-pr-label" id="fc-pr-all-label">All themes</span><ul class="fc-theme-list" role="listbox" tabindex="0" aria-labelledby="fc-pr-all-label">${rows}</ul><span class="fc-pr-hint">Picking one also switches the appearance to its kind.</span></div>`;
+}
+
 function shell(): string {
   const themes = themeOptions().map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join('');
   return `
 <div class="fc-pr">
   <section class="fc-pr-sec" data-sec="appearance" aria-labelledby="fc-pr-h-app">
     <h3 class="fc-section-head" id="fc-pr-h-app">${icon('sliders', 14)}<span>Appearance</span></h3>
-    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select></div>
+    <div class="fc-pr-row" data-row="mode"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select><span class="fc-pr-hint" data-role="mode-hint"></span></div>
     ${themeGrid('dark', 'Dark theme', DARK_THEMES)}
     ${themeGrid('light', 'Light theme', LIGHT_THEMES)}
+    ${themeList()}
     <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>
+  </section>
+  <section class="fc-pr-sec" data-sec="detail" aria-labelledby="fc-pr-h-detail">
+    <h3 class="fc-section-head" id="fc-pr-h-detail">${icon('sliders', 14)}<span>Details pane</span></h3>
+    <div class="fc-pref-slot" data-slot="detail"></div>
   </section>
   <section class="fc-pr-sec" data-sec="network" aria-labelledby="fc-pr-h-net">
     <h3 class="fc-section-head" id="fc-pr-h-net">${icon('link', 14)}<span>Network</span></h3>
@@ -89,22 +99,50 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
     return delayedIndicator(() => setClass(node, 'is-busy', true), () => setClass(node, 'is-busy', false));
   };
 
-  const showAppearance = (): void => {
+  const modeHint = q(root, '[data-role="mode-hint"]');
+  const list = q<HTMLElement>(root, '.fc-theme-list');
+  const rows = Array.from(list.querySelectorAll<HTMLElement>('.fc-theme-row'));
+  const showAppearance = (mode: string = currentAppearance().theme): void => {
     const a = currentAppearance();
-    setValue(theme, a.theme);
+    setValue(theme, mode);
     setValue(accent, a.accent);
     const look = readLook();
     for (const b of root.querySelectorAll<HTMLElement>('.fc-theme-pick')) {
       const on = String(b.dataset.v === (b.dataset.kind === 'dark' ? look.dark : look.light));
       if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
     }
+    const shown = shownTheme(mode);
+    for (const r of rows) {
+      const on = String(r.dataset.kind === shown.kind && r.dataset.v === shown.id);
+      if (r.getAttribute('aria-selected') !== on) r.setAttribute('aria-selected', on);
+    }
+    setText(modeHint, mode === 'system' ? `Following the system (${shown.kind})` : '');
+  };
+  const pickRow = (r: HTMLElement): void => {
+    const kind = r.dataset.kind === 'light' ? 'light' : 'dark';
+    const id = r.dataset.v ?? 'default';
+    setLook(kind === 'dark' ? { dark: id } : { light: id });
+    chooseTheme(engine, kind);
+    showAppearance(kind);
   };
   root.addEventListener('click', (ev) => {
+    const r = (ev.target as Element).closest<HTMLElement>('.fc-theme-row');
+    if (r) { pickRow(r); return; }
     const b = (ev.target as Element).closest<HTMLElement>('.fc-theme-pick');
     if (!b || !b.dataset.v) return;
     setLook(b.dataset.kind === 'dark' ? { dark: b.dataset.v } : { light: b.dataset.v });
     showAppearance();
   });
+  list.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    const at = rows.findIndex((r) => r.getAttribute('aria-selected') === 'true');
+    const next = rows[Math.max(0, Math.min(rows.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1)))];
+    pickRow(next);
+    if (next.offsetTop < list.scrollTop) list.scrollTop = next.offsetTop;
+    else if (next.offsetTop + next.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = next.offsetTop + next.offsetHeight - list.clientHeight;
+  });
+  onSystemKind(() => showAppearance());
 
   const showNetwork = (n: NetOverview): void => {
     net = n;
@@ -256,7 +294,7 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
     })();
   });
 
-  engine.events.on('theme:changed', (id) => setValue(theme, id));
+  engine.events.on('theme:changed', (id) => showAppearance(id));
   engine.library.events.on('view', (view) => {
     if (view !== 'preferences') return;
     showAppearance();
