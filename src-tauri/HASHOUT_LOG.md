@@ -260,3 +260,21 @@ Verbatim. Saves position, size and maximized state to `window.json` in the app c
 - logged: v0.12.0 · 2026-11-27
 
 The old `BACKGROUND` (10,10,10) was the family's card color, not this window's: FormCite's pre-paint ground is `#08080a` dark and `#f3f1ed` light. `background` asks the splash window for the system theme and builds the main window on the matching ground, so off macOS (where the window is visible from build) a light system no longer shows a dark frame under a light page. A saved Dark choice on a light system still gets the light ground for that frame; the shell cannot read the page's storage (the page is on 127.0.0.1 at a new port each launch, the splash on the app origin). The splash page moves to `frontend/public/splash/index.html` (see frontend/HASHOUT_LOG.md #src-live-dot-splash); `tauri.conf.json` must point the splash window there. Not compiled: this sandbox has no GTK. Read against FormLedger's `src-tauri/src/reveal.rs` and form.md's, which still use the constant: `WebviewWindow::theme` returns `tauri::Result<tauri::Theme>`, `get_webview_window` needs the `Manager` import already in the file, and `open_main` passes its `&AppHandle`.
+
+---
+
+## src/main.rs, src/engine_start.rs, src/reveal.rs · the first real desktop run {#first-desktop-run}
+
+### src/main.rs · the engine start no longer waits for a printed key
+- refers-to: src/main.rs :: setup; src/engine_start.rs :: Wait
+- kind: fix
+- logged: v0.13.10 · 2026-11-27
+
+The shell, ported from formtxt, waited ten seconds for the engine to print `formcite-window-key: ...` and failed with "it waited 10 seconds for its engine to hand over the key" when it did not. FormCite's engine never prints its key: the window claims it with the launch code the shell already passes in the address (`#launch=`), through `POST /api/window/key`. So the packaged app could not start. The shell now opens the window as soon as the engine says which address it serves on. `Wait::Key`, `KEY_WAIT`, the key pattern and the `FORMCITE_WINDOW_KEY_STDOUT` environment value are gone. Found and proven by the first release build that was ever run (Linux, WebKitGTK 2.52.6, a virtual display, the engine started from source in place of the frozen one): the library window opened with 2,000 items. A debug build is development mode by design (`dev_url`) and opens the dev server address without starting an engine.
+
+### src/reveal.rs · remember_look
+- refers-to: src/reveal.rs :: remember_look, show_main
+- kind: feature
+- logged: v0.13.10 · 2026-11-27
+
+The splash is on the app's own origin and cannot read the engine's saved look, so it only followed the system's light or dark setting. When the window is ready, `remember_look` reads `window-look.json` from the data folder and writes `formcite.theme` and `formcite.look` into the splash's own storage, which the splash page already reads before paint. The next launch's splash opens in the saved theme: seen in Ocean on the second launch after the file was written. The splash is one launch behind a change of theme, by design; nothing is written when the file is missing or unreadable.
