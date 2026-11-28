@@ -33,6 +33,7 @@ function rowNode(item: TrashedItem): HTMLElement {
 }
 
 function fillRow(n: HTMLElement, item: TrashedItem): void {
+  setClass(n, 'is-gone', false);
   setText(q(n, '.fc-rv-title'), item.title || 'Untitled');
   const who = item.first_creator || 'No creator';
   setText(q(n, '.fc-rv-sub'), item.year ? `${who} · ${item.year}` : who);
@@ -69,12 +70,17 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
     setHidden(no, !on);
   };
 
-  const render = (): void => {
-    patchList(list, items, { key: (i) => i.id, create: rowNode, update: fillRow });
+  const paint = (): void => {
     setText(summary, items.length ? plural(items.length, 'item in the trash', 'items in the trash') : 'The trash is empty');
     emptyBtn.disabled = items.length === 0;
     if (!items.length) askEmpty(false);
-    showNote(items.length ? '' : (loadedOnce ? 'Nothing here. Items you move to the trash wait here until you delete them for good.' : ''));
+    const quiet = !!list.querySelector('.is-gone');
+    showNote(items.length || quiet ? '' : (loadedOnce ? 'Nothing here. Items you move to the trash wait here until you delete them for good.' : ''));
+  };
+
+  const render = (): void => {
+    patchList(list, items, { key: (i) => i.id, create: rowNode, update: fillRow });
+    paint();
   };
 
   const load = async (): Promise<void> => {
@@ -93,9 +99,11 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
     }
   };
 
-  const drop = (id: string): void => {
+  const drop = (row: HTMLElement, id: string, word: string): void => {
     items = items.filter((i) => i.id !== id);
-    render();
+    row.dataset.gone = word;
+    setClass(row, 'is-gone', true);
+    paint();
   };
 
   root.addEventListener('click', (ev) => {
@@ -123,13 +131,13 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
       else if (act === 'purge-no') setConfirm(row, false);
       else if (act === 'restore') {
         const before = items;
-        drop(id);
+        drop(row, id, 'Restored');
         restoreItem(id).then(() => {
           engine.library.itemsRestored([id]);
         }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
       } else if (act === 'purge-yes') {
         const before = items;
-        drop(id);
+        drop(row, id, 'Deleted');
         purgeItem(id).then(() => {
           engine.library.itemsRemoved([id]);
         }).catch((e: Error) => { items = before; render(); showNote(e.message, true); });
