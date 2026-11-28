@@ -138,7 +138,7 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     mergeGroup(keep, others).then((res) => {
       engine.library.itemsRemoved(res.trashed);
       engine.library.itemChanged(res.kept);
-      toast(`Merged ${plural(res.trashed.length, 'copy', 'copies')}. The extras are in the trash.`, 'info');
+      toast(`Merged ${plural(res.trashed.length, 'copy', 'copies')}. ${res.trashed.length === 1 ? 'The extra is' : 'The extras are'} in the trash.`, 'info');
     }).catch((e: Error) => { groups = before; render(); showNote(e.message, true); });
   });
 
