@@ -5,7 +5,9 @@ const timers = new WeakMap<Element, number>();
 const VISIBLE_MAX = 4;
 let watching = false;
 
-export interface NoticeOptions { ms?: number; key?: string }
+const openers = new WeakMap<Element, () => void>();
+
+export interface NoticeOptions { ms?: number; key?: string; onOpen?: () => void }
 
 function stack(root: HTMLElement, fresh?: HTMLElement): void {
   const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
@@ -46,6 +48,7 @@ function watch(root: HTMLElement): void {
     const target = e.target instanceof Element ? e.target : null;
     const node = target?.closest<HTMLElement>('.fc-toast');
     if (node && target?.closest('.fc-toast-close')) leave(node);
+    else if (node) openers.get(node)?.();
   });
 }
 
@@ -61,12 +64,14 @@ export function toast(text: string, kind: 'info' | 'error' = 'info', opts: Notic
     const textEl = same.firstElementChild!;
     if (textEl.textContent !== text) textEl.textContent = text;
     same.classList.toggle('is-error', kind === 'error');
+    if (opts.onOpen) openers.set(same, opts.onOpen);
     arm(same);
     stack(root);
     return () => leave(same);
   }
   const node = el(`<div class="fc-toast${kind === 'error' ? ' is-error' : ''}" role="status"><span class="fc-toast-text"></span><button class="fc-toast-close" type="button" title="Dismiss" aria-label="Dismiss notice">${icon('close', 12)}</button></div>`);
   node.dataset.key = key;
+  if (opts.onOpen) { openers.set(node, opts.onOpen); node.style.pointerEvents = 'auto'; node.style.cursor = 'pointer'; }
   node.firstElementChild!.textContent = text;
   root.append(node);
   const live = (Array.from(root.children) as HTMLElement[]).filter((n) => !n.classList.contains('is-leaving'));
