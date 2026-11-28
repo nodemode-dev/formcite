@@ -13,6 +13,25 @@ export const LIGHT_THEMES: ThemeEntry[] = [
   { id: 'sage', label: 'Sage' }, { id: 'mist', label: 'Mist' }, { id: 'contrast', label: 'High contrast' },
 ];
 
+export type ThemeKind = 'dark' | 'light';
+export interface KindedTheme extends ThemeEntry { kind: ThemeKind; name: string }
+
+export const ALL_THEMES: KindedTheme[] = [
+  ...DARK_THEMES.map((t) => ({ ...t, kind: 'dark' as const, name: `${t.label} · dark` })),
+  ...LIGHT_THEMES.map((t) => ({ ...t, kind: 'light' as const, name: `${t.label} · light` })),
+];
+
+const systemLight = window.matchMedia('(prefers-color-scheme: light)');
+export const systemKind = (): ThemeKind => (systemLight.matches ? 'light' : 'dark');
+export const kindOfMode = (mode: string): ThemeKind => (mode === 'light' || mode === 'dark' ? mode : systemKind());
+export function onSystemKind(fn: () => void): void { systemLight.addEventListener('change', fn); }
+
+export function shownTheme(mode: string): { kind: ThemeKind; id: string } {
+  const kind = kindOfMode(mode);
+  const look = readLook();
+  return { kind, id: kind === 'dark' ? look.dark : look.light };
+}
+
 export const LOOK_KEY = 'formcite.look';
 const OLED = ['amoled'];
 
