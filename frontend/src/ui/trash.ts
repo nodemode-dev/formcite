@@ -102,7 +102,10 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
     }
   };
 
+  const dropped = new Map<string, TrashedItem>();
   const drop = (row: HTMLElement, id: string, message: string, undo: boolean): void => {
+    const item = items.find((i) => i.id === id);
+    if (item) dropped.set(id, item);
     items = items.filter((i) => i.id !== id);
     setText(q(row, '.fc-rv-gone-text'), message);
     setHidden(q(row, '[data-act="undo"]'), !undo);
@@ -143,8 +146,10 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
       } else if (act === 'undo') {
         setDisabled(btn, true);
         detailApi.trash(id).then(() => {
+          const item = dropped.get(id);
+          dropped.delete(id);
+          if (item && row.isConnected) { items = [...items, item]; fillRow(row, item); paint(); } else void load();
           engine.library.itemsRemoved([id]);
-          return load();
         }).catch((e: Error) => showNote(e.message, true)).finally(() => setDisabled(btn, false));
       } else if (act === 'purge-yes') {
         const before = items;
