@@ -40,7 +40,8 @@ class Library:
     files_dir: Path = field(init=False)
 
     def __post_init__(self) -> None:
-        root = Path(self.root).expanduser().resolve()
+        root = Path(self.root).expanduser()
+        root = (root if root.is_absolute() else data_dir() / root).resolve()
         object.__setattr__(self, "root", root)
         object.__setattr__(self, "db_path", root / "library.sqlite")
         object.__setattr__(self, "files_dir", root / "files")
@@ -110,10 +111,15 @@ def _entries(data: dict[str, Any]) -> list[Library]:
     return out
 
 
+def _stored_root(root: Path) -> str:
+    home = data_dir().resolve()
+    return root.relative_to(home).as_posix() if root.is_relative_to(home) else str(root)
+
+
 def _save(libs: list[Library], current_name: str | None) -> None:
     _write({
         "current": current_name,
-        "libraries": [{"name": lib.name, "root": str(lib.root)} for lib in libs],
+        "libraries": [{"name": lib.name, "root": _stored_root(lib.root)} for lib in libs],
     })
 
 
