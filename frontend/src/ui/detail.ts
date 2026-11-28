@@ -67,8 +67,18 @@ interface Row { spec: FieldSpec; node: HTMLElement; control: Control; busy: Disp
 
 const AUTO_SIZE = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'content');
 
+function markOverflow(control: Control): void {
+  const row = control.closest<HTMLElement>('.fc-dt-row');
+  if (!row) return;
+  const fixed = control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow';
+  const over = fixed && control.scrollHeight > control.clientHeight + 1 ? 'true' : 'false';
+  if (row.getAttribute('data-overflow') !== over) row.setAttribute('data-overflow', over);
+}
+
 function fit(control: Control): void {
-  if (AUTO_SIZE || !control.classList.contains('fc-dt-title')) return;
+  if (!control.classList.contains('fc-dt-title')) return;
+  markOverflow(control);
+  if (AUTO_SIZE) return;
   if (control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow') { control.style.removeProperty('height'); return; }
   control.style.height = '0';
   control.style.height = `${control.scrollHeight + 2}px`;
