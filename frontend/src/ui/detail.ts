@@ -69,7 +69,7 @@ const AUTO_SIZE = typeof CSS !== 'undefined' && CSS.supports('field-sizing', 'co
 
 function markOverflow(control: Control): void {
   const row = control.closest<HTMLElement>('.fc-dt-row');
-  if (!row) return;
+  if (!row || !control.clientHeight) return;
   const fixed = control.closest('.fc-dt')?.getAttribute('data-title-field') !== 'grow';
   const over = fixed && control.scrollHeight > control.clientHeight + 1 ? 'true' : 'false';
   if (row.getAttribute('data-overflow') !== over) row.setAttribute('data-overflow', over);
@@ -474,6 +474,8 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
 
   for (const row of rows) {
     if (row.control.classList.contains('fc-dt-title')) {
+      const control = row.control;
+      new ResizeObserver(() => markOverflow(control)).observe(control);
       row.control.addEventListener('input', () => {
         if (/[\r\n]/.test(row.control.value)) row.control.value = row.control.value.replace(/\s*[\r\n]+\s*/g, ' ');
         fit(row.control);
