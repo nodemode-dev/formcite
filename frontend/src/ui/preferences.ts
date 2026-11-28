@@ -6,6 +6,7 @@ import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
 import { delayedIndicator, el, escapeHtml, mountOnce, patchList, q, setChecked, setClass, setDisabled, setText, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
+import { mountDetailPrefs } from './pref-detail';
 import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
@@ -74,6 +75,7 @@ function libRow(l: LibraryInfo): HTMLElement {
 export function mountPreferences(engine: Engine, host: HTMLElement): void {
   mountOnce(host, shell());
   const root = q<HTMLElement>(host, '.fc-pr');
+  mountDetailPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="detail"]'), engine);
   const theme = q<HTMLSelectElement>(root, '#fc-pr-theme');
   const accent = q<HTMLInputElement>(root, '#fc-pr-accent');
   const master = q<HTMLInputElement>(root, '[data-row="master"] input');
