@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.0
+
+The desktop app starts, a copied library stands on its own, and an extension has searched a real FormCite.
+
+### Fixed
+- **The desktop app did not start.** It waited ten seconds for its engine to hand over a key that the engine never sends, then gave up. It now opens the window as soon as the engine is ready. Seen working in a release build on Linux: the library opened with 2,000 items.
+- **A copied data folder wrote into the original.** The library's place was stored as a full path, so a copy or a moved folder still pointed at the old one. A library inside the data folder is now stored by its relative path, and folders written by older versions are read and corrected on first open. See `docs/DATA_FOLDER.md`.
+- **The pairing notice stayed on screen** after the request was answered. It now goes when the request is approved, denied or expires, and clicking it opens Connections.
+- An unknown address under `/api` answers "not found" for every kind of request, not "method not allowed" for some.
+
+### Improved
+- **The splash on the desktop** opens in the theme you chose, from the second launch after you choose it.
+
+### Under the hood
+- `docs/CITE_SERVICE.md` records the first run with form.ext's own `hello` example against a real engine: one found title after consent and approval, and the codes a host gives for each refusal.
+- Checked for this version: the release build on Linux with the engine started from source; "Deleted for good." in Trash; the arrow keys on the theme list; Meta+Enter and Control+Enter on the title. Not run: a packaged build with the frozen engine, and anything on macOS or Windows.
+
 ## 0.13.9
 
 Your theme and settings now stay with your library, the title saves on Enter, and a removed row says what happened.

@@ -311,7 +311,7 @@ Run once end to end on FormCite 0.11.0 (branch `feat/themes-polish-pairing-0.12.
 
 ## Run with form.ext's hello example (2026-11-27)
 
-Run on FormCite 0.13.9 (branch `feat/close-0.13.10`), a built window served by the engine on port 8911 with its own data folder: 2,000 BibTeX items imported, plus one item titled "Learning to cite through the R1 closing probe", which only this library holds (the hello example always searches `learning`, and the seed has no other match). The two form.ext commits used:
+Run on FormCite 0.13.9 (branch `feat/close-0.14.0`), a built window served by the engine on port 8911 with its own data folder: 2,000 BibTeX items imported, plus one item titled "Learning to cite through the R1 closing probe", which only this library holds (the hello example always searches `learning`, and the seed has no other match). The two form.ext commits used:
 
 - new host: form.ext 0.12.0, `affacd2a9f92845bb054b3a5aef54c5092d344be` (branch `feat/fcite-call-0.12.0`, not merged);
 - older host: form.ext 0.11.0, `a449e91b0412446435d3adbef6d57f0fcffa1f7d` (`main`).

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the desktop shell side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.13.9
+Current build version: v0.14.0
 Last updated: 2026-11-26 (US Eastern) · Tauri 2 shell ported from FormTxt, renamed, launch code added
 
 ---
@@ -268,13 +268,13 @@ The old `BACKGROUND` (10,10,10) was the family's card color, not this window's: 
 ### src/main.rs · the engine start no longer waits for a printed key
 - refers-to: src/main.rs :: setup; src/engine_start.rs :: Wait
 - kind: fix
-- logged: v0.13.10 · 2026-11-27
+- logged: v0.14.0 · 2026-11-27
 
 The shell, ported from formtxt, waited ten seconds for the engine to print `formcite-window-key: ...` and failed with "it waited 10 seconds for its engine to hand over the key" when it did not. FormCite's engine never prints its key: the window claims it with the launch code the shell already passes in the address (`#launch=`), through `POST /api/window/key`. So the packaged app could not start. The shell now opens the window as soon as the engine says which address it serves on. `Wait::Key`, `KEY_WAIT`, the key pattern and the `FORMCITE_WINDOW_KEY_STDOUT` environment value are gone. Found and proven by the first release build that was ever run (Linux, WebKitGTK 2.52.6, a virtual display, the engine started from source in place of the frozen one): the library window opened with 2,000 items. A debug build is development mode by design (`dev_url`) and opens the dev server address without starting an engine.
 
 ### src/reveal.rs · remember_look
 - refers-to: src/reveal.rs :: remember_look, show_main
 - kind: feature
-- logged: v0.13.10 · 2026-11-27
+- logged: v0.14.0 · 2026-11-27
 
 The splash is on the app's own origin and cannot read the engine's saved look, so it only followed the system's light or dark setting. When the window is ready, `remember_look` reads `window-look.json` from the data folder and writes `formcite.theme` and `formcite.look` into the splash's own storage, which the splash page already reads before paint. The next launch's splash opens in the saved theme: seen in Ocean on the second launch after the file was written. The splash is one launch behind a change of theme, by design; nothing is written when the file is missing or unreadable.
