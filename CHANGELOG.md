@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.0
+
+Themes can be picked from one list, the title field has a setting, and removing a row no longer moves the rows below it.
+
+### New
+- **All themes:** Preferences keeps the System, Light and Dark choice and the two theme grids, and adds one list of all 21 themes. Picking a row sets the theme and switches the appearance to its kind in one step. The grids and the list always agree.
+- **Title field setting,** under Details pane in Preferences: "Fixed height" keeps the title box three lines tall and scrolls inside it, so nothing below it moves when you choose another item. "Grow with the title" shows the whole title and moves the fields below it. Fixed height is the default.
+- **The splash page** shows the theme you chose, where it can read it.
+
+### Changed
+- **Saving a title:** Shift+Enter saves, and so does Ctrl or Cmd+Enter. Enter alone does nothing in the title. Leaving the field saves as before, and Escape puts the saved title back. The other one-line fields still save on Enter.
+- **Connections** words a request the way an app's own question does: "Asks to search, cite and add to your FormCite library", or "Asks to search and cite from your FormCite library" for reading only.
+- **Duplicates and Trash:** a merged, restored or deleted row stays in place as a quiet line ("Merged", "Restored", "Deleted") until the list is next loaded, so the rows below it do not jump.
+
+### Fixed
+- Choosing an item no longer moves the fields under the title (with the default Fixed height).
+- Connections no longer leaves a gap under its opening sentence.
+- Saving the appearance no longer drops other values stored beside it.
+
+### Known issues
+- In the desktop app the splash follows the system's light or dark setting, not a named theme, because it cannot read the window's saved choice there.
+- A merged set of duplicates leaves a tall blank space until the list is next loaded.
+- With "Grow with the title" chosen, the fields below the title move when the title's height changes.
+
+### Under the hood
+- Not run for this version: the desktop shell was not compiled, and nothing ran on macOS or Windows.
+
 ## 0.12.0
 
 FormCite gets the Form family's themes, a reshaped Add dialog, a live dot in the sidebar head and a new splash page.

@@ -12,7 +12,7 @@ export const CONNECTIONS_PANE = `
 <section class="fc-pane fc-conn" aria-label="Connections">
   <h2 class="fc-pane-head">${icon('link', 14)}<span>Connections</span></h2>
   <div class="fc-pane-body fc-conn-body">
-    <p class="fc-conn-intro">Apps on this computer, such as other Form apps or your own agents, can ask to use your library. If you approve one, it can read your library, or read it and add to it when you allow that. Nothing leaves this computer, and you can take the access back here at any time.</p>
+    <p class="fc-conn-intro">Apps on this computer, such as other Form apps or your own agents, can ask to use your library. If you approve one, it can search and cite from your library, or also add to it when you allow that. Nothing leaves this computer, and you can take the access back here at any time.</p>
     <p class="fc-conn-error" role="status" aria-live="polite"></p>
     <div class="fc-conn-cols">
       <section class="fc-conn-group" aria-labelledby="fc-conn-pending-head">
@@ -31,8 +31,8 @@ export const CONNECTIONS_PANE = `
   </div>
 </section>`;
 
-const asks = (g: Grant): string => (g === 'write' ? 'Asks to read and add to your library' : 'Asks to read your library');
-const may = (g: Grant): string => (g === 'write' ? 'Can read and add to your library' : 'Can read your library');
+const asks = (g: Grant): string => (g === 'write' ? 'Asks to search, cite and add to your FormCite library' : 'Asks to search and cite from your FormCite library');
+const may = (g: Grant): string => (g === 'write' ? 'Can search, cite and add to your FormCite library' : 'Can search and cite from your FormCite library');
 
 function span(ms: number): string {
   const m = Math.round(ms / 60000);
@@ -93,7 +93,7 @@ function waitingRow(r: PendingRequest): HTMLElement {
 function updateWaitingRow(n: HTMLElement, r: PendingRequest, now: number): void {
   setText(q(n, '.fc-conn-name'), r.name);
   setText(q(n, '.fc-conn-host'), r.host);
-  setText(q(n, '.fc-conn-what'), `${may(r.scope)} once the app collects its token`);
+  setText(q(n, '.fc-conn-what'), may(r.scope));
   setText(q(n, '.fc-conn-when'), r.expiresAt && r.expiresAt <= now ? 'Not collected in time' : r.expiresAt ? `Collect within ${span(r.expiresAt - now)}` : '');
 }
 

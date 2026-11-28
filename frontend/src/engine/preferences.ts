@@ -35,7 +35,12 @@ function readAppearance(): Appearance {
 
 function saveAppearance(a: Appearance): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(a));
+    let kept: Record<string, unknown> = {};
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null') as unknown;
+      if (s && typeof s === 'object' && !Array.isArray(s)) kept = s as Record<string, unknown>;
+    } catch { kept = {}; }
+    localStorage.setItem(KEY, JSON.stringify({ ...kept, ...a }));
   } catch (e) {
     console.error('[appearance] save failed:', e);
   }
@@ -74,6 +79,41 @@ export function chooseAccent(hex: string): void {
   const a = { ...readAppearance(), accentColor: hex };
   saveAppearance(a);
   applyAppearance(a);
+}
+
+export type TitleField = 'fixed' | 'grow';
+
+const DETAIL_KEY = 'formcite.detail';
+export const TITLE_FIELD_OPTIONS: { id: TitleField; label: string }[] = [{ id: 'grow', label: 'Grow with the title' }, { id: 'fixed', label: 'Fixed height' }];
+const titleFieldListeners = new Set<(m: TitleField) => void>();
+
+function readDetailPrefs(): Record<string, unknown> {
+  try {
+    const s = JSON.parse(localStorage.getItem(DETAIL_KEY) || 'null') as unknown;
+    if (s && typeof s === 'object' && !Array.isArray(s)) return s as Record<string, unknown>;
+  } catch (e) {
+    console.error('[detail prefs] read failed:', e);
+  }
+  return {};
+}
+
+export function titleFieldMode(): TitleField {
+  return readDetailPrefs().titleField === 'grow' ? 'grow' : 'fixed';
+}
+
+export function setTitleFieldMode(mode: TitleField): void {
+  const m: TitleField = mode === 'grow' ? 'grow' : 'fixed';
+  try {
+    localStorage.setItem(DETAIL_KEY, JSON.stringify({ ...readDetailPrefs(), titleField: m }));
+  } catch (e) {
+    console.error('[detail prefs] save failed:', e);
+  }
+  for (const fn of titleFieldListeners) fn(m);
+}
+
+export function onTitleFieldMode(fn: (m: TitleField) => void): () => void {
+  titleFieldListeners.add(fn);
+  return () => { titleFieldListeners.delete(fn); };
 }
 
 export function describeEntry(e: NetLogEntry): { when: string; what: string; result: string } {

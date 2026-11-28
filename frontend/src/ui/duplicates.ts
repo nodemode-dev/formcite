@@ -61,6 +61,7 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
   };
 
   const fillGroup = (n: HTMLElement, g: Group): void => {
+    setClass(n, 'is-gone', false);
     const diff = differing(g.members);
     const keep = keepOf(g);
     setText(q(n, '.fc-rv-gname'), plural(g.members.length, 'copy', 'copies') + (diff.size ? ` · differs in ${[...diff].map((k) => DUP_FIELDS.find((f) => f.key === k)?.label.toLowerCase()).join(', ')}` : ' · identical'));
@@ -80,10 +81,15 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     return n;
   };
 
+  const paint = (): void => {
+    setText(summary, groups.length ? plural(groups.length, 'set of duplicates', 'sets of duplicates') : 'No duplicates found');
+    const quiet = !!list.querySelector('.is-gone');
+    showNote(groups.length || quiet || !loadedOnce ? '' : 'Nothing here. Items that share a DOI, or a title, year and first creator, would be listed.');
+  };
+
   const render = (): void => {
     patchList(list, groups, { key: (g) => g.key, create: groupNode, update: fillGroup });
-    setText(summary, groups.length ? plural(groups.length, 'set of duplicates', 'sets of duplicates') : 'No duplicates found');
-    showNote(groups.length || !loadedOnce ? '' : 'Nothing here. Items that share a DOI, or a title, year and first creator, would be listed.');
+    paint();
   };
 
   const load = async (): Promise<void> => {
@@ -122,7 +128,9 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
     const others = g.members.filter((m) => m.id !== keep).map((m) => m.id);
     const before = groups;
     groups = groups.filter((x) => x.key !== g.key);
-    render();
+    gnode.dataset.gone = 'Merged';
+    setClass(gnode, 'is-gone', true);
+    paint();
     mergeGroup(keep, others).then((res) => {
       engine.library.itemsRemoved(res.trashed);
       engine.library.itemChanged(res.kept);

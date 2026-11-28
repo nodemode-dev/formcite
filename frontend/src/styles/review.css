@@ -41,3 +41,6 @@
 .fc-rv-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-rv-field.is-diff .fc-rv-value { color: var(--accent-color); font-weight: 600; }
 .fc-rv-member.is-keep { background: var(--bg-hover); }
+.fc-rv-row.is-gone, .fc-rv-group.is-gone { position: relative; pointer-events: none; }
+.fc-rv-row.is-gone > *, .fc-rv-group.is-gone > * { visibility: hidden; }
+.fc-rv-row.is-gone::after, .fc-rv-group.is-gone::after { content: attr(data-gone); position: absolute; inset: 0 0 auto 0; display: flex; align-items: center; height: var(--rv-row); padding: 0 var(--space-4); color: var(--text-muted); font-size: var(--fs-12); }
