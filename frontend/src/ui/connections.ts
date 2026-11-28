@@ -163,13 +163,27 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
     setClass(count, 'is-on', n > 0);
     count.setAttribute('aria-label', n === 1 ? '1 app is waiting for your answer' : `${n} apps are waiting for your answer`);
   });
+  const TOAST_KEY = 'connections-arrived';
+  let dropToast: (() => void) | null = null;
+  const openConnections = (): void => {
+    if (panes.dataset.view !== 'connections') navs.find((b) => b.dataset.view === 'connections')?.click();
+  };
+  const askText = (list: PendingRequest[]): string => (list.length === 1
+    ? `${list[0].name} asks to use your library. Open Connections to answer.`
+    : `${list.length} apps ask to use your library. Open Connections to answer.`);
+  const toastShown = (): boolean => !!document.querySelector(`#toast-root > [data-key="${TOAST_KEY}"]:not(.is-leaving)`);
+  const settleToast = (): void => {
+    if (!toastShown()) return;
+    const now = Date.now();
+    const open = Array.from(requests.values()).filter((r) => !r.expiresAt || r.expiresAt > now);
+    if (!open.length) { dropToast?.(); dropToast = null; return; }
+    dropToast = toast(askText(open), 'info', { key: TOAST_KEY, ms: 8000, onOpen: openConnections });
+  };
   c.events.on('request:arrived', (list) => {
-    const first = list[list.length - 1];
-    const text = list.length === 1
-      ? `${first.name} asks to use your library. Open Connections to answer.`
-      : `${list.length} apps ask to use your library. Open Connections to answer.`;
-    toast(text, 'info', { key: 'connections-arrived', ms: 8000 });
+    dropToast = toast(askText(list), 'info', { key: TOAST_KEY, ms: 8000, onOpen: openConnections });
   });
+  c.events.on('request:remove', settleToast);
+  c.events.on('request:update', settleToast);
 
   host.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null;
