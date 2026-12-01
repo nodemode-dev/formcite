@@ -1,0 +1,16 @@
+{
+  "id": "urban-heat",
+  "name": "Cooling the city: a thesis on urban heat",
+  "description": "A doctoral thesis library on urban heat islands: 260 references in collections by chapter, with tags, notes and a methods shelf.",
+  "kind": "demo",
+  "library_name": "Demo - Urban heat thesis",
+  "references": 260,
+  "collections": 9,
+  "notes": 30,
+  "licence": "GPL-3.0-only",
+  "credit": "Invented references written for FormCite by nodemode.ai. No DOI is given, so no reference points at a real work it does not describe.",
+  "files": {
+    "import": "references.bib",
+    "library": "library/library.sqlite"
+  }
+}

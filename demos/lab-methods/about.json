@@ -1,0 +1,16 @@
+{
+  "id": "lab-methods",
+  "name": "Bench to paper: a cell biology lab's methods library",
+  "description": "A shared library for a cell biology lab: 240 methods papers, protocols and datasets by technique, with a journal club shelf, tags and notes.",
+  "kind": "demo",
+  "library_name": "Demo - Lab methods",
+  "references": 240,
+  "collections": 9,
+  "notes": 30,
+  "licence": "GPL-3.0-only",
+  "credit": "Invented references written for FormCite by nodemode.ai. No DOI is given, so no reference points at a real work it does not describe.",
+  "files": {
+    "import": "references.bib",
+    "library": "library/library.sqlite"
+  }
+}
