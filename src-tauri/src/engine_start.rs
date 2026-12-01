@@ -115,6 +115,30 @@ pub fn engine_log() -> Option<PathBuf> {
     log_path(&|name: &str| std::env::var(name).ok(), std::env::home_dir().as_deref())
 }
 
+pub fn free_port() -> u16 {
+    std::net::TcpListener::bind(("127.0.0.1", 0))
+        .and_then(|listener| listener.local_addr())
+        .map_or(0, |address| address.port())
+}
+
+pub fn announce_when_listening(port: u16, tx: tauri::async_runtime::Sender<Result<tauri_plugin_shell::process::CommandEvent, Option<Wait>>>) {
+    if port == 0 {
+        return;
+    }
+    std::thread::spawn(move || {
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        let until = std::time::Instant::now() + Wait::Address.limit();
+        while std::time::Instant::now() < until && !tx.is_closed() {
+            if std::net::TcpStream::connect_timeout(&address, Duration::from_millis(250)).is_ok() {
+                let line = format!("http://127.0.0.1:{port}").into_bytes();
+                let _ = tx.blocking_send(Ok(tauri_plugin_shell::process::CommandEvent::Stdout(line)));
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    });
+}
+
 pub fn launch_code() -> String {
     use std::hash::{BuildHasher, Hasher};
     let nanos = std::time::SystemTime::now()

@@ -285,3 +285,12 @@ The shell, ported from formtxt, waited ten seconds for the engine to print `form
 - logged: v0.14.0 · 2026-11-27
 
 The splash is on the app's own origin and cannot read the engine's saved look, so it only followed the system's light or dark setting. When the window is ready, `remember_look` reads `window-look.json` from the data folder and writes `formcite.theme` and `formcite.look` into the splash's own storage, which the splash page already reads before paint. The next launch's splash opens in the saved theme: seen in Ocean on the second launch after the file was written. The splash is one launch behind a change of theme, by design; nothing is written when the file is missing or unreadable.
+
+## src/main.rs, src/engine_start.rs · the engine's address no longer depends on a console stream {#engine-port-handshake}
+
+### src/engine_start.rs · free_port, announce_when_listening; src/main.rs · setup
+- refers-to: src/engine_start.rs :: free_port, announce_when_listening; src/main.rs :: setup, `engine_port`, `FORMCITE_ENGINE_PORT`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 15:20 EST
+
+The shell learned the engine's port only from uvicorn's "running on http://127.0.0.1:<port>" line on the engine's stdout or stderr. On Windows the engine is frozen `--noconsole`, and a windowed PyInstaller program can start with `sys.stderr` set to None; `formcite_engine.py` then points it at `os.devnull`, so the line would never reach the shell, and the window would wait out `ADDRESS_WAIT` and report that the engine never said its address. The shell now asks the system for a free loopback port (`free_port`, bind `127.0.0.1:0` and let go), passes it as `FORMCITE_ENGINE_PORT` where it passed `"0"`, and a small thread (`announce_when_listening`) tries a TCP connect to it every 100 ms until `Wait::Address.limit()`; when the engine accepts, it puts the same address line into the event channel the engine's output already feeds, so the rest of the start (the launch code, the window, the failure dialog with the engine's last lines) is unchanged. Whichever comes first, the printed line or the connect, gives the same port. If no free port can be found the shell passes `0` as before and relies on the printed line. A port taken by another program between the shell's check and the engine's bind makes the engine stop with its bind error, which the existing "stopped before the window could open" dialog shows. Asked for by the lead; FormVis still reads the printed line only.
