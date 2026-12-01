@@ -514,3 +514,7 @@ Adapter choices. Tabs: shell, Claude Code, Codex, Cursor, Antigravity; no Chat t
 `package.json`: `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0, pinned, the versions FormVis and FormDeck use, MIT, in NOTICE. `src/dock/terminal.ts` loads them with a dynamic import when the first terminal opens.
 
 Run: `npx tsc --noEmit` clean; the dock folder and adapter also compiled with `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `noImplicitOverride` and `noImplicitReturns` (the contract's port check): no error in those files. The engine side was run over the WebSocket (backend `app-agent-dock`). Not verified in a browser: the dock is not yet mounted by the entry, which is the home agent's wiring.
+
+## src/styles/titles.css {#src-titles-line-token}
+
+`.fc-tt-row`'s `grid-template-rows` and `.fc-tt-known`'s `line-height` read `var(--rv-line)`, which `ef4f1fb` removed from `review.css`, so the row's grid template was invalid and the browser dropped it. `.fc-tt` now sets `--rv-line: 24px`, the value it had before that commit, scoped to the Titles view only. Before: `.fc-tt { --tt-row: 112px; --tt-strip: 28px; --tt-sug-max: 260px; }`.
