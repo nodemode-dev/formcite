@@ -50,6 +50,9 @@
       kd = kd && typeof kd === 'object' && !Array.isArray(kd) ? kd : {};
       kt.theme = mode; kt.accentColor = accent;
       kd.titleField = ft === 'grow' ? 'grow' : 'fixed';
+      localStorage.setItem('formcite.homeAtLaunch', d.getAttribute('data-fc-home') === 'off' ? '0' : '1');
+      localStorage.setItem('formcite.menusInWindow', d.getAttribute('data-fc-menus') === 'window' ? '1' : '0');
+      localStorage.setItem('formcite.dockShown', d.getAttribute('data-fc-dock') === 'shown' ? '1' : '0');
       localStorage.setItem('formcite.theme', JSON.stringify(kt));
       localStorage.setItem('formcite.look', JSON.stringify(look));
       localStorage.setItem('formcite.detail', JSON.stringify(kd));
@@ -62,6 +65,9 @@
   d.setAttribute('data-light-theme', look.light);
   if (look.dark === 'amoled') d.setAttribute('data-oled', '');
   if (accent) d.style.setProperty('--accent', accent);
+  var inWindow = true;
+  try { inWindow = !('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) || localStorage.getItem('formcite.menusInWindow') === '1'; } catch (e) { inWindow = true; }
+  d.setAttribute('data-fc-menubar', inWindow ? 'window' : 'native');
 })();
   </script>
   <link rel="stylesheet" href="/src/styles/tokens.css">
@@ -75,6 +81,7 @@
   <link rel="stylesheet" href="/src/styles/review.css">
   <link rel="stylesheet" href="/src/styles/titles.css">
   <link rel="stylesheet" href="/src/styles/preferences.css">
+  <link rel="stylesheet" href="/src/styles/home.css">
   <link rel="stylesheet" href="/src/styles/light-mode.css">
   <link rel="stylesheet" href="/src/styles/scrollbars.css">
 </head>

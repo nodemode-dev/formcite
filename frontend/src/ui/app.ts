@@ -3,7 +3,7 @@ import { loadWindowKey, wasLaunched } from '../io/window-key';
 import { bindConnections, CONNECTIONS_PANE, navItems, watchConnections } from './connections';
 import { mountAdd } from './add';
 import { mountDetail } from './detail';
-import { mountOnce, q, revealApp } from './dom';
+import { el, mountOnce, q, revealApp, setClass } from './dom';
 import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
 import { mountItemList } from './itemlist';
@@ -12,11 +12,17 @@ import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
-import { setMode } from '../engine/preferences';
+import { desktopMac, onShellPref, setMode, setShellPref, shellPref } from '../engine/preferences';
+import { matchesKeys, registerShellCommands } from '../engine/commands';
+import type { ViewId } from '../engine/library';
+import { HOME_ICON, mountHome } from './home';
+import { mountMenus, registerItemCommands } from './menus';
+import { mountDock } from '../dock-adapter';
 import { toast } from './toast';
 
 const SHELL = `
 <div class="fc-app">
+  <div class="fc-menubar-host" data-mount="menubar"></div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
       <div class="fc-sb-head"><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
@@ -35,7 +41,7 @@ const SHELL = `
       </div>
     </nav>
     <header class="fc-topbar">
-      <h1 class="fc-tb-title"><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="preferences">Preferences</span></h1>
+      <h1 class="fc-tb-title"><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="preferences">Preferences</span></h1>
       <div class="fc-tools" data-mount="tools"></div>
     </header>
     <section class="fc-pane fc-list" aria-label="Items">
@@ -58,6 +64,10 @@ const SHELL = `
       <h2 class="fc-pane-head">${icon('info', 14)}<span>Needs a title</span></h2>
       <div class="fc-pane-body" data-mount="titles"></div>
     </section>
+    <section class="fc-pane fc-view" data-pane="home" aria-label="Home">
+      <h2 class="fc-pane-head">${HOME_ICON}<span>Home</span></h2>
+      <div class="fc-pane-body" data-mount="home"></div>
+    </section>
     <section class="fc-pane fc-view" data-pane="preferences" aria-label="Preferences">
       <h2 class="fc-pane-head">${icon('sliders', 14)}<span>Preferences</span></h2>
       <div class="fc-pane-body" data-mount="preferences"></div>
@@ -73,9 +83,69 @@ export function mountApp(engine: Engine): void {
   const host = document.getElementById('app');
   if (!host) throw new Error('missing #app');
   mountOnce(host, SHELL);
+  const panes = q<HTMLElement>(host, '.fc-panes');
+  const nav = q<HTMLElement>(host, '.fc-nav');
+  nav.prepend(el(`<button type="button" class="fc-nav-item" data-view="home" aria-current="false">${HOME_ICON}<span>Home</span><span></span></button>`));
+  const showView = (view: string): void => {
+    if (panes.dataset.view !== view) panes.dataset.view = view;
+    for (const b of nav.querySelectorAll<HTMLElement>('.fc-nav-item')) {
+      const on = b.dataset.view === view;
+      setClass(b, 'is-active', on);
+      if (b.getAttribute('aria-current') !== (on ? 'page' : 'false')) b.setAttribute('aria-current', on ? 'page' : 'false');
+    }
+  };
+  if (shellPref('homeAtLaunch')) {
+    engine.library.setView('home' as ViewId);
+    showView('home');
+  }
+  engine.library.events.on('view', (v) => showView(v));
   bindStatus(engine, host);
   bindConnections(engine, host);
   const at = (name: string): HTMLElement => q<HTMLElement>(host, `[data-mount="${name}"]`);
+  const openView = (view: string): void => { nav.querySelector<HTMLButtonElement>(`.fc-nav-item[data-view="${view}"]`)?.click(); };
+  const dock = mountDock(q<HTMLElement>(host, '.fc-app'));
+  const root = document.documentElement;
+  const dockOpen = (): boolean => root.getAttribute('data-ft-dock') === 'open';
+  if (shellPref('dockShown') !== dockOpen()) { if (shellPref('dockShown')) dock.open(); else dock.close(); }
+  new MutationObserver(() => { if (shellPref('dockShown') !== dockOpen()) setShellPref('dockShown', dockOpen()); }).observe(root, { attributes: true, attributeFilter: ['data-ft-dock'] });
+  onShellPref((pref, on) => { if (pref === 'dockShown' && on !== dockOpen()) { if (on) dock.open(); else dock.close(); } });
+  registerShellCommands(engine.commands, {
+    home: () => openView('home'),
+    preferences: () => openView('preferences'),
+    toggleDock: () => dock.toggle(),
+    toggleMenusInWindow: () => {
+      if (!desktopMac()) return;
+      const next = !shellPref('menusInWindow');
+      setShellPref('menusInWindow', next);
+      toast(next ? 'The menus move into the window at the next start.' : 'The menus move to the menu bar at the next start.');
+    },
+  });
+  const openAdd = (tab: string): void => {
+    document.querySelector<HTMLButtonElement>(`.fc-add-tab[data-tab="${tab}"]`)?.click();
+    document.querySelector<HTMLButtonElement>('.fc-add-open')?.click();
+  };
+  const app: Array<[string, string, () => void]> = [
+    ['library.add', 'Add by identifier', () => openAdd('id')],
+    ['library.import', 'Import', () => openAdd('import')],
+    ['library.export', 'Export', () => openAdd('export')],
+    ['collection.new', 'New collection', () => { openView('library'); host.querySelector<HTMLButtonElement>('.fc-side-add')?.click(); }],
+    ['edit.find', 'Find in items', () => { openView('library'); host.querySelector<HTMLInputElement>('.fc-il-q')?.focus(); }],
+    ['view.items', 'Items', () => openView('library')],
+    ['view.duplicates', 'Duplicates', () => openView('duplicates')],
+    ['view.trash', 'Trash', () => openView('trash')],
+    ['view.connections', 'Connections', () => openView('connections')],
+  ];
+  for (const [id, title, run] of app) engine.commands.register({ id, title, run });
+  registerItemCommands(engine);
+  mountMenus(at('menubar'), (id) => { if (engine.commands.has(id)) engine.dispatch(id); }, (id) => engine.commands.has(id));
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.repeat) return;
+    const cmd = engine.commands.list().find((c) => c.keys && matchesKeys(e, c.keys));
+    if (!cmd) return;
+    e.preventDefault();
+    engine.dispatch(cmd.id);
+  });
+  mountHome(engine, at('home'));
   mountSide(engine, at('side'));
   mountItemList(engine, at('list'));
   mountDetail(engine, at('detail'));
