@@ -14,4 +14,5 @@ if [ "$(fc_os)" = linux ] && ! pkg-config --exists webkit2gtk-4.1 2>/dev/null; t
   exit 1
 fi
 [ -x "$FORMCITE_ROOT/frontend/node_modules/.bin/tauri" ] || ( cd "$FORMCITE_ROOT/frontend" && npm install )
+[ -x "$FORMCITE_ROOT/frontend/node_modules/.bin/tauri" ] || fc_die "the Tauri CLI is not in frontend/node_modules; @tauri-apps/cli belongs in frontend/package.json devDependencies"
 fc_say "desktop toolchain ready: rustc $(rustc --version | awk '{print $2}')"

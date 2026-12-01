@@ -434,3 +434,10 @@ Run on Linux x64 (Ubuntu 24.04, glibc 2.39, rustc 1.97.0, Node 22, Python 3.12) 
 - logged: v0.15.0 · 2026-12-01 14:02 EST
 
 `--collect-submodules app` takes Python modules only. `app/store/db.py` reads its schema from `app/store/migrations/*.sql` beside itself (`MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"`), and those files were never in the frozen engine, so a packaged engine found no migrations and opened every library with no tables. `--selfcheck` only imports `app.main` and did not see it. `--collect-data app` puts every non-Python file under `app/` into the freeze (the two migrations and the style regression set).
+
+### setup/install_desktop(.bat) · there was no Tauri CLI to build with
+- refers-to: frontend/package.json :: devDependencies `@tauri-apps/cli`; setup/install_desktop and setup/install_desktop.bat :: the second tauri check
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:10 EST
+
+`desktop_build` runs `frontend/node_modules/.bin/tauri build`, but `frontend/package.json` never listed `@tauri-apps/cli` (FormVis's does; the port to FormCite dropped it). `install_desktop` ran `npm install` when the CLI was missing, which installs nothing new, and still printed "desktop toolchain ready", so every contract build stopped at the last step. The CLI is now a devDependency pinned at 2.12.5, the same release as `@tauri-apps/api` and the 2.12 line of the `tauri` crate in `Cargo.lock`, and `install_desktop` stops with a plain message when the CLI is still missing after `npm install`. The same commit carries the dock agent's `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 lines in the same two files, at the lead's request.
