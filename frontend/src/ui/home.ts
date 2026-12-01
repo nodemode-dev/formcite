@@ -46,7 +46,7 @@ function shell(): string {
     <span class="fc-home-hero-icon">${INBOX}</span>
     <div class="fc-home-hero-text">
       <div class="fc-home-hero-title">Start from a paper or a reference file</div>
-      <div class="fc-home-hero-sub">Add by DOI, arXiv id, ISBN or PubMed ID, import BibTeX, RIS or CSL-JSON, or drop a PDF anywhere in this window and FormCite identifies it.</div>
+      <div class="fc-home-hero-sub">Paste a DOI, an arXiv id such as arXiv:2402.06196, an ISBN or a PubMed ID, or a link to any of them, import BibTeX, RIS or CSL-JSON, or drop a PDF anywhere in this window and FormCite identifies it.</div>
       <div class="fc-home-formats"><span class="fc-home-format">DOI</span><span class="fc-home-format">ARXIV</span><span class="fc-home-format">ISBN</span><span class="fc-home-format">PMID</span><span class="fc-home-format">BIB</span><span class="fc-home-format">RIS</span><span class="fc-home-format">JSON</span><span class="fc-home-format">PDF</span></div>
     </div>
     <div class="fc-home-hero-actions">

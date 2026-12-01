@@ -3,7 +3,7 @@ from urllib.parse import unquote
 
 from app.store.errors import Invalid
 
-PREFIX = re.compile(r"^\s*(doi|arxiv|isbn|pmid|pubmed)\s*[=:]\s*(.+?)\s*$", re.IGNORECASE)
+PREFIX = re.compile(r"^\s*(doi|arxiv|isbn|pmid|pubmed)(?:\s*[=:]\s*|\s+)(.+?)\s*$", re.IGNORECASE)
 DOI_URL = re.compile(r"^(?:https?://)?(?:dx\.)?doi\.org/(.+)$", re.IGNORECASE)
 DOI = re.compile(r"^10\.\d{4,9}/\S+$")
 ARXIV_URL = re.compile(r"^(?:https?://)?(?:www\.|export\.)?arxiv\.org/(?:abs|pdf)/(.+?)(?:\.pdf)?/?$", re.IGNORECASE)
@@ -67,7 +67,7 @@ def guess(text: str) -> tuple[str, str]:
         return "pubmed", _clean("pubmed", pmid.group(1))
     if DOI_URL.match(raw) or raw.startswith("10."):
         return "doi", _clean("doi", raw)
-    if ARXIV_URL.match(raw) or ARXIV_NEW.match(raw):
+    if ARXIV_URL.match(raw) or ARXIV_NEW.match(raw) or ARXIV_OLD.match(raw):
         return "arxiv", _clean("arxiv", raw)
     if PUBMED_URL.match(raw):
         return "pubmed", _clean("pubmed", raw)
