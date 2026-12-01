@@ -1,0 +1,7 @@
+# formcite-style HASHOUT_LOG
+
+The living log of the citation style module (Rust, Hayagriva behind pyo3). The build and the regression gate are in `docs/STYLE_ENGINE_BUILD.md`.
+
+## Cargo.toml · the release build is not stripped (v0.15.0) {#style-no-strip}
+
+On the owner's Mac (macOS 26 or newer, rustc 1.97.1), `./build_app` built the module with `maturin develop --release` and the import then failed: `dlopen(... formcite_style.abi3.so): mis-aligned LINKEDIT string pool, fileOffset=0x0072AD3C`. Cargo's release profile strips debug information by default since 1.77, and on Apple targets rustc strips by rewriting the linked library with its bundled `rust-objcopy`, which can leave the LC_SYMTAB string pool 4 bytes off an 8-byte boundary; newer macOS dyld refuses such a library (rust-lang/rust#157750, fixed upstream in Rust 1.98). Apple's linker writes the pool aligned, so the release profile now sets `strip = false`, and `[profile.release.build-override]` sets `strip = false` and `debug = false` so the build scripts and proc macros rustc loads are never stripped either. This is the family's setting: FormVis's `native/formvis-kernels` and every app's `src-tauri` already carry it. The module carries no debug information either way; the library is somewhat larger with its symbols kept. Linux was rebuilt with the new profile (`cargo build --release --locked`, 2 m 13 s); the macOS load was not run here.

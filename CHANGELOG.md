@@ -24,6 +24,7 @@ FormCite now builds into a desktop app for macOS, Windows and Linux, and the win
 - **The Needs a title view** had lost the line height of its rows. They have it again.
 - **On a Mac, if the system menu could not be built,** the window's own menu bar now opens in its place.
 - **Stopping the engine now closes the dock's tabs and their tokens** instead of leaving them to the next start.
+- **On a Mac with macOS 26 or newer, building FormCite stopped** right after the citation style engine was built: the engine could not load it ("mis-aligned LINKEDIT string pool"). The style engine is now built the way the family's other Rust parts are, so it loads.
 
 ### Known issues
 - Each agent tab leaves a revoked token named after it, such as "Claude Code tab", in Connections after the tab closes. There is no way to delete one yet.
