@@ -115,6 +115,7 @@ def serve() -> int:
     import signal
 
     def leave(_signum, _frame) -> None:
+        __import__("app.services.agent_programs", fromlist=["_leave"])._leave()
         runtime.release(data)
         os._exit(0)
 

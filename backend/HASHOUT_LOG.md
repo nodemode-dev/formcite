@@ -238,6 +238,13 @@ Ported from FormTxt `backend/formtxt_engine.py`. `--selfcheck` prints a JSON lin
 ```
 FormTxt could print the key on stdout for its shell. FormCite hands the key over through the one-time launch code exchange instead, so this mode and `FORMTXT_PORT` as a port fallback were not ported.
 
+### formcite_engine.py · serve · the SIGTERM handler closes the dock's tabs
+- refers-to: formcite_engine.py :: serve, `leave`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:22 EST
+
+The handler ends the process with `os._exit(0)`, which runs no `atexit` hook, so the agent dock's open tabs kept their tokens and terminals past the engine's end. It now calls `app.services.agent_programs._leave()` first (forget every live token, close every terminal), then releases the data folder as before. Imported inside the handler so a plain engine start loads nothing extra. Asked for by the lead.
+
 ---
 
 ## requirements.txt and requirements_macos.txt {#requirements}
