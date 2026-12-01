@@ -448,3 +448,10 @@ Run on Linux x64 (Ubuntu 24.04, glibc 2.39, rustc 1.97.0, Node 22, Python 3.12) 
 - logged: v0.15.0 · 2026-12-01 14:15 EST
 
 `app/service/writelog.py`, `app/net/calllog.py` and `app/service/store.py` build `ZoneInfo("America/New_York")` at import, and all three load with `app.main` (checked: they are in `sys.modules` after `import app.main`). Windows has no IANA time zone database, and Python's `zoneinfo` then needs the `tzdata` package, which was not installed. On Windows `import app.main` raised `ZoneInfoNotFoundError`, so `freeze_backend.bat`'s `--selfcheck` failed and the Windows build stopped; a source run on Windows failed the same way. `tzdata` is now a requirement on every platform (zoneinfo still prefers the system's data where there is some) and the freeze collects its data, which zoneinfo reads through `importlib.resources` where PyInstaller cannot see it.
+
+### setup/freeze_backend(.bat) · what the dock's terminals need in the freeze
+- refers-to: setup/freeze_backend :: `--hidden-import ptyprocess`, `--collect-submodules websockets`, the three `uvicorn.protocols.websockets` imports; setup/freeze_backend.bat :: the same with `--hidden-import winpty --collect-all winpty`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:20 EST
+
+The dock's terminal backend (`app/services/terminal.py`) imports `ptyprocess` on macOS and Linux and `winpty` (pywinpty) on Windows, and its `/api/terminal` route is a WebSocket. uvicorn picks its WebSocket implementation at run time by module name, and `websockets` loads its parts lazily, so PyInstaller sees none of it: a frozen engine would answer the terminal's upgrade with "Unsupported upgrade request". Asked for by the lead. On Windows `--collect-all winpty` is used in place of `--collect-binaries winpty`: it takes the binaries and also the helper programs pywinpty starts (`OpenConsole.exe`, `winpty-agent.exe`), which are neither modules nor libraries. `wsproto_impl` warns during analysis because `wsproto` is not installed; uvicorn's `auto` choice then uses `websockets`.

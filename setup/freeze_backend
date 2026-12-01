@@ -35,6 +35,10 @@ pyinstaller --noconfirm --clean "$mode" --name formcite-engine \
   --add-data "$FORMCITE_ROOT/frontend/dist${sep}frontend_dist" \
   --collect-submodules app --collect-data app --collect-submodules uvicorn \
   --hidden-import formcite_style --collect-data tzdata \
+  --hidden-import ptyprocess --collect-submodules websockets \
+  --hidden-import uvicorn.protocols.websockets.websockets_impl \
+  --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
+  --hidden-import uvicorn.protocols.websockets.wsproto_impl \
   "${extra[@]}" \
   "$FORMCITE_ROOT/backend/formcite_engine.py"
 if [ "$os" = macos ]; then

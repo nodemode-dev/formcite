@@ -20,6 +20,10 @@ pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --di
   --add-data "%ROOT%\frontend\dist;frontend_dist" ^
   --collect-submodules app --collect-data app --collect-submodules uvicorn ^
   --hidden-import formcite_style --collect-data tzdata ^
+  --hidden-import winpty --collect-all winpty --collect-submodules websockets ^
+  --hidden-import uvicorn.protocols.websockets.websockets_impl ^
+  --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl ^
+  --hidden-import uvicorn.protocols.websockets.wsproto_impl ^
   "%ROOT%\backend\formcite_engine.py" || exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
 copy /y dist-engine\formcite-engine.exe "%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" >nul || exit /b 1
