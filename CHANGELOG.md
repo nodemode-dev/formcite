@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.1
+
+The desktop app opens in a few seconds instead of twenty or more, the Mac window's buttons no longer sit on the FormCite name, arXiv lookups work again, Preferences looks and works like the other Form apps, and the agent dock has its button at the top left.
+
+### Fixed
+- **The desktop app took 20 to 30 seconds to open.** The window waited for a signal from the page that it had drawn, and the page never sent it, so every launch sat out a 20 second fallback after the engine was already up. The page sends it again, and the window opens once it has drawn and the splash has had its 2.6 seconds. The engine itself starts in under a second.
+- **On a Mac the red, yellow and green window buttons covered "FormCite"** at the top left, in every view including Preferences. The top left now leaves room for them from the first frame (beside the brand when the menus are in the menu bar, before the menus when they are in the window), and gives the room back in full screen, where the buttons are hidden.
+- **arXiv lookups failed** with "arxiv answered with status ..." in Recent calls. arXiv's search API is under heavy load and refuses some callers outright. FormCite now asks arXiv's OAI-PMH service for the same record when the search API refuses or does not answer. It is listed as its own service, arxiv-oai, with its own switch; switching arXiv off still keeps arXiv off.
+- **Recent calls cut the answer short.** The status or error now reads in full, and hovering a row shows the whole call.
+- **Pasting an arXiv id** in any common form now works and says what it found: `arXiv:2402.06196`, `arxiv:2402.06196v2`, `2402.06196`, `https://arxiv.org/abs/2402.06196`, `https://arxiv.org/pdf/2402.06196v1` and old ids such as `hep-th/9901001`, as well as `doi:` and doi.org links, ISBNs with hyphens and `PMID: 123`. Press Enter to add it. Home and the Add dialog now say you can paste one.
+
+### Improved
+- **Preferences in the Form apps' form:** the sections stand in their own rail to the left of a Preferences card, and the card shows only the section you pick. Every setting is where it was.
+- **An Agents button at the top left** opens and closes the agent dock and stays lit while it is open, as in the other Form apps. Preferences, Agents keeps the switch to show the dock.
+
+### Under the hood
+- Checked for this version, on Linux x64, on 1 December 2026 (EST): the window's type check and production build; the engine from source and frozen as onefile and onedir (each answered in under a second, three runs each); arXiv lookups of 2402.06196, hep-th/9901001 and 0704.0001v2 against the live services; identifier detection for every form above; and the built window in headless Chrome at four times slower CPU with a stand-in for the Mac desktop shell: the reveal signal sent once, the room for the window buttons on the first frame, the Agents button following the dock, and no layout shift switching Preferences sections. Not run: a build or launch on macOS or Windows, so the opening time and the window buttons were not seen on a real Mac.
+
 ## 0.15.0
 
 FormCite now builds into a desktop app for macOS, Windows and Linux, and the window gains a menu bar, a Home screen, Preferences in sections, a right-click menu on items, an agent dock, and three demo libraries with templates to start from.
