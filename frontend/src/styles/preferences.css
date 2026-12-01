@@ -6,11 +6,33 @@
   --fc-pr-line-h: 20px;
   --fc-pr-text-line-h: 15px;
   --fc-pr-label-w: 200px;
-  display: grid; align-content: start; row-gap: var(--space-6); max-width: 760px; padding: var(--space-4);
+  --fc-pr-rail-w: 196px;
+  display: grid; grid-template-columns: var(--fc-pr-rail-w) minmax(0, 820px); align-items: start; column-gap: var(--space-5); padding: var(--space-4);
 }
-.fc-pr-sec { display: grid; align-content: start; row-gap: var(--space-2); transition: opacity 120ms linear; }
+.fc-pr-rail { position: sticky; top: 0; z-index: var(--z-raised); display: grid; align-content: start; row-gap: var(--space-1); padding: var(--space-1h); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: var(--shadow-sm); }
+.fc-pr-railtab { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; column-gap: var(--space-2h); height: 36px; padding: 0 var(--space-2h); border: 1px solid var(--border-soft); border-radius: var(--radius-md); background: var(--bg-tertiary); color: var(--text-secondary); font: inherit; font-size: var(--fs-13); text-align: start; cursor: pointer; box-sizing: border-box; }
+.fc-pr-railtab:hover { background: var(--bg-hover); color: var(--text-primary); }
+.fc-pr-railtab.is-active { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-pr-tabicon, .fc-pr-secicon { display: inline-flex; color: var(--accent-color); }
+.fc-pr-railtab.is-active .fc-pr-tabicon { color: currentColor; }
+.fc-pr-tablabel { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fc-pr-pages { display: grid; align-content: start; row-gap: var(--space-3); min-width: 0; }
+.fc-pr-sec { display: grid; align-content: start; border-radius: var(--radius-lg); background: var(--bg-secondary); box-shadow: var(--shadow-md); overflow: clip; transition: opacity 120ms linear, box-shadow var(--transition-fast); }
+.fc-pr-sec.is-current { box-shadow: var(--shadow-md), 0 0 0 1px var(--accent-color-dim); }
 .fc-pr-sec.is-busy { opacity: 0.6; }
-.fc-pr-sec > .fc-section-head { padding: 0; height: var(--fc-section-head-h); }
+.fc-pr-sechead { display: grid; grid-template-columns: 16px minmax(0, 1fr) 16px; align-items: center; column-gap: var(--space-2h); width: 100%; height: 44px; padding: 0 var(--space-3h, 14px); border: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--fs-13); font-weight: var(--weight-semibold); text-align: start; cursor: pointer; }
+.fc-pr-sechead:hover { background: var(--bg-hover); }
+.fc-pr-chev { display: inline-flex; width: 16px; height: 16px; color: var(--text-muted); transition: rotate 160ms ease; }
+.fc-pr-chev > svg { width: 16px; height: 16px; }
+.fc-pr-sec.is-folded .fc-pr-chev { rotate: -90deg; }
+.fc-pr-secbody { display: grid; row-gap: var(--space-2h); padding: 0 var(--space-3h, 14px) var(--space-3h, 14px); }
+.fc-pr-secbody[hidden] { display: none; }
+.fc-pr-group { display: grid; align-content: start; row-gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-3h, 14px) var(--space-3h, 14px); border-radius: var(--radius-md); background: color-mix(in srgb, var(--bg-tertiary) 55%, var(--bg-secondary)); box-shadow: var(--shadow-sm); }
+.fc-pr-glabel { margin: 0; color: var(--accent-color); font-size: var(--fs-11); font-weight: var(--weight-semibold); letter-spacing: 0.07em; text-transform: uppercase; }
+@media (max-width: 900px) {
+  .fc-pr { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-3); }
+  .fc-pr-rail { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); column-gap: var(--space-1); }
+}
 .fc-pr-note { margin: 0; min-height: calc(var(--fc-pr-line-h) * 2); color: var(--text-secondary); font-size: var(--fs-13); line-height: var(--fc-pr-line-h); }
 .fc-pr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); min-height: var(--fc-pr-row-h); }
 .fc-pr-row:has(> .fc-pr-input) { grid-template-columns: var(--fc-pr-label-w) minmax(0, 1fr); }
