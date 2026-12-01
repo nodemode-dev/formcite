@@ -1,0 +1,20 @@
+:root { --ft-dock-size: 280px; --ft-dock-wsize: 460px; --ft-dock-h: 0px; --ft-dock-w: 0px; }
+:root[data-ft-dock="open"]:not([data-ft-dock-side="right"]) { --ft-dock-h: min(var(--ft-dock-size), 70vh); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] { --ft-dock-w: min(var(--ft-dock-wsize), 60vw); }
+:root .fc-app { grid-template-rows: var(--fc-menu-row, 0px) minmax(0, 1fr) var(--ft-dock-h) var(--fc-status-h); }
+:root .fc-app > .fc-panes { grid-row: 2; }
+:root .fc-app > .ft-dock { grid-row: 3; grid-column: 1 / -1; }
+:root .fc-app > .fc-status { grid-row: 4; }
+:root:not([data-ft-dock="open"]) .fc-app > .ft-dock { display: none; }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] .fc-app { grid-template-rows: var(--fc-menu-row, 0px) minmax(0, 1fr) 0px var(--fc-status-h); grid-template-columns: minmax(0, 1fr) var(--ft-dock-w); }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] .fc-app > * { grid-column: 1 / -1; }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] .fc-app > .fc-panes { grid-area: 2 / 1; }
+:root[data-ft-dock="open"][data-ft-dock-side="right"] .fc-app > .ft-dock { grid-area: 2 / 2; }
+:root[data-ft-dock="open"] #toast-root { bottom: calc(var(--fc-status-h) + var(--ft-dock-h) + var(--space-3)); }
+
+.fc-dock-ibtn { display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.fc-dock-ibtn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-primary); }
+.fc-dock-input { min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: var(--fs-12); }
+.fc-dock-input:focus { outline: 1px solid var(--accent-color); outline-offset: -1px; }
+.fc-dock-note { margin: 0; color: var(--text-muted); font-size: var(--fs-12); line-height: 1.4; }
+.ft-dock .fc-btn, .ft-consent .fc-btn, .ft-tour .fc-btn { height: var(--ctl-sm); font-size: var(--fs-12); }
