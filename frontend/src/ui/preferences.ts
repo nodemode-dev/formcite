@@ -4,7 +4,7 @@ import {
   type ShellPref,
 } from '../engine/preferences';
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
-import { delayedIndicator, el, escapeHtml, isMac, mountOnce, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setValue } from './dom';
+import { delayedIndicator, el, escapeHtml, isMac, mountOnce, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
@@ -272,6 +272,7 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
       setText(row.children[0], d.when);
       setText(row.children[1], d.what);
       setText(row.children[2], d.result);
+      setTitle(row, e ? `${d.when}\n${d.what}\n${d.result}` : '');
       setClass(row, 'is-error', !!e && (e.error !== null || (e.status !== null && e.status >= 400)));
     });
   };

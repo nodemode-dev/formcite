@@ -71,7 +71,7 @@
 .fc-pr-lib .fc-btn { min-width: 72px; }
 
 .fc-pr-log { margin: 0; padding: 0; list-style: none; height: calc(var(--fc-pr-log-h) * 12); border: 1px solid var(--line-1); border-radius: var(--radius); background: var(--surface-1); overflow: hidden; box-sizing: content-box; }
-.fc-pr-log-row { display: grid; grid-template-columns: 148px minmax(0, 1fr) 150px; column-gap: var(--space-2); align-items: center; height: var(--fc-pr-log-h); padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
+.fc-pr-log-row { display: grid; grid-template-columns: 128px minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-2); align-items: center; height: var(--fc-pr-log-h); padding: 0 var(--space-2); color: var(--text-secondary); font-size: var(--fs-11); font-variant-numeric: tabular-nums; }
 .fc-pr-log-row > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .fc-pr-log-res { text-align: end; }
 .fc-pr-log-row.is-error { color: var(--danger-text); }
