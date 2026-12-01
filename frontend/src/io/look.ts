@@ -1,7 +1,7 @@
 import { api } from './api';
 import { hasWindowKey } from './window-key';
 
-export interface SavedLook { mode: string; dark: string; light: string; accent: string; title_field: string; saved: boolean }
+export interface SavedLook { mode: string; dark: string; light: string; accent: string; title_field: string; home: string; menus: string; dock: string; saved: boolean }
 export type LookPatch = Partial<Omit<SavedLook, 'saved'>>;
 
 const WAIT_MS = 250;

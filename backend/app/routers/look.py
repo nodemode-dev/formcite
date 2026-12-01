@@ -14,6 +14,9 @@ class LookPatch(BaseModel):
     light: str | None = None
     accent: str | None = None
     title_field: str | None = None
+    home: str | None = None
+    menus: str | None = None
+    dock: str | None = None
 
 
 @router.get("/look")
