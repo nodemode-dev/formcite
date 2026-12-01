@@ -65,28 +65,38 @@
   --space-2: 8px;
   --space-2h: 10px;
   --space-3: 12px;
+  --space-3h: 14px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
 
   --radius-hair: 2px;
+  --radius-xs: 3px;
   --radius-sm: 4px;
   --radius: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
+  --radius-xl: 12px;
   --radius-pill: 999px;
 
   --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --fs-9: 9px;
+  --fs-10: 10px;
   --fs-11: var(--text-xs);
   --fs-12: var(--text-sm);
   --fs-13: var(--text-nav);
   --fs-14: var(--text-md);
+  --fs-16: var(--text-lg);
+  --fs-18: 18px;
 
   --ctl-sm: 24px;
   --ctl-md: 28px;
   --ctl: 32px;
+  --ctl-lg: 36px;
+  --ctl-xl: 40px;
   --size-dot: 8px;
   --size-icon-sm: 14px;
   --size-icon: 16px;
@@ -116,21 +126,50 @@
   --line-2: var(--border-strong);
   --line-3: color-mix(in srgb, var(--border-strong) 60%, var(--text-muted));
 
+  --bg-input: var(--surface-2);
+  --bg-scrim: rgba(0, 0, 0, 0.6);
+  --surface-field: var(--bg-input);
+  --group-head: color-mix(in srgb, var(--sheet) 30%, #000000);
+  --ease-glass: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --accent-intensity: 1;
+  --accent-tint: color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-tint-strong: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+  --accent-line: color-mix(in srgb, var(--accent) 48%, var(--border-strong));
+  --accent-glow: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
+  --accent-ink: color-mix(in srgb, var(--accent) 80%, var(--text));
+
+  --glass-bg: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  --glass-border: color-mix(in srgb, var(--text) 16%, transparent);
+  --glass-highlight: color-mix(in srgb, var(--text) 12%, transparent);
+  --glass-filter: blur(40px) saturate(1.8);
+  --glass-shadow: 0 22px 56px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.25);
+
   --ok: #4ade80;
+  --ok-soft: #86efac;
   --warn: #fbbf24;
   --danger: #f87171;
   --danger-soft: #f87171;
   --danger-text: #fca5a5;
   --danger-fill: #dc2626;
+  --danger-fill-hover: #b91c1c;
+  --success-fill: #059669;
+  --success-fill-hover: #047857;
 
+  --z-under: -1;
   --z-base: 0;
   --z-raised: 100;
   --z-sticky: 200;
   --z-chrome: 300;
+  --z-dock: 350;
   --z-dropdown: 400;
+  --z-menu: var(--z-dropdown);
   --z-scrim: 500;
   --z-overlay: 600;
+  --z-modal: var(--z-overlay);
   --z-popover: 700;
+  --z-context: var(--z-popover);
   --z-toast: 800;
   --z-tooltip: 900;
   --z-debug: 1000;
