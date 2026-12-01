@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.15.0
+
+FormCite now builds into a desktop app for macOS, Windows and Linux, and the window gains a menu bar, a Home screen, Preferences in sections, a right-click menu on items, an agent dock, and three demo libraries with templates to start from.
+
+### New
+- **A menu bar** in the window: FormCite, File, Edit, View, Library and Help (and Window in the desktop app on Linux and Windows), with the keys shown beside each item. On a Mac the same list is the system menu bar, and Preferences has a Menus in Window switch for people who want it inside the window instead. A menu taller than the window scrolls, with a hint at the foot while there is more below.
+- **A right-click menu on an item row:** Open Attachment, Copy Citation, Copy Bibliography Entry and Move to Trash. The citation and the entry are made in the first common style (APA) and copied.
+- **Home**, the start screen: Add by identifier, Import a file and Choose a PDF in one place, with a drop area for a PDF, the counts of your items, unfiled items, collections and tags, and your newest collections to open. General in Preferences has Show Home at launch; turn it off and FormCite opens on Items. Home is also in the side panel and in the File menu.
+- **Preferences in sections:** a rail with General, Appearance, Network, Libraries and Agents, each section folding in place, and Menus on a Mac. Every setting that was there is still there, in the same words.
+- **An agent dock** (View, Agent Dock, or Ctrl+J, Cmd+J on a Mac): shell tabs that the engine starts on your computer, and a tab for Claude Code, Codex, Cursor or Antigravity when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open or use one. The dock asks no question of its own: an outside agent is still approved by pairing under Connections. Preferences, Agents has a switch to show the dock, and whether it is open is remembered with your library.
+- **Three demo libraries** in `demos/`: a thesis on urban heat (260 references), a history reading list (215) and a cell biology lab's methods library (240), each with collections, tags and notes, ready to open, and each also as a BibTeX file. The references are invented. `demos/README.md` says how to open one.
+- **Templates** in `templates/`: 41 citation styles to format with as your own style file, 40 of them unmodified from the Citation Style Language project (CC BY-SA 3.0, credited in `templates/CREDITS.md`), and 10 library starters with collections and tags already in place, for a thesis, a grant, a course, a systematic review and more.
+
+### Improved
+- **The Form look:** glass surfaces and the family's token names and layer order across the window, in dark and light and in every theme. Your theme, accent and the new Home, menu and dock choices are kept with the library and are on the first frame the window paints.
+
+### Fixed
+- **The desktop app could not be built, and no packaged FormCite had ever started.** The build stopped at its last step because the desktop tool it calls was never listed among the window's packages. Behind that, the engine inside the app had been packed with almost none of its own code, so it failed its own check on start. Its database schema files were left out as well, which would have given every library with no tables. On Windows the engine needed time zone data it did not carry. The build also used whichever Python was newest on the machine. All of that is fixed, and the desktop shell now finds the engine by a port it hands over, not by a line on the engine's console. A build now ends in a `.deb`, an `.rpm` and an AppImage on Linux; see "Checked for this version".
+- **A false error at start:** the window could show "The engine did not accept this window. Relaunch FormCite." although it had been accepted, and a window opened in a browser could lose its key and then be refused every change. The window now claims its key once, and every part waits for that one answer.
+- **Switching library left the old one's collections and tags** in the side panel. It now loads the new library's.
+- **The item list after a search** could show rows from the earlier search under the new count, for example "8 items" over ten rows, when the answer to a new search arrived before the old one had been cleared. The list now waits for the first page of its own search, ignores older answers, and holds no row past the count. The fault could not be made to happen on demand, so this follows the cause found in the code and the checks that followed it.
+- **The Needs a title view** had lost the line height of its rows. They have it again.
+- **On a Mac, if the system menu could not be built,** the window's own menu bar now opens in its place.
+- **Stopping the engine now closes the dock's tabs and their tokens** instead of leaving them to the next start.
+
+### Known issues
+- Each agent tab leaves a revoked token named after it, such as "Claude Code tab", in Connections after the tab closes. There is no way to delete one yet.
+- The right-click menu has no "Show in collection": the engine does not say which collections an item is in.
+- The Windows engine is frozen with no console window and the shell reads its port from the number it handed over; this is read and fixed in the code, not run.
+
+### Under the hood
+- The dock is the family's shared module, written out in `frontend/src/dock/`, with FormCite's own words, routes and token map in `dock-adapter.ts`; the engine side is `/api/terminal`, `/api/agent/status` and a consent bridge that answers no questions. New permissive packages are in `NOTICE.md`: `@xterm/xterm`, `@xterm/addon-fit`, `@tauri-apps/api`, `@tauri-apps/cli`, `ptyprocess`, `pywinpty` and `tzdata`.
+- `NOTICE.md` points to `templates/CREDITS.md` for the CC BY-SA styles.
+- The registry entry for formcompiler in `packaging/formcompiler/apps/formcite.json` is brought to this version, with the macOS minimum made explicit in the desktop configuration.
+- Checked for this version, on Linux x64, on 1 December 2026 (EST): the contract build (`./formcite install`, `install-desktop`, `desktop build --config`) from a fresh clone with Python 3.12; the style regression set, 12 of 12; the frozen engine's own check, its health answer, an APA citation formatted and a new library made with all its tables; a dock terminal echoing over its socket from the frozen engine; the `.deb`, `.rpm` and AppImage built, and the AppImage opened its window under a virtual display, claimed its key and stopped its engine on exit. The window was checked in headless Chrome at four times slower CPU: Home on the first frame, the bar row reserved before first paint with no layout shift, theme and look kept across an engine restart, the dock opening and closing without moving the panes, and the menus kept inside the window. Not run: any build or run on macOS or Windows (formcompiler's runners build those), the macOS system menu, and the Codex, Cursor and Antigravity tabs, since none of those programs is installed here.
+
 ## 0.14.0
 
 The desktop app starts, a copied library stands on its own, and an extension has searched a real FormCite.
