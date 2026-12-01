@@ -30,16 +30,14 @@ const RAIL_ICONS: Record<string, string> = {
   menus: `<svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M7 6.8h.01M10 6.8h.01"/></svg>`,
   agents: `<svg ${PS}><rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 12.5h.01M14.5 12.5h.01M9.5 15.5h5"/><circle cx="12" cy="4" r="1"/></svg>`,
 };
-const CHEV = `<svg ${PS}><path d="M7 10l5 5 5-5"/></svg>`;
-
 const railIcon = (id: string, size: number): string => (RAIL_ICONS[id] ? `<span class="icon" style="width:${size}px;height:${size}px" aria-hidden="true">${RAIL_ICONS[id]}</span>` : icon(id === 'appearance' ? 'sliders' : id === 'network' ? 'link' : 'library', size));
 
 interface PrSection { id: string; label: string; body: string }
 
 function section(s: PrSection): string {
-  return `<section class="fc-pr-sec" data-sec="${s.id}" aria-labelledby="fc-pr-h-${s.id}">
-    <button type="button" class="fc-pr-sechead" id="fc-pr-h-${s.id}" aria-expanded="true" aria-controls="fc-pr-b-${s.id}"><span class="fc-pr-secicon">${railIcon(s.id, 16)}</span><span class="fc-pr-seclabel">${s.label}</span><span class="fc-pr-chev" aria-hidden="true">${CHEV}</span></button>
-    <div class="fc-pr-secbody" id="fc-pr-b-${s.id}">${s.body}</div>
+  return `<section class="fc-pr-sec" data-sec="${s.id}" id="fc-pr-p-${s.id}" role="tabpanel" aria-labelledby="fc-pr-t-${s.id}" hidden>
+    <h3 class="fc-pr-sechead"><span class="fc-pr-secicon">${railIcon(s.id, 16)}</span><span class="fc-pr-seclabel">${s.label}</span></h3>
+    <div class="fc-pr-secbody">${s.body}</div>
   </section>`;
 }
 
@@ -75,15 +73,18 @@ function shell(withMenus: boolean): string {
     ...(withMenus ? [{ id: 'menus', label: 'Menus', body: group('Menu bar', `
       <div class="fc-pr-row" data-row="menus"><div class="fc-pr-text"><span class="fc-pr-label">Menus in Window</span><span class="fc-pr-hint">Takes effect at the next start.</span></div>${SWITCH}</div>
       <p class="fc-pr-note">Off puts FormCite's menus in the macOS menu bar at the top of the screen. On keeps them in a bar inside the window, as on Linux and Windows.</p>`) }] : []),
-    { id: 'agents', label: 'Agents', body: group('Agent dock', `
-      <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
-      <p class="fc-pr-note">The dock runs a coding agent in a terminal beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
+    { id: 'agents', label: 'Agents', body: group('Dock', `
+      <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the Agents button at the top left, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
+      <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
   ];
-  const tabs = sections.map((s) => `<button type="button" class="fc-pr-railtab" role="tab" aria-selected="false" data-go="${s.id}"><span class="fc-pr-tabicon">${railIcon(s.id, 16)}</span><span class="fc-pr-tablabel">${s.label}</span></button>`).join('');
+  const tabs = sections.map((s) => `<button type="button" class="fc-pr-railtab" role="tab" id="fc-pr-t-${s.id}" aria-controls="fc-pr-p-${s.id}" aria-selected="false" tabindex="-1" title="${s.label}" data-go="${s.id}"><span class="fc-pr-tabicon">${railIcon(s.id, 18)}</span><span class="fc-pr-tablabel">${s.label}</span></button>`).join('');
   return `
 <div class="fc-pr">
-  <nav class="fc-pr-rail" role="tablist" aria-label="Preference sections" aria-orientation="vertical">${tabs}</nav>
-  <div class="fc-pr-pages">${sections.map(section).join('')}</div>
+  <div class="fc-pr-rail"><nav class="fc-pr-nav" role="tablist" aria-label="Preference sections" aria-orientation="vertical">${tabs}</nav></div>
+  <div class="fc-pr-dlg" role="group" aria-labelledby="fc-pr-title">
+    <header class="fc-pr-head"><span class="fc-pr-headicon">${icon('settings', 16)}</span><h2 class="fc-pr-title" id="fc-pr-title">Preferences</h2></header>
+    <div class="fc-pr-pages">${sections.map(section).join('')}</div>
+  </div>
 </div>`;
 }
 
@@ -100,57 +101,38 @@ function libRow(l: LibraryInfo): HTMLElement {
   return row;
 }
 
-function mountRail(scroller: HTMLElement, root: HTMLElement): void {
+function mountRail(root: HTMLElement): void {
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-pr-railtab'));
   const secs = Array.from(root.querySelectorAll<HTMLElement>('.fc-pr-sec'));
-  let pinned = '';
-  let frame = 0;
-  const mark = (id: string): void => {
+  const pages = q<HTMLElement>(root, '.fc-pr-pages');
+  let shown = '';
+  const show = (id: string): void => {
+    if (id === shown || !secs.some((s) => s.dataset.sec === id)) return;
+    shown = id;
     for (const t of tabs) {
       const on = t.dataset.go === id;
       setClass(t, 'is-active', on);
       if (t.getAttribute('aria-selected') !== String(on)) t.setAttribute('aria-selected', String(on));
+      const index = on ? 0 : -1;
+      if (t.tabIndex !== index) t.tabIndex = index;
     }
-    for (const s of secs) setClass(s, 'is-current', s.dataset.sec === id);
-  };
-  const fold = (sec: HTMLElement, folded: boolean): void => {
-    setClass(sec, 'is-folded', folded);
-    const head = q<HTMLButtonElement>(sec, '.fc-pr-sechead');
-    if (head.getAttribute('aria-expanded') !== String(!folded)) head.setAttribute('aria-expanded', String(!folded));
-    setHidden(q<HTMLElement>(sec, '.fc-pr-secbody'), folded);
-  };
-  const spy = (): void => {
-    frame = 0;
-    if (pinned || !scroller.clientHeight) return;
-    const top = scroller.getBoundingClientRect().top;
-    let at = secs[0]?.dataset.sec ?? '';
-    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) at = secs[secs.length - 1]?.dataset.sec ?? at;
-    else for (const s of secs) if (s.getBoundingClientRect().top - top <= 48) at = s.dataset.sec ?? at;
-    mark(at);
+    for (const s of secs) setHidden(s, s.dataset.sec !== id);
+    if (pages.scrollTop !== 0) pages.scrollTop = 0;
   };
   root.addEventListener('click', (ev) => {
-    const t = ev.target instanceof Element ? ev.target : null;
-    const tab = t?.closest<HTMLButtonElement>('.fc-pr-railtab');
-    if (tab?.dataset.go) {
-      const sec = secs.find((s) => s.dataset.sec === tab.dataset.go);
-      if (!sec) return;
-      pinned = tab.dataset.go;
-      if (sec.classList.contains('is-folded')) fold(sec, false);
-      mark(pinned);
-      const y = sec.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 12;
-      scroller.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-      return;
-    }
-    const head = t?.closest<HTMLButtonElement>('.fc-pr-sechead');
-    const sec = head?.closest<HTMLElement>('.fc-pr-sec');
-    if (sec) fold(sec, !sec.classList.contains('is-folded'));
+    const tab = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('.fc-pr-railtab') : null;
+    if (tab?.dataset.go) show(tab.dataset.go);
   });
-  const release = (): void => { if (pinned) { pinned = ''; if (!frame) frame = requestAnimationFrame(spy); } };
-  scroller.addEventListener('wheel', release, { passive: true });
-  scroller.addEventListener('pointerdown', release);
-  scroller.addEventListener('keydown', release);
-  scroller.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(spy); }, { passive: true });
-  mark(secs[0]?.dataset.sec ?? '');
+  q(root, '.fc-pr-nav').addEventListener('keydown', (ev) => {
+    const at = tabs.findIndex((t) => t.dataset.go === shown);
+    const next = ev.key === 'ArrowDown' ? at + 1 : ev.key === 'ArrowUp' ? at - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : null;
+    if (next === null) return;
+    ev.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    show(tab.dataset.go ?? '');
+    tab.focus();
+  });
+  show(secs[0]?.dataset.sec ?? '');
 }
 
 function mountShellSwitches(root: HTMLElement): void {
@@ -170,7 +152,7 @@ function mountShellSwitches(root: HTMLElement): void {
 export function mountPreferences(engine: Engine, host: HTMLElement): void {
   mountOnce(host, shell(desktopMac()));
   const root = q<HTMLElement>(host, '.fc-pr');
-  mountRail(host, root);
+  mountRail(root);
   mountShellSwitches(root);
   mountDetailPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="detail"]'), engine);
   const theme = q<HTMLSelectElement>(root, '#fc-pr-theme');
