@@ -13,7 +13,7 @@ import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
 import { desktopMac, onShellPref, setMode, setShellPref, shellPref } from '../engine/preferences';
-import { matchesKeys, registerShellCommands } from '../engine/commands';
+import { matchesKeys, registerShellCommands, SHELL_COMMANDS } from '../engine/commands';
 import type { ViewId } from '../engine/library';
 import { HOME_ICON, mountHome } from './home';
 import { mountMenus, registerItemCommands } from './menus';
@@ -26,7 +26,7 @@ const SHELL = `
   <div class="fc-menubar-host" data-mount="menubar"></div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
-      <div class="fc-sb-head"><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
+      <div class="fc-sb-head"><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span><button type="button" class="fc-tt-btn fc-sb-dock" title="Agents" aria-label="Agent dock" aria-pressed="false">${icon('agent', 16)}</button></div>
       <div class="fc-pane-body">
         ${navItems()}
         <div class="fc-side-body" data-mount="side">
@@ -108,7 +108,11 @@ export function mountApp(engine: Engine): void {
   const root = document.documentElement;
   const dockOpen = (): boolean => root.getAttribute('data-ft-dock') === 'open';
   if (shellPref('dockShown') !== dockOpen()) { if (shellPref('dockShown')) dock.open(); else dock.close(); }
-  new MutationObserver(() => { if (shellPref('dockShown') !== dockOpen()) setShellPref('dockShown', dockOpen()); }).observe(root, { attributes: true, attributeFilter: ['data-ft-dock'] });
+  const dockBtn = q<HTMLButtonElement>(host, '.fc-sb-dock');
+  const pressDock = (): void => { const on = String(dockOpen()); if (dockBtn.getAttribute('aria-pressed') !== on) dockBtn.setAttribute('aria-pressed', on); };
+  pressDock();
+  dockBtn.addEventListener('click', () => engine.dispatch(SHELL_COMMANDS.dock));
+  new MutationObserver(() => { pressDock(); if (shellPref('dockShown') !== dockOpen()) setShellPref('dockShown', dockOpen()); }).observe(root, { attributes: true, attributeFilter: ['data-ft-dock'] });
   onShellPref((pref, on) => { if (pref === 'dockShown' && on !== dockOpen()) { if (on) dock.open(); else dock.close(); } });
   registerShellCommands(engine.commands, {
     home: () => openView('home'),
