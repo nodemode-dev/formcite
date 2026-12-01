@@ -16,6 +16,7 @@ if exist build\pyinstaller rmdir /s /q build\pyinstaller
 if exist dist-engine rmdir /s /q dist-engine
 set "WINDOWED=--noconsole"
 if "%FORMCITE_ENGINE_WINDOWED%"=="0" set "WINDOWED="
+set "PYTHONPATH=%ROOT%\backend"
 pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller ^
   --add-data "%ROOT%\frontend\dist;frontend_dist" ^
   --collect-submodules app --collect-data app --collect-submodules uvicorn ^
