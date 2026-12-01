@@ -19,6 +19,7 @@ import { HOME_ICON, mountHome } from './home';
 import { mountMenus, registerItemCommands } from './menus';
 import { mountDock } from '../dock-adapter';
 import { toast } from './toast';
+import { watchTrafficLights } from './traffic-lights';
 
 const SHELL = `
 <div class="fc-app">
@@ -155,6 +156,7 @@ export function mountApp(engine: Engine): void {
   mountTitles(engine, at('titles'));
   mountPreferences(engine, at('preferences'));
   engine.events.on('theme:changed', (theme) => setMode(theme));
+  watchTrafficLights();
   revealApp();
   void start(engine);
 }
