@@ -4,7 +4,7 @@ FormCite formats citations with `formcite_style`, a Rust module in `native/formc
 
 ## What is prebuilt, for which platforms
 
-The module targets pyo3's stable ABI (`abi3-py310` in `native/formcite-style/Cargo.toml`), so one wheel per platform serves every supported Python (the engine needs 3.12 or newer). A Linux x64 build here gave `formcite_style-0.10.0-cp310-abi3-manylinux_2_34_x86_64.whl`, 2,141,532 bytes; the glibc tag follows the machine that built it.
+The module targets pyo3's stable ABI (`abi3-py310` in `native/formcite-style/Cargo.toml`), so one wheel per platform serves every supported Python (the engine needs 3.12 or newer). The wheel's version is the crate's, which moves with the app's version at each release: a Linux x64 build at 0.14.0 gave `formcite_style-0.14.0-cp310-abi3-manylinux_2_34_x86_64.whl` (an earlier one at 0.10.0 was 2,141,532 bytes); the glibc tag follows the machine that built it.
 
 | Platform | Runner (as formcompiler names it) | In a release | In CI |
 | --- | --- | --- | --- |
