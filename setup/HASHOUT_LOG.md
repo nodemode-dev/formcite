@@ -423,3 +423,14 @@ Left out: `sync` and the `.agents/skills` mirror inside the repo, `agents/manife
 - logged: v0.11.0 · 2026-11-27
 
 Replaces the note above that said the style engine is not part of `install_all` and CI does not run it. The owner asked for the module "pre-built like nodemode-dev/formslot through nodemode-dev/formcompiler". formcompiler builds a Python-engine app with a Rust module in contract mode (its `apps/formrig.json`: `./formrig install` builds the maturin module, `desktop build` freezes the engine, no platform crosses), so FormCite follows that and formcompiler needs no maturin step: `freeze_backend` runs `build_style --wheel` (`maturin build --release --locked`, install the wheel, `python -m app.style.regression.run`, stop on any FAIL) and freezes with `--hidden-import formcite_style`, since the engine imports it through `importlib` where PyInstaller cannot see it. `FORMCITE_STYLE_KEEP=1` freezes the module already in the venv. Auto mode tries `$FORMCITE_STYLE_WHEELS`, `wheels/`, `native/formcite-style/dist/` with `pip install --no-index --find-links`, so pip, not FormCite, decides whether a wheel's tags fit; a wheel that does not fit falls through to a Rust build. `--soft` (what `install_all` passes) turns "no wheel and no Rust" into one line and exit 0, so an install without Rust still gives a working library with formatting off. `install_all` takes `--from-source` off the arguments before `oc_install`. The CI `style` job pins `dtolnay/rust-toolchain@stable` (as formslot's `ci.yml`) and `actions/upload-artifact` at formcompiler's `release.yml` pin.
+
+## The first contract build, run as formcompiler runs it {#contract-build-0-15-0}
+
+Run on Linux x64 (Ubuntu 24.04, glibc 2.39, rustc 1.97.0, Node 22, Python 3.12) in a fresh clone, with the commands formcompiler's `scripts/run_build.py` writes for a contract-mode app: `./formcite install`, `./formcite install-desktop`, `./formcite desktop build --config '<file>'`, under `bash -eo pipefail`. Each entry below is one failure or one fault found by reading, its cause, and the fix.
+
+### setup/freeze_backend(.bat) · the migrations were not in the frozen engine
+- refers-to: setup/freeze_backend and setup/freeze_backend.bat :: pyinstaller call, `--collect-data app`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:02 EST
+
+`--collect-submodules app` takes Python modules only. `app/store/db.py` reads its schema from `app/store/migrations/*.sql` beside itself (`MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"`), and those files were never in the frozen engine, so a packaged engine found no migrations and opened every library with no tables. `--selfcheck` only imports `app.main` and did not see it. `--collect-data app` puts every non-Python file under `app/` into the freeze (the two migrations and the style regression set).

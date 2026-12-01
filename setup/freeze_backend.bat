@@ -18,7 +18,7 @@ set "WINDOWED=--noconsole"
 if "%FORMCITE_ENGINE_WINDOWED%"=="0" set "WINDOWED="
 pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller ^
   --add-data "%ROOT%\frontend\dist;frontend_dist" ^
-  --collect-submodules app --collect-submodules uvicorn ^
+  --collect-submodules app --collect-data app --collect-submodules uvicorn ^
   --hidden-import formcite_style ^
   "%ROOT%\backend\formcite_engine.py" || exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
