@@ -72,12 +72,12 @@
     <td width="33%" valign="top">
       <h3>A window</h3>
       Items, Duplicates, Trash, Connections and Preferences views (<a href="docs/WINDOW.md"><code>docs/WINDOW.md</code></a>). It follows the system's light or dark theme. Stored PDFs open in FormPDF when it is installed, and other files in your system viewer.
-      <br><br>From 0.15.0: a menu bar in the window (on a Mac, the system menu bar), a right-click menu on the rows of the item list, a Home start screen, Preferences in the family's sections and the Form glass look.
+      <br><br>From 0.15.0: a menu bar in the window (on a Mac, the system menu bar, with Menus in Window to switch back), a right-click menu on the rows of the item list, a Home start screen with the ways to add references, Preferences in sections (General, Appearance, Network, Libraries and Agents) and the Form glass look.
     </td>
     <td width="33%" valign="top">
       <h3>Other apps and agents</h3>
       A cite service and an MCP server, both closed until you approve a token. The command line needs no engine.
-      <br><br>From 0.15.0: an agent dock in the window, with terminal tabs and Claude Code.
+      <br><br>From 0.15.0: an agent dock in the window, with terminal tabs and a Claude Code tab.
     </td>
   </tr>
 </table>
@@ -93,9 +93,9 @@ The details of each part are in [`docs/`](docs/README.md).
     <td width="33%" valign="top"><h4>Formats</h4>Opens: BibTeX · RIS · CSL-JSON · Saves: BibTeX · RIS · CSL-JSON · Styles: the engine's bundled names, or your own <code>.csl</code> file</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><h4>Window (from 0.15.0)</h4>Menu bar · Home · Preferences · Right-click menu on the item list · Form glass look in dark and light</td>
+    <td width="33%" valign="top"><h4>Window (from 0.15.0)</h4>Menu bar (File · Edit · View · Library · Help) · Home with Add by identifier, Import a file and Choose a PDF · Library counts and recent collections · Preferences in sections · Right-click menu on the item list · Form glass look in dark and light</td>
     <td width="33%" valign="top"><h4>Apps and agents</h4>Cite service · MCP server over stdio and local HTTP · Service tokens you approve and revoke · Write log · <code>./formcite agents install</code></td>
-    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Terminal tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed</td>
+    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Shell tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed · Codex, Cursor and Antigravity tabs when those are installed · Opens from View, or with Ctrl+J (Cmd+J on a Mac)</td>
   </tr>
 </table>
 
@@ -113,7 +113,7 @@ The window, the command line, the cite service and the MCP server all work on th
 - With a token, an app searches, reads and formats citations through the cite service at `/api/cite/v1` ([`docs/CITE_SERVICE.md`](docs/CITE_SERVICE.md)). Without one it gets no answer.
 - Agents use the MCP server: `./formcite mcp` (read-only unless you start it with `--allow-write`), or `POST /mcp` on the running engine with a token ([`docs/MCP.md`](docs/MCP.md)). `./formcite agents install` registers it with the agent clients it knows; `--dry-run` shows what it would write.
 - `./formcite cli service log` shows everything a token holder added.
-- From 0.15.0 the window has an agent dock: terminal tabs the engine starts on this computer, and a Claude Code tab with FormCite's tools when Claude Code is installed. Only the FormCite window can open one.
+- From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor or Antigravity when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
 
 See [`AGENTS.md`](AGENTS.md).
 
@@ -140,6 +140,7 @@ From 0.15.0 FormCite is built for macOS, Windows and Linux by [FormCompiler](htt
 
 Other files on a release: `SHA256SUMS.txt` has the checksum of every file, to confirm that a download arrived whole; `form-app.json` is the app's description card, which FormPortal reads; `formcite-skills-vX.Y.Z.zip` is the optional skill pack that teaches an agent program to use FormCite. Builds for Windows on Arm and Linux on Arm are not released yet.
 
+Needs macOS 10.13 or newer (the version the build targets; it has not been read back from a built app yet), Windows 10 or newer, or a Linux with glibc 2.35 or newer, such as Ubuntu 22.04.
 All FormCite builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
 ## Run it from source
