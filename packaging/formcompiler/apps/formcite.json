@@ -14,7 +14,7 @@
     "rust_targets": "",
     "rust_cache": ["src-tauri", "native/formcite-style"],
     "go": "",
-    "linux_packages": "",
+    "linux_packages": "libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file gstreamer1.0-plugins-base gstreamer1.0-plugins-good",
     "windows_msvc": false
   },
   "build": {
@@ -31,7 +31,16 @@
   },
   "setup": {"macos": "", "linux": "", "windows": ""},
   "post_build": {"macos": "", "linux": "", "windows": ""},
-  "artifacts": [],
+  "artifacts": [
+    "src-tauri/target/**/bundle/dmg/*.dmg",
+    "src-tauri/target/**/bundle/macos/*.app.tar.gz",
+    "src-tauri/target/**/bundle/appimage/*.AppImage",
+    "src-tauri/target/**/bundle/deb/*.deb",
+    "src-tauri/target/**/bundle/rpm/*.rpm",
+    "src-tauri/target/**/bundle/msi/*.msi",
+    "src-tauri/target/**/bundle/nsis/*-setup.exe",
+    "src-tauri/target/**/bundle/*/*.sig"
+  ],
   "extras": [],
   "assets": "",
   "notes": "",
@@ -47,7 +56,7 @@
     "licence": "GPL-3.0-only",
     "state": "prelaunch",
     "project_extensions": [],
-    "minimum_os": {"macos": "", "windows": "", "linux": ""}
+    "minimum_os": {"macos": "macOS 10.13", "windows": "Windows 10", "linux": "glibc 2.35"}
   },
-  "notes_for_owner": "Proposed from formcite 0.10.0; written in the FormCite repository under packaging/formcompiler and read by nothing there. Contract mode, as formrig: ./formcite install runs setup/install_all (the engine venv, the style engine, the frontend), install-desktop installs PyInstaller and checks the Tauri toolchain, and desktop build builds the frontend, freezes the engine and passes --config on to tauri build; formcite.bat has the same commands under cmd. The engine carries a native part, the Rust style module formcite_style (Hayagriva pinned =0.10.1, pyo3 abi3-py310), so every platform builds on its own runner. formcompiler needs no maturin step of its own: setup/freeze_backend (setup\\freeze_backend.bat on Windows) runs setup/build_style --wheel, which builds the module with maturin build --release --locked, installs that wheel into the engine venv, runs the style regression set (python -m app.style.regression.run, twelve cases) and stops the build unless every case passes, then freezes the engine with formcite_style as a hidden import. On macOS the frozen engine is a PyInstaller one-folder copied to src-tauri/engine and shipped as Resources/engine by src-tauri/tauri.macos.conf.json, signed by setup/freeze_backend when APPLE_SIGNING_IDENTITY is set; on Windows and Linux it is the one-file sidecar src-tauri/binaries/formcite-engine-<triple>. Ports 8330 (engine) and 5330 (window dev server). linux_packages is empty, which is Tauri 2's prerequisites. linux-arm64 is left out of platforms until a first build on ubuntu-22.04-arm passes; the app's own ci.yml already builds and gates the style wheel there. kind and summary must be checked against formportal's catalog/products.json, which was not readable when this was written. minimum_os is empty until it is read from the first built program (otool -l on the engine and the app, LC_BUILD_VERSION, minos), as formslot's entry says. Before the first run, give the read token access to nodemode-dev/formcite and let ci.yml pass on the compile commit."
+  "notes_for_owner": "Brought to 0.15.0 after the first full contract build (Linux x64, 2026-12-01): ./formcite install, ./formcite install-desktop, ./formcite desktop build --config <file> under bash -eo pipefail gave FormCite_<version>_amd64.deb, FormCite_<version>_amd64.AppImage and FormCite-<version>-1.x86_64.rpm, each with the engine sidecar formcite-engine in usr/bin; the AppImage opened its window under a virtual display, started the engine and stopped it on exit. linux_packages is Tauri 2's list plus file and the GStreamer base and good plugins, because tauri.conf.json bundles the media framework into the AppImage. minimum_os: linux is the glibc of formcompiler's ubuntu-22.04 runner (objdump -T of a build on a glibc 2.39 host asks for GLIBC_2.39 in the shell and GLIBC_2.14 in the engine's bootloader, so the shell's figure follows the build host); macos is bundle.macOS.minimumSystemVersion in tauri.conf.json, which run_build.py exports as MACOSX_DEPLOYMENT_TARGET; windows is Tauri 2 and Rust's floor. macOS and Windows were not built here. Earlier history: proposed from formcite 0.10.0; written in the FormCite repository under packaging/formcompiler and read by nothing there. Contract mode, as formrig: ./formcite install runs setup/install_all (the engine venv, the style engine, the frontend), install-desktop installs PyInstaller and checks the Tauri toolchain, and desktop build builds the frontend, freezes the engine and passes --config on to tauri build; formcite.bat has the same commands under cmd. The engine carries a native part, the Rust style module formcite_style (Hayagriva pinned =0.10.1, pyo3 abi3-py310), so every platform builds on its own runner. formcompiler needs no maturin step of its own: setup/freeze_backend (setup\\freeze_backend.bat on Windows) runs setup/build_style --wheel, which builds the module with maturin build --release --locked, installs that wheel into the engine venv, runs the style regression set (python -m app.style.regression.run, twelve cases) and stops the build unless every case passes, then freezes the engine with formcite_style as a hidden import. On macOS the frozen engine is a PyInstaller one-folder copied to src-tauri/engine and shipped as Resources/engine by src-tauri/tauri.macos.conf.json, signed by setup/freeze_backend when APPLE_SIGNING_IDENTITY is set; on Windows and Linux it is the one-file sidecar src-tauri/binaries/formcite-engine-<triple>. Ports 8330 (engine) and 5330 (window dev server). linux_packages is empty, which is Tauri 2's prerequisites. linux-arm64 is left out of platforms until a first build on ubuntu-22.04-arm passes; the app's own ci.yml already builds and gates the style wheel there. kind and summary must be checked against formportal's catalog/products.json, which was not readable when this was written. minimum_os is empty until it is read from the first built program (otool -l on the engine and the app, LC_BUILD_VERSION, minos), as formslot's entry says. Before the first run, give the read token access to nodemode-dev/formcite and let ci.yml pass on the compile commit."
 }
