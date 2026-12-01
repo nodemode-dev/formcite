@@ -68,6 +68,7 @@
   var inWindow = true;
   try { inWindow = !('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) || localStorage.getItem('formcite.menusInWindow') === '1'; } catch (e) { inWindow = true; }
   d.setAttribute('data-fc-menubar', inWindow ? 'window' : 'native');
+  if ('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) d.setAttribute('data-fc-lights', 'inset');
 })();
   </script>
   <link rel="stylesheet" href="/src/styles/tokens.css">

@@ -2,15 +2,19 @@ from app import net
 from app.record.normalize import normalize, validate
 from app.store.errors import Invalid, NotFound
 
+from . import arxiv_oai
 from .arxiv_atom import parse
 from .arxiv_id import base, clean
 from .arxiv_map import to_csl
 
 KIND = "arxiv"
 SERVICE = "arxiv"
-SERVICES = (SERVICE,)
+OAI_SERVICE = "arxiv-oai"
+SERVICES = (SERVICE, OAI_SERVICE)
 HOST = "export.arxiv.org"
+OAI_HOST = "oaipmh.arxiv.org"
 QUERY_URL = f"https://{HOST}/api/query"
+OAI_URL = f"https://{OAI_HOST}/oai"
 INTERVAL_SECONDS = 3.0
 
 net.register(
@@ -18,6 +22,13 @@ net.register(
     HOST,
     "Look up a preprint's title, authors, dates, abstract and categories by its arXiv identifier.",
     "https://info.arxiv.org/help/api/user-manual.html",
+    interval=INTERVAL_SECONDS,
+)
+net.register(
+    OAI_SERVICE,
+    OAI_HOST,
+    "Look up the same preprint record from arXiv's OAI-PMH service when arXiv's search API refuses or is busy.",
+    "https://info.arxiv.org/help/oa/index.html",
     interval=INTERVAL_SECONDS,
 )
 
@@ -32,13 +43,31 @@ def _pick(entries: list[dict], identifier: str) -> dict:
     raise NotFound(f"arXiv has no article with the identifier {identifier}.")
 
 
-def fetch(value: str) -> dict:
-    identifier = clean(value)
+def _from_oai(identifier: str, first: Exception) -> dict:
+    try:
+        text = net.fetch_text(OAI_SERVICE, OAI_URL, params={"verb": "GetRecord", "identifier": f"oai:arXiv.org:{base(identifier)}", "metadataPrefix": "arXiv"})
+    except net.NetworkOff:
+        raise first from None
+    except net.NetworkError as exc:
+        raise net.NetworkError(f"{first} The OAI service did not answer either: {exc}") from None
+    return arxiv_oai.parse(text, identifier)
+
+
+def _from_api(identifier: str) -> dict:
     answer = parse(net.fetch_text(SERVICE, QUERY_URL, params={"id_list": identifier, "max_results": "1"}))
     errors = [e for e in answer["entries"] if e["error"]]
     if errors:
         message = errors[0]["summary"] or "no message"
         raise Invalid(f"arXiv refused the identifier {identifier}: {message}.")
-    record = normalize(to_csl(_pick(answer["entries"], identifier), identifier))
+    return _pick(answer["entries"], identifier)
+
+
+def fetch(value: str) -> dict:
+    identifier = clean(value)
+    try:
+        entry = _from_api(identifier)
+    except net.NetworkError as exc:
+        entry = _from_oai(identifier, exc)
+    record = normalize(to_csl(entry, identifier))
     validate(record)
     return record

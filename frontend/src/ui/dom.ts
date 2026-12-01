@@ -123,11 +123,26 @@ export function reserve(el: HTMLElement, box: { width?: number; height?: number;
   if (box.aspect) el.style.aspectRatio = box.aspect;
 }
 
+const REVEAL_WAIT = 120;
+
+function twoFrames(): Promise<void> {
+  return new Promise((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    window.setTimeout(done, REVEAL_WAIT);
+  });
+}
+
 export function revealApp(): void {
   if (document.body.classList.contains('app-ready')) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  void twoFrames().then(() => {
+    if (document.body.classList.contains('app-ready')) return;
     document.body.classList.add('app-ready');
-  }));
+    if (!('__TAURI_INTERNALS__' in window)) return;
+    void twoFrames()
+      .then(() => import('@tauri-apps/api/core'))
+      .then((m) => m.invoke('app_ready'))
+      .catch(() => undefined);
+  });
 }
 
 export function mountOnce(host: HTMLElement, html: string): void {

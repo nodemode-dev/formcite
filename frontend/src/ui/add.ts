@@ -248,8 +248,8 @@ function mountIdentifier(adding: Adding, body: HTMLElement): HTMLElement {
 <section class="fc-add-sec" data-sec="id">
   <div class="fc-add-body">
     <div class="fc-add-field">
-      <label class="fc-add-label" for="fc-add-id">DOI, arXiv id, ISBN or PubMed ID</label>
-      <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="10.1000/xyz123, arXiv:2301.00001, PMID: 123">
+      <label class="fc-add-label" for="fc-add-id">Paste a DOI, arXiv id, ISBN or PubMed ID, or a link to one</label>
+      <input id="fc-add-id" class="fc-add-input" type="text" spellcheck="false" autocomplete="off" placeholder="arXiv:2402.06196, 10.1038/nature12373, ISBN 978-0-13-468599-1, PMID: 123">
     </div>
     <p class="fc-add-line" aria-live="polite"></p>
   </div>
@@ -272,5 +272,22 @@ function mountIdentifier(adding: Adding, body: HTMLElement): HTMLElement {
   q(s, '[data-act="preview"]').addEventListener('click', () => void run('preview'));
   q(s, '[data-act="add"]').addEventListener('click', () => void run('add'));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') void run('add'); });
+  input.addEventListener('input', () => {
+    const kind = identifierKind(input.value);
+    say(line, true, kind ? `${kind}. Press Enter to add it.` : '');
+  });
   return s;
+}
+
+const ID_KINDS: Array<[RegExp, string]> = [
+  [/^(?:arxiv\s*[:=]?\s*|(?:https?:\/\/)?(?:www\.|export\.)?arxiv\.org\/(?:abs|pdf)\/)?(?:\d{4}\.\d{4,5}|[a-z][a-z.-]*\/\d{7})(?:v\d+)?(?:\.pdf)?\/?$/i, 'An arXiv id'],
+  [/^(?:doi\s*[:=]?\s*|(?:https?:\/\/)?(?:dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+$/i, 'A DOI'],
+  [/^(?:pmid\s*[:=]?\s*|pubmed\s*[:=]?\s*|(?:https?:\/\/)?pubmed\.ncbi\.nlm\.nih\.gov\/)\d{1,8}\/?$/i, 'A PubMed ID'],
+  [/^(?:isbn(?:-1[03])?\s*[:=]?\s*)?(?:97[89][\s-]?)?\d[\d\s-]{7,14}[\dx]$/i, 'An ISBN'],
+];
+
+function identifierKind(text: string): string {
+  const t = text.trim();
+  if (!t) return '';
+  return ID_KINDS.find(([re]) => re.test(t))?.[1] ?? '';
 }
