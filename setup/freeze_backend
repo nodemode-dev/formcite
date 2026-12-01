@@ -34,7 +34,7 @@ pyinstaller --noconfirm --clean "$mode" --name formcite-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$FORMCITE_ROOT/frontend/dist${sep}frontend_dist" \
   --collect-submodules app --collect-data app --collect-submodules uvicorn \
-  --hidden-import formcite_style \
+  --hidden-import formcite_style --collect-data tzdata \
   "${extra[@]}" \
   "$FORMCITE_ROOT/backend/formcite_engine.py"
 if [ "$os" = macos ]; then

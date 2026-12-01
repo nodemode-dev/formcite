@@ -441,3 +441,10 @@ Run on Linux x64 (Ubuntu 24.04, glibc 2.39, rustc 1.97.0, Node 22, Python 3.12) 
 - logged: v0.15.0 · 2026-12-01 14:10 EST
 
 `desktop_build` runs `frontend/node_modules/.bin/tauri build`, but `frontend/package.json` never listed `@tauri-apps/cli` (FormVis's does; the port to FormCite dropped it). `install_desktop` ran `npm install` when the CLI was missing, which installs nothing new, and still printed "desktop toolchain ready", so every contract build stopped at the last step. The CLI is now a devDependency pinned at 2.12.5, the same release as `@tauri-apps/api` and the 2.12 line of the `tauri` crate in `Cargo.lock`, and `install_desktop` stops with a plain message when the CLI is still missing after `npm install`. The same commit carries the dock agent's `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 lines in the same two files, at the lead's request.
+
+### backend/requirements(_macos).txt, setup/freeze_backend(.bat) · the Windows engine could not start
+- refers-to: backend/requirements.txt :: `tzdata==2026.6`; backend/requirements_macos.txt :: `tzdata`; setup/freeze_backend(.bat) :: `--collect-data tzdata`
+- kind: fix (found by reading; Windows cannot run here)
+- logged: v0.15.0 · 2026-12-01 14:15 EST
+
+`app/service/writelog.py`, `app/net/calllog.py` and `app/service/store.py` build `ZoneInfo("America/New_York")` at import, and all three load with `app.main` (checked: they are in `sys.modules` after `import app.main`). Windows has no IANA time zone database, and Python's `zoneinfo` then needs the `tzdata` package, which was not installed. On Windows `import app.main` raised `ZoneInfoNotFoundError`, so `freeze_backend.bat`'s `--selfcheck` failed and the Windows build stopped; a source run on Windows failed the same way. `tzdata` is now a requirement on every platform (zoneinfo still prefers the system's data where there is some) and the freeze collects its data, which zoneinfo reads through `importlib.resources` where PyInstaller cannot see it.
