@@ -153,7 +153,7 @@ export function mountMenus(host: HTMLElement, run: (id: string) => void, isEnabl
   const src = makeSource(run, isEnabled);
   if (wantsNativeMenus()) {
     const native = new NativeMenus(src, () => MENUS, APP_MENU);
-    void native.build().catch(() => { new MenuBar(host, src, IN_WINDOW); bindKeys(src); });
+    void native.build().catch(() => { document.documentElement.dataset.fcMenubar = 'window'; new MenuBar(host, src, IN_WINDOW); bindKeys(src); });
     return;
   }
   new MenuBar(host, src, IN_WINDOW.filter((def) => (typeof def.items === 'function' ? def.items() : def.items).some((i) => i !== '-' && (typeof i !== 'string' || src.has(i)))));
