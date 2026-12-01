@@ -1,0 +1,26 @@
+{
+  "id": "grant",
+  "name": "Grant proposal",
+  "description": "Collections for a research grant: case for support, prior work, methods, impact and the team's own papers.",
+  "kind": "starter",
+  "collections": [
+    "Proposal",
+    "Case for support",
+    "State of the art",
+    "Methods and work plan",
+    "Impact",
+    "Team publications",
+    "Funder guidance"
+  ],
+  "tags": [
+    "background",
+    "preliminary data",
+    "competitor",
+    "impact",
+    "own work",
+    "must cite"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

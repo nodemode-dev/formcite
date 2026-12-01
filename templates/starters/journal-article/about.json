@@ -1,0 +1,25 @@
+{
+  "id": "journal-article",
+  "name": "Journal article",
+  "description": "Collections for one paper: introduction, methods, results, discussion and the target journal's guidance.",
+  "kind": "starter",
+  "collections": [
+    "Paper",
+    "Introduction",
+    "Methods",
+    "Results",
+    "Discussion",
+    "Reviewer requests",
+    "Journal guidance"
+  ],
+  "tags": [
+    "cited",
+    "to cite",
+    "reviewer 1",
+    "reviewer 2",
+    "figure"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

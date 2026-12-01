@@ -1,0 +1,23 @@
+{
+  "id": "policy-brief",
+  "name": "Policy brief",
+  "description": "Collections for a policy brief: evidence base, official documents, case studies and press.",
+  "kind": "starter",
+  "collections": [
+    "Brief",
+    "Evidence base",
+    "Official documents",
+    "Case studies",
+    "Press and commentary"
+  ],
+  "tags": [
+    "evidence",
+    "official",
+    "case study",
+    "press",
+    "contested"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

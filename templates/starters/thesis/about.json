@@ -1,0 +1,30 @@
+{
+  "id": "thesis",
+  "name": "Thesis or dissertation",
+  "description": "Collections for a thesis by chapter, with front matter, methods, data and a to-read shelf.",
+  "kind": "starter",
+  "collections": [
+    "Thesis",
+    "Introduction",
+    "Literature review",
+    "Methods",
+    "Results",
+    "Discussion",
+    "Conclusion",
+    "Data and software",
+    "To read",
+    "Cited"
+  ],
+  "tags": [
+    "to read",
+    "read",
+    "cited",
+    "key source",
+    "method",
+    "dataset",
+    "quote"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}
