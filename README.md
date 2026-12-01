@@ -34,6 +34,12 @@
   <a href="#what-formcite-sends-over-the-network">Network</a>
 </p>
 
+<p align="center">
+  <img src="assets/screens/items.webp" alt="FormCite's Items view in the dark theme, with the menu bar across the top, the Urban ecology collection open with 31 items, one reference selected in the list and its details at the right: type, title, two creators, date, container, volume, issue and pages" width="100%">
+  <br>
+  <sub>FormCite 0.15.0 on the Items view: the menu bar, the collections and tags at the left, the list, and the details of the selected reference at the right. The references in these captures are invented.</sub>
+</p>
+
 <br>
 
 <table>
@@ -81,6 +87,39 @@
     </td>
   </tr>
 </table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screens/bibliography.webp" alt="The Items view in the dark theme with the agent dock open along the foot of the window, its terminal showing the command line's APA result for four references: a citation line and the four bibliography entries beneath it" width="100%">
+      <br><sub>A bibliography in APA, printed by FormCite's command line in the agent dock's terminal.</sub>
+      <h3>Cite from the terminal</h3>
+      The dock runs the same command line you would use in any shell, on the same library.
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screens/home.webp" alt="FormCite's Home start screen in the dark theme: a drop area with the buttons Add by identifier, Import a file and Choose a PDF, four count cards and a row of recent collection cards" width="100%">
+      <br><sub>Home: the ways to add references, the library at a glance and recent collections.</sub>
+      <h3>Home</h3>
+      From 0.15.0. Add by identifier, import a file or choose a PDF, then pick up where you left off.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screens/preferences.webp" alt="FormCite's Preferences in the dark theme, with a rail listing General, Appearance, Network, Libraries and Agents, the Show Home at launch switch turned on and a grid of dark theme swatches under Appearance" width="100%">
+      <br><sub>Preferences in sections, with the dark theme swatches under Appearance.</sub>
+      <h3>Preferences</h3>
+      From 0.15.0. General, Appearance, Network, Libraries and Agents.
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screens/items-light.webp" alt="The Items view in the light theme, with the Urban ecology collection open, one reference selected and its details at the right" width="100%">
+      <br><sub>The Items view in the light theme.</sub>
+      <h3>Dark and light</h3>
+      The window follows the system's light or dark theme, or you pick one in Preferences.
+    </td>
+  </tr>
+</table>
+
+<sub>The captures show a sample library made for these pictures; its references are invented.</sub>
 
 The details of each part are in [`docs/`](docs/README.md).
 
