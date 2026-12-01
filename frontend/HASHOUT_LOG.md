@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.14.0
+Current build version: v0.15.0
 Last updated: 2026-11-26 (US Eastern) · window skeleton: shell, engine store, window key, health status
 
 ---
@@ -545,3 +545,7 @@ Cause, in `ItemListModel`: `reload()` started the fresh first page but kept `rea
 Fix: a `settled` flag, cleared by `reload()` and set only when the generation's fresh page lands. `ensure()` asks for nothing until then, so no page of a new query can land on the old cache. While the list is not settled, inserts and removals reload instead of committing over old rows, because `commit` also aborted the fresh page. Each load records the query it asked (`where()` as JSON). An answer is applied only when its generation, the generation's fresh query (`asked`) and the current query all match, so an older search can never write over a newer one. `trim()` drops cache entries and their `index` entries at or past the total after every new total (fresh, changed total, and `commit`), and rows an answer gives past its own total are not stored. Nothing in the DOM is rebuilt: `paint()` still hides pool rows past the total and recycles the rest in place. Removed lines, quoted: `if (!this.ready) return;` (first line of `ensure`, now `if (!this.ready || !this.settled) return;`), `const res = await fetchRows({ scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort, offset, limit }, ctl.signal);`, `if (gen !== this.generation) return;`, `res.rows.forEach((r, k) => { this.cache.set(res.offset + k, r); this.index.set(r.id, res.offset + k); });`.
 
 Checked (verified under throttling): the urban-heat demo (260 items), built window, CPU 4x, through the engine from source. A script typed 14 steps per round as fast as 5 to 10 ms per key: narrow to 5 or 6 results, clear, narrow again, backspace, retype. It scrolled to the bottom after every step, with network latency 0 and 250 ms, for 3 and 4 rounds. At every step no row was shown at an index at or past the status count. After each round settled, the count equalled the engine's total for the search box text and every shown row was in the engine's answer. The old build passed these runs too: the race needs a page of the new query to come back before the fresh page, which these runs did not hit, so the fault was not reproduced as a settled state here. With no search, a deep scroll still loaded rows 200 to 259; with `heat`, 140 rows to index 139, none pending; layout shift none.
+
+## src/ui/menu.ts · bar menus open under the bar's row {#src-menu-under-row}
+
+The independent check measured the bar menus' top at 36 while the menu bar row ends at 40: `MenuBar.open` opened each menu at its 24 px button's bottom plus 4, and the button is centred in the 40 px row, so the menu started inside the row (FORM-MENU-OVERLAP-FIX rule 1 and section 5). Right-click menus already used `barFloor()` (the row's bottom plus 4, 44). The bar now opens at the larger of the two, so both kinds share the same floor. Before: `b.menu.openUnder(r.left, r.bottom + 4);`.
