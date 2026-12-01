@@ -97,6 +97,13 @@ The icon paths are the donor's. The `icons/` folder is not in the repo, so `taur
 
 The owner supplied the official artwork on 2026-11-26; the six originals (1024 px, with alpha) are in `assets/brand/`. This set is made from `assets/brand/formcite_icon_dark.png` by resizing with a Lanczos filter: 32, 128, 256 (`128x128@2x.png`) and 512 (`icon.png`) px PNGs, `icon.ico` holding 16, 24, 32, 48, 64, 128 and 256 px, and `icon.icns` holding 16 to 1024 px. Nothing was redrawn. `tauri build` has still not been run here, so the set is unproven in a bundle. When the artwork changes, remake every file from the new original rather than editing one.
 
+### tauri.conf.json · bundle.macOS.minimumSystemVersion
+- refers-to: tauri.conf.json :: bundle.macOS.minimumSystemVersion
+- kind: rationale
+- logged: v0.15.0 · 2026-12-01 14:30 EST
+
+`10.13` is the value Tauri 2 used anyway when the field was absent, now written down so that one number is the app's stated minimum. formcompiler's `run_build.py` reads this field and exports it as `MACOSX_DEPLOYMENT_TARGET` for the whole build, so the shell, the maturin wheel of the style engine and the frozen engine are all built against it (the Python 3.12 that `actions/setup-python` installs on macOS is built for 10.13 as well; on Apple silicon every target is raised to 11.0 by the toolchain). The registry's `catalog.minimum_os.macos` says the same.
+
 ---
 
 ## tauri.macos.conf.json {#tauri-macos-conf-json}
