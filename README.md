@@ -201,6 +201,11 @@ In the window, Preferences lists every service with a switch for each. `./formci
 
 The data folder is `~/FormCite`; `FORMCITE_DATA_DIR` moves it.
 
+## Demos and templates
+
+- **Demos** ([`demos/`](demos/README.md)): three complete sample libraries, each with collections, tags and notes: a thesis on urban heat (260 references), a history reading list (215) and a cell biology lab's methods library (240). Each is ready to open, and each also comes as a BibTeX file you can import.
+- **Templates** ([`templates/`](templates/README.md)): 41 citation styles to format with as your own style file (`format --style-file`), 40 of them unmodified from the Citation Style Language project under CC BY-SA 3.0 ([`templates/CREDITS.md`](templates/CREDITS.md)). Also 10 library starters with collections and tags already in place, for a thesis, a grant, a course, a systematic review and more.
+
 > [!IMPORTANT]
 > **Status:** early. The library, the command line, the cite service and the MCP server work, and the window runs in a browser and in the desktop shell. The downloadable desktop apps are new in 0.15.0; [`CHANGELOG.md`](CHANGELOG.md) says what was run on which system.
 
