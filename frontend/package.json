@@ -14,6 +14,9 @@
     "preview": "vite preview",
     "check": "tsc --noEmit"
   },
+  "dependencies": {
+    "@tauri-apps/api": "2.12.5"
+  },
   "devDependencies": {
     "typescript": "7.0.2",
     "vite": "8.3.5"

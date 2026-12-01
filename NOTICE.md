@@ -35,6 +35,7 @@ Each component gets a row here with its license and its use before it is added.
 | maturin | a build tool; its license has not been read for this repository yet | building the style engine; not shipped |
 | typescript 7.0.2 | Apache-2.0 | building the window; not shipped |
 | vite 8.3.5 and what it pulls in (rolldown, postcss and others: MIT; lightningcss: MPL-2.0; picocolors: ISC; source-map-js: BSD-3-Clause; tslib: 0BSD) | MIT | building the window; not shipped |
+| @tauri-apps/api 2.12.5, pinned exactly; it pulls in no other package | Apache-2.0 OR MIT, read from the installed package's metadata | the macOS system menu in the desktop window (`frontend/src/ui/native-menu.ts`); loaded only inside the desktop shell, since 0.15.0 |
 | Tauri 2 with tauri-plugin-shell and tauri-plugin-dialog, fontdb, regex, serde, serde_json, windows-sys, objc2 and its companions | the same crates formtxt's shell uses; their licenses have not been read for this repository yet | desktop shell, which has not been compiled yet |
 
-The window has no runtime dependency and uses the system font stack.
+The window's one runtime dependency is @tauri-apps/api, for the macOS system menu; it uses the system font stack.
