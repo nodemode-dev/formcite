@@ -1,0 +1,25 @@
+{
+  "id": "book-project",
+  "name": "Book project",
+  "description": "Collections for a book by part and chapter, with permissions and archive material.",
+  "kind": "starter",
+  "collections": [
+    "Book",
+    "Part I",
+    "Part II",
+    "Part III",
+    "Archive material",
+    "Permissions",
+    "Epigraphs and quotations"
+  ],
+  "tags": [
+    "chapter draft",
+    "quotation",
+    "image",
+    "permission asked",
+    "permission granted"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

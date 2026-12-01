@@ -1,0 +1,28 @@
+{
+  "id": "systematic-review",
+  "name": "Systematic review",
+  "description": "Collections that follow a review from search results through screening to the included studies.",
+  "kind": "starter",
+  "collections": [
+    "Review",
+    "Search results",
+    "Title and abstract screening",
+    "Full text screening",
+    "Included",
+    "Excluded",
+    "Protocol and guidance"
+  ],
+  "tags": [
+    "include",
+    "exclude",
+    "maybe",
+    "duplicate",
+    "no full text",
+    "wrong population",
+    "wrong outcome",
+    "risk of bias"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

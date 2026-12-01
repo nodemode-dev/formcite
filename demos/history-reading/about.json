@@ -1,0 +1,16 @@
+{
+  "id": "history-reading",
+  "name": "Writing the past: a history reading list",
+  "description": "A seminar reading list on how history has been written: classic public-domain histories and 200 invented modern studies, by week and theme, with tags and notes.",
+  "kind": "demo",
+  "library_name": "Demo - History reading list",
+  "references": 215,
+  "collections": 10,
+  "notes": 30,
+  "licence": "GPL-3.0-only",
+  "credit": "Invented references written for FormCite by nodemode.ai; the classic histories are public-domain works, cited by their first editions. No DOI is given, so no reference points at a real work it does not describe.",
+  "files": {
+    "import": "references.bib",
+    "library": "library/library.sqlite"
+  }
+}

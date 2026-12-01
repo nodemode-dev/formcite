@@ -28,14 +28,28 @@ export class ItemListModel {
 
   reload(): void {
     this.generation++;
+    this.settled = false;
     for (const c of this.pending.values()) c.abort();
     this.pending.clear();
     this.spans.clear();
     void this.load(0, PAGE, true);
   }
 
+  private settled = false;
+
+  private asked = '';
+
+  private trim(): void {
+    for (const i of Array.from(this.cache.keys())) {
+      if (i < this.total) continue;
+      const r = this.cache.get(i);
+      this.cache.delete(i);
+      if (r && this.index.get(r.id) === i) this.index.delete(r.id);
+    }
+  }
+
   ensure(first: number, last: number): void {
-    if (!this.ready) return;
+    if (!this.ready || !this.settled) return;
     const lo = Math.max(0, first);
     const hi = Math.min(last, this.total - 1);
     let i = lo;
@@ -58,17 +72,21 @@ export class ItemListModel {
   private async load(offset: number, limit: number, fresh: boolean): Promise<void> {
     const gen = this.generation;
     const ctl = new AbortController();
+    const where = this.where();
+    const key = JSON.stringify(where);
+    if (fresh) this.asked = key;
     this.pending.set(offset, ctl);
     this.spans.set(offset, [ctl, limit]);
     if (fresh) this.sink.busy(true);
     try {
-      const res = await fetchRows({ scope: this.lib.scope, q: this.lib.query, sort: this.lib.sort, offset, limit }, ctl.signal);
-      if (gen !== this.generation) return;
-      if (fresh) { this.cache.clear(); this.index.clear(); }
-      res.rows.forEach((r, k) => { this.cache.set(res.offset + k, r); this.index.set(r.id, res.offset + k); });
+      const res = await fetchRows({ ...where, offset, limit }, ctl.signal);
+      if (gen !== this.generation || key !== this.asked || key !== JSON.stringify(this.where())) return;
+      if (fresh) { this.cache.clear(); this.index.clear(); this.settled = true; }
+      res.rows.forEach((r, k) => { if (res.offset + k < res.total) { this.cache.set(res.offset + k, r); this.index.set(r.id, res.offset + k); } });
       if (fresh || res.total !== this.total) {
         this.total = res.total;
         this.ready = true;
+        this.trim();
         this.lib.setCounts({ shown: res.total, total: res.total });
         this.sink.reset(res.total);
       }
@@ -93,6 +111,7 @@ export class ItemListModel {
     this.pending.clear();
     this.spans.clear();
     this.total = Math.max(0, total);
+    this.trim();
     this.lib.setCounts({ shown: this.total, total: this.total });
     this.sink.reset(this.total);
   }
@@ -111,6 +130,7 @@ export class ItemListModel {
 
   private async removeNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
+    if (!this.settled) { this.reload(); return; }
     const gen = this.generation;
     const gone = new Set<number>();
     const unseen: string[] = [];
@@ -143,6 +163,7 @@ export class ItemListModel {
 
   private async insertNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
+    if (!this.settled) { this.reload(); return; }
     const gen = this.generation;
     const fresh = Array.from(new Set(ids)).filter((id) => this.indexOf(id) < 0);
     if (!fresh.length) return;

@@ -147,6 +147,39 @@ export const prefs = {
   useLibrary,
 };
 
+export type ShellPref = 'homeAtLaunch' | 'menusInWindow' | 'dockShown';
+
+const SHELL_PREFS: Record<ShellPref, { key: string; fallback: boolean; send: (on: boolean) => Parameters<typeof saveLook>[0] }> = {
+  homeAtLaunch: { key: 'formcite.homeAtLaunch', fallback: true, send: (on) => ({ home: on ? 'launch' : 'off' }) },
+  menusInWindow: { key: 'formcite.menusInWindow', fallback: false, send: (on) => ({ menus: on ? 'window' : 'bar' }) },
+  dockShown: { key: 'formcite.dockShown', fallback: false, send: (on) => ({ dock: on ? 'shown' : 'hidden' }) },
+};
+const shellListeners = new Set<(pref: ShellPref, on: boolean) => void>();
+
+export function shellPref(pref: ShellPref): boolean {
+  const p = SHELL_PREFS[pref];
+  try {
+    const v = localStorage.getItem(p.key);
+    return v === null ? p.fallback : v === '1';
+  } catch {
+    return p.fallback;
+  }
+}
+
+export function setShellPref(pref: ShellPref, on: boolean): void {
+  const p = SHELL_PREFS[pref];
+  try { localStorage.setItem(p.key, on ? '1' : '0'); } catch (e) { console.error('[shell prefs] save failed:', e); }
+  saveLook(p.send(on));
+  for (const fn of shellListeners) fn(pref, on);
+}
+
+export function onShellPref(fn: (pref: ShellPref, on: boolean) => void): () => void {
+  shellListeners.add(fn);
+  return () => { shellListeners.delete(fn); };
+}
+
+export const desktopMac = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform);
+
 function moveLocalLookToEngine(): void {
   if (engineHasLook()) return;
   let found = false;

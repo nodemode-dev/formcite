@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.14.0
+Current build version: v0.15.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -423,3 +423,56 @@ Left out: `sync` and the `.agents/skills` mirror inside the repo, `agents/manife
 - logged: v0.11.0 · 2026-11-27
 
 Replaces the note above that said the style engine is not part of `install_all` and CI does not run it. The owner asked for the module "pre-built like nodemode-dev/formslot through nodemode-dev/formcompiler". formcompiler builds a Python-engine app with a Rust module in contract mode (its `apps/formrig.json`: `./formrig install` builds the maturin module, `desktop build` freezes the engine, no platform crosses), so FormCite follows that and formcompiler needs no maturin step: `freeze_backend` runs `build_style --wheel` (`maturin build --release --locked`, install the wheel, `python -m app.style.regression.run`, stop on any FAIL) and freezes with `--hidden-import formcite_style`, since the engine imports it through `importlib` where PyInstaller cannot see it. `FORMCITE_STYLE_KEEP=1` freezes the module already in the venv. Auto mode tries `$FORMCITE_STYLE_WHEELS`, `wheels/`, `native/formcite-style/dist/` with `pip install --no-index --find-links`, so pip, not FormCite, decides whether a wheel's tags fit; a wheel that does not fit falls through to a Rust build. `--soft` (what `install_all` passes) turns "no wheel and no Rust" into one line and exit 0, so an install without Rust still gives a working library with formatting off. `install_all` takes `--from-source` off the arguments before `oc_install`. The CI `style` job pins `dtolnay/rust-toolchain@stable` (as formslot's `ci.yml`) and `actions/upload-artifact` at formcompiler's `release.yml` pin.
+
+## The first contract build, run as formcompiler runs it {#contract-build-0-15-0}
+
+Run on Linux x64 (Ubuntu 24.04, glibc 2.39, rustc 1.97.0, Node 22, Python 3.12) in a fresh clone, with the commands formcompiler's `scripts/run_build.py` writes for a contract-mode app: `./formcite install`, `./formcite install-desktop`, `./formcite desktop build --config '<file>'`, under `bash -eo pipefail`. Each entry below is one failure or one fault found by reading, its cause, and the fix.
+
+### setup/freeze_backend(.bat) · the migrations were not in the frozen engine
+- refers-to: setup/freeze_backend and setup/freeze_backend.bat :: pyinstaller call, `--collect-data app`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:02 EST
+
+`--collect-submodules app` takes Python modules only. `app/store/db.py` reads its schema from `app/store/migrations/*.sql` beside itself (`MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"`), and those files were never in the frozen engine, so a packaged engine found no migrations and opened every library with no tables. `--selfcheck` only imports `app.main` and did not see it. `--collect-data app` puts every non-Python file under `app/` into the freeze (the two migrations and the style regression set).
+
+### setup/install_desktop(.bat) · there was no Tauri CLI to build with
+- refers-to: frontend/package.json :: devDependencies `@tauri-apps/cli`; setup/install_desktop and setup/install_desktop.bat :: the second tauri check
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:10 EST
+
+`desktop_build` runs `frontend/node_modules/.bin/tauri build`, but `frontend/package.json` never listed `@tauri-apps/cli` (FormVis's does; the port to FormCite dropped it). `install_desktop` ran `npm install` when the CLI was missing, which installs nothing new, and still printed "desktop toolchain ready", so every contract build stopped at the last step. The CLI is now a devDependency pinned at 2.12.5, the same release as `@tauri-apps/api` and the 2.12 line of the `tauri` crate in `Cargo.lock`, and `install_desktop` stops with a plain message when the CLI is still missing after `npm install`. The same commit carries the dock agent's `@xterm/xterm` 6.0.0 and `@xterm/addon-fit` 0.11.0 lines in the same two files, at the lead's request.
+
+### backend/requirements(_macos).txt, setup/freeze_backend(.bat) · the Windows engine could not start
+- refers-to: backend/requirements.txt :: `tzdata==2026.6`; backend/requirements_macos.txt :: `tzdata`; setup/freeze_backend(.bat) :: `--collect-data tzdata`
+- kind: fix (found by reading; Windows cannot run here)
+- logged: v0.15.0 · 2026-12-01 14:15 EST
+
+`app/service/writelog.py`, `app/net/calllog.py` and `app/service/store.py` build `ZoneInfo("America/New_York")` at import, and all three load with `app.main` (checked: they are in `sys.modules` after `import app.main`). Windows has no IANA time zone database, and Python's `zoneinfo` then needs the `tzdata` package, which was not installed. On Windows `import app.main` raised `ZoneInfoNotFoundError`, so `freeze_backend.bat`'s `--selfcheck` failed and the Windows build stopped; a source run on Windows failed the same way. `tzdata` is now a requirement on every platform (zoneinfo still prefers the system's data where there is some) and the freeze collects its data, which zoneinfo reads through `importlib.resources` where PyInstaller cannot see it.
+
+### setup/freeze_backend(.bat) · what the dock's terminals need in the freeze
+- refers-to: setup/freeze_backend :: `--hidden-import ptyprocess`, `--collect-submodules websockets`, the three `uvicorn.protocols.websockets` imports; setup/freeze_backend.bat :: the same with `--hidden-import winpty --collect-all winpty`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:20 EST
+
+The dock's terminal backend (`app/services/terminal.py`) imports `ptyprocess` on macOS and Linux and `winpty` (pywinpty) on Windows, and its `/api/terminal` route is a WebSocket. uvicorn picks its WebSocket implementation at run time by module name, and `websockets` loads its parts lazily, so PyInstaller sees none of it: a frozen engine would answer the terminal's upgrade with "Unsupported upgrade request". Asked for by the lead. On Windows `--collect-all winpty` is used in place of `--collect-binaries winpty`: it takes the binaries and also the helper programs pywinpty starts (`OpenConsole.exe`, `winpty-agent.exe`), which are neither modules nor libraries. `wsproto_impl` warns during analysis because `wsproto` is not installed; uvicorn's `auto` choice then uses `websockets`.
+
+### setup/freeze_backend(.bat) · the freeze took none of the app package
+- refers-to: setup/freeze_backend :: `PYTHONPATH=... pyinstaller`; setup/freeze_backend.bat :: `set "PYTHONPATH=%ROOT%\backend"`
+- kind: fix
+- logged: v0.15.0 · 2026-12-01 14:40 EST
+
+The run stopped at the frozen engine's own `--selfcheck`: `"app": "failed: ModuleNotFoundError(\"No module named 'app.routers.pair'\")"`, exit 1. PyInstaller prints `WARNING: collect_data_files - skipping data collection for module 'app' as it is not a package.` `--collect-submodules app` and `--collect-data app` are worked out while the spec runs, in a Python whose path is the venv's, not `backend/`: the `pyinstaller` command's own folder is first on its path, not the working directory, so `app` could not be imported there and both flags collected nothing (checked: `collect_submodules('app')` gives 0 modules without `backend/` on the path, 126 with it, and `collect_data_files('app')` 0 and 17). Only what `formcite_engine.py` imports by name was frozen; every router and service the registry loads through `importlib` was missing. So no frozen FormCite engine has ever started, on any platform; the 0.14.0 desktop run used the engine from source. `backend/` is now on `PYTHONPATH` for the freeze.
+
+### setup/lib.sh, backend/oc_install(.bat) · the build used whichever Python was newest
+- refers-to: setup/lib.sh :: fc_python; backend/oc_install :: the candidate loop; backend/oc_install.bat :: the two PY lines
+- kind: fix (found in the run log and by reading)
+- logged: v0.15.0 · 2026-12-01 14:45 EST
+
+The engine venv was made with the first of `python3.14 python3.13 python3.12 python3` that was 3.12 or newer (on Windows `py -3`, the newest registered Python, before `python`). formcompiler installs the Python its registry names (3.12) with `actions/setup-python` and puts it first on `PATH` as `python3` and `python`, but a runner that also has a newer Python (here 3.13; Homebrew's on the macOS images) built the engine with that one instead, so the frozen engine carried an interpreter nobody chose, and on macOS one built for the runner's own macOS rather than for the app's minimum. The run here froze Python 3.13.18. The Python on `PATH` is now tried first; the versioned names remain the fallback when it is older than 3.12. Removed orders, quoted: `for c in python3.14 python3.13 python3.12 python3 python; do` (oc_install), `for c in python3.14 python3.13 python3.12 python3; do` (lib.sh), and `py -3` before `python` (oc_install.bat).
+
+### The run after the fixes, and the registry entry
+- refers-to: packaging/formcompiler/apps/formcite.json :: toolchain.linux_packages, artifacts, catalog.minimum_os, notes_for_owner
+- kind: explainer
+- logged: v0.15.0 · 2026-12-01 14:50 EST
+
+With the fixes above, `desktop build` passed: the style regression set 12 of 12 against `formcite_style-*-cp310-abi3-manylinux_2_34_x86_64.whl`; the frozen engine's `--selfcheck` `"app": "ok"`; the frozen engine answered `/api/health`, formatted an APA citation through `/api/format/preview`, created a library at schema version 2, and echoed a command through a dock terminal over `/api/terminal/<id>/stream`; `tauri build` gave the `.deb`, `.rpm` and `.AppImage` with `usr/bin/formcite-engine` beside the shell. The AppImage, run with `--appimage-extract-and-run` under `xvfb-run`, started the engine, the window loaded and claimed its key, and the engine stopped when the app closed. The registry entry now lists the Tauri bundles as artifacts, the apt packages (Tauri's list, `file`, and the GStreamer base and good plugins that `bundleMediaFramework` needs on a clean runner) and the minimum systems: `glibc 2.35` (formcompiler's ubuntu-22.04 runner; this host's build asks for `GLIBC_2.39` because the host has it), `macOS 10.13` from `tauri.conf.json`, `Windows 10`.

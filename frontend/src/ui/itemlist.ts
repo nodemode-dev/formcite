@@ -163,6 +163,18 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     if (row?.dataset.id) lib.select(row.dataset.id);
   });
 
+  scroll.addEventListener('contextmenu', (ev) => {
+    const row = (ev.target as Element).closest<HTMLDivElement>('.fc-il-row');
+    const keyboard = !row && ev.button !== 2 && !!lib.selected;
+    const id = row?.dataset.id || (keyboard ? lib.selected : '');
+    if (!id) return;
+    ev.preventDefault();
+    lib.select(id);
+    const at = keyboard ? pool.find((p) => !p.hidden && p.dataset.id === id)?.getBoundingClientRect() : null;
+    const x = at ? at.left + 24 : ev.clientX, y = at ? at.bottom : ev.clientY;
+    void import('./menus').then((m) => m.openRowMenu(engine, id, x, y, keyboard));
+  });
+
   scroll.addEventListener('keydown', (ev) => {
     const cur = lib.selected ? model.indexOf(lib.selected) : -1;
     const page = Math.max(1, Math.floor(scroll.clientHeight / ROW_H) - 1);

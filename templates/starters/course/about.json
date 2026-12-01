@@ -1,0 +1,33 @@
+{
+  "id": "course",
+  "name": "Course reading list",
+  "description": "Collections for a twelve-week course, a core shelf and further reading.",
+  "kind": "starter",
+  "collections": [
+    "Course",
+    "Week 1",
+    "Week 2",
+    "Week 3",
+    "Week 4",
+    "Week 5",
+    "Week 6",
+    "Week 7",
+    "Week 8",
+    "Week 9",
+    "Week 10",
+    "Week 11",
+    "Week 12",
+    "Core texts",
+    "Further reading"
+  ],
+  "tags": [
+    "required",
+    "recommended",
+    "seminar",
+    "assessment",
+    "library copy"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

@@ -1,5 +1,5 @@
 .fc-panes[data-view="titles"] > .fc-view[data-pane="titles"] { display: grid; }
-.fc-tt { --tt-row: 112px; --tt-strip: 28px; --tt-sug-max: 260px; }
+.fc-tt { --tt-row: 112px; --tt-strip: 28px; --tt-sug-max: 260px; --rv-line: 24px; }
 .fc-tt-row { display: grid; grid-template-rows: var(--rv-line) var(--rv-btn) var(--tt-strip); row-gap: var(--space-1h); align-content: center; height: var(--tt-row); padding: 0 var(--space-4); border-bottom: 1px solid var(--line-0); box-sizing: border-box; contain: layout; }
 .fc-tt-known { color: var(--text-secondary); font-size: var(--fs-12); line-height: var(--rv-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-tt-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); margin: 0; }

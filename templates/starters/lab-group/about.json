@@ -1,0 +1,25 @@
+{
+  "id": "lab-group",
+  "name": "Lab group library",
+  "description": "Collections for a research group: techniques, protocols, the group's papers and a journal club shelf.",
+  "kind": "starter",
+  "collections": [
+    "Techniques",
+    "Imaging",
+    "Molecular",
+    "Analysis",
+    "Group papers",
+    "Protocols",
+    "Journal club"
+  ],
+  "tags": [
+    "protocol",
+    "reagent",
+    "software",
+    "journal club",
+    "group paper"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

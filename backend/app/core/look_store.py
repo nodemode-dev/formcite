@@ -13,8 +13,9 @@ MODES = ("system", "light", "dark")
 DARK = ("default", "studio", "night", "graphite", "midnight", "forest", "ember", "violet", "slate", "mono", "ocean", "rose", "terminal", "amoled", "contrast")
 LIGHT = ("default", "paper", "sand", "sage", "mist", "contrast")
 TITLE_FIELDS = ("fixed", "grow")
+CHOICES: dict[str, tuple[str, ...]] = {"home": ("launch", "off"), "menus": ("bar", "window"), "dock": ("shown", "hidden")}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed"}
+DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed", "home": "launch", "menus": "bar", "dock": "hidden"}
 
 _LOCK = threading.Lock()
 
@@ -34,6 +35,8 @@ def _clean(key: str, value: Any) -> str | None:
         return value if value in LIGHT else None
     if key == "title_field":
         return value if value in TITLE_FIELDS else None
+    if key in CHOICES:
+        return value if value in CHOICES[key] else None
     if key == "accent":
         return value.lower() if value == "" or HEX.match(value) else None
     return None

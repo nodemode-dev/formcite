@@ -30,11 +30,15 @@ fi
 [ "${FORMCITE_STYLE_KEEP:-0}" = 1 ] || "$FORMCITE_ROOT/setup/build_style" --wheel
 python -c "import formcite_style" 2>/dev/null || fc_die "the style engine module is not in backend/venv; the frozen engine would answer 503 on every format: run setup/build_style --wheel"
 rm -rf build/pyinstaller dist-engine
-pyinstaller --noconfirm --clean "$mode" --name formcite-engine \
+PYTHONPATH="$FORMCITE_ROOT/backend${PYTHONPATH:+:$PYTHONPATH}" pyinstaller --noconfirm --clean "$mode" --name formcite-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$FORMCITE_ROOT/frontend/dist${sep}frontend_dist" \
-  --collect-submodules app --collect-submodules uvicorn \
-  --hidden-import formcite_style \
+  --collect-submodules app --collect-data app --collect-submodules uvicorn \
+  --hidden-import formcite_style --collect-data tzdata \
+  --hidden-import ptyprocess --collect-submodules websockets \
+  --hidden-import uvicorn.protocols.websockets.websockets_impl \
+  --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \
+  --hidden-import uvicorn.protocols.websockets.wsproto_impl \
   "${extra[@]}" \
   "$FORMCITE_ROOT/backend/formcite_engine.py"
 if [ "$os" = macos ]; then

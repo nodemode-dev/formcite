@@ -1,9 +1,10 @@
 import type { Engine } from '../engine';
 import {
-  LOG_ROWS, chooseAccent, chooseTheme, currentAppearance, describeEntry, prefs, themeOptions, validContact,
+  LOG_ROWS, chooseAccent, chooseTheme, currentAppearance, describeEntry, desktopMac, onShellPref, prefs, setShellPref, shellPref, themeOptions, validContact,
+  type ShellPref,
 } from '../engine/preferences';
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
-import { delayedIndicator, el, escapeHtml, mountOnce, patchList, q, setChecked, setClass, setDisabled, setText, setValue } from './dom';
+import { delayedIndicator, el, escapeHtml, isMac, mountOnce, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
@@ -23,39 +24,66 @@ function themeList(): string {
   return `<div class="fc-pr-themes"><span class="fc-pr-label" id="fc-pr-all-label">All themes</span><ul class="fc-theme-list" role="listbox" tabindex="0" aria-labelledby="fc-pr-all-label">${rows}</ul><span class="fc-pr-hint">Picking one also switches the appearance to its kind.</span></div>`;
 }
 
-function shell(): string {
+const PS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"';
+const RAIL_ICONS: Record<string, string> = {
+  general: `<svg ${PS}><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/></svg>`,
+  menus: `<svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M7 6.8h.01M10 6.8h.01"/></svg>`,
+  agents: `<svg ${PS}><rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 12.5h.01M14.5 12.5h.01M9.5 15.5h5"/><circle cx="12" cy="4" r="1"/></svg>`,
+};
+const CHEV = `<svg ${PS}><path d="M7 10l5 5 5-5"/></svg>`;
+
+const railIcon = (id: string, size: number): string => (RAIL_ICONS[id] ? `<span class="icon" style="width:${size}px;height:${size}px" aria-hidden="true">${RAIL_ICONS[id]}</span>` : icon(id === 'appearance' ? 'sliders' : id === 'network' ? 'link' : 'library', size));
+
+interface PrSection { id: string; label: string; body: string }
+
+function section(s: PrSection): string {
+  return `<section class="fc-pr-sec" data-sec="${s.id}" aria-labelledby="fc-pr-h-${s.id}">
+    <button type="button" class="fc-pr-sechead" id="fc-pr-h-${s.id}" aria-expanded="true" aria-controls="fc-pr-b-${s.id}"><span class="fc-pr-secicon">${railIcon(s.id, 16)}</span><span class="fc-pr-seclabel">${s.label}</span><span class="fc-pr-chev" aria-hidden="true">${CHEV}</span></button>
+    <div class="fc-pr-secbody" id="fc-pr-b-${s.id}">${s.body}</div>
+  </section>`;
+}
+
+const group = (label: string, body: string): string => `<div class="fc-pr-group"><h4 class="fc-pr-glabel">${label}</h4>${body}</div>`;
+
+function shell(withMenus: boolean): string {
   const themes = themeOptions().map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join('');
+  const sections: PrSection[] = [
+    { id: 'general', label: 'General', body: group('Startup', `
+      <div class="fc-pr-row" data-row="home"><div class="fc-pr-text"><span class="fc-pr-label">Show Home at launch</span><span class="fc-pr-hint">Off opens FormCite on Items.</span></div>${SWITCH}</div>
+      <p class="fc-pr-note">Home holds the ways to add references and the library at a glance. Open it at any time from the side panel or with the Home command.</p>`) },
+    { id: 'appearance', label: 'Appearance', body: group('Theme', `
+      <div class="fc-pr-row" data-row="mode"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select><span class="fc-pr-hint" data-role="mode-hint"></span></div>
+      ${themeGrid('dark', 'Dark theme', DARK_THEMES)}
+      ${themeGrid('light', 'Light theme', LIGHT_THEMES)}
+      ${themeList()}
+      <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>`)
+      + group('Details pane', '<div class="fc-pref-slot" data-slot="detail"></div>') },
+    { id: 'network', label: 'Network', body: group('Lookups', `
+      <p class="fc-pr-note">FormCite connects to nothing unless you or an agent asks for a lookup. Every call is listed below.</p>
+      <div class="fc-pr-row" data-row="master"><div class="fc-pr-text"><span class="fc-pr-label">Allow network lookups</span><span class="fc-pr-hint" data-role="master-hint"></span></div>${SWITCH}</div>
+      <div class="fc-pr-services" data-role="services"><p class="fc-pr-empty" data-role="services-empty"></p></div>
+      <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-contact">Contact address</label><input class="fc-pr-input" id="fc-pr-contact" type="email" autocomplete="off" placeholder="you@example.org" spellcheck="false"></div>
+      <p class="fc-pr-hint fc-pr-line" data-role="contact-hint">Sent to the services that ask for a contact, and nowhere else.</p>`)
+      + group('Recent calls', `
+      <div class="fc-pr-row"><span class="fc-pr-label">The last ${LOG_ROWS} calls</span><button type="button" class="fc-btn" data-act="log-refresh">Refresh</button></div>
+      <ul class="fc-pr-log" data-role="log" aria-label="Recent network calls">${LOG_SLOTS}</ul>
+      <p class="fc-pr-error" data-role="net-error" role="alert"></p>`) },
+    { id: 'libraries', label: 'Libraries', body: group('Libraries in the data folder', `
+      <div class="fc-pr-libs" data-role="libs"><p class="fc-pr-empty" data-role="libs-empty"></p></div>
+      <form class="fc-pr-row" data-role="lib-form"><input class="fc-pr-input" type="text" name="name" placeholder="New library name" aria-label="New library name" autocomplete="off"><button type="submit" class="fc-btn">Create</button></form>
+      <p class="fc-pr-error" data-role="lib-error" role="alert"></p>`) },
+    ...(withMenus ? [{ id: 'menus', label: 'Menus', body: group('Menu bar', `
+      <div class="fc-pr-row" data-row="menus"><div class="fc-pr-text"><span class="fc-pr-label">Menus in Window</span><span class="fc-pr-hint">Takes effect at the next start.</span></div>${SWITCH}</div>
+      <p class="fc-pr-note">Off puts FormCite's menus in the macOS menu bar at the top of the screen. On keeps them in a bar inside the window, as on Linux and Windows.</p>`) }] : []),
+    { id: 'agents', label: 'Agents', body: group('Agent dock', `
+      <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
+      <p class="fc-pr-note">The dock runs a coding agent in a terminal beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
+  ];
+  const tabs = sections.map((s) => `<button type="button" class="fc-pr-railtab" role="tab" aria-selected="false" data-go="${s.id}"><span class="fc-pr-tabicon">${railIcon(s.id, 16)}</span><span class="fc-pr-tablabel">${s.label}</span></button>`).join('');
   return `
 <div class="fc-pr">
-  <section class="fc-pr-sec" data-sec="appearance" aria-labelledby="fc-pr-h-app">
-    <h3 class="fc-section-head" id="fc-pr-h-app">${icon('sliders', 14)}<span>Appearance</span></h3>
-    <div class="fc-pr-row" data-row="mode"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select><span class="fc-pr-hint" data-role="mode-hint"></span></div>
-    ${themeGrid('dark', 'Dark theme', DARK_THEMES)}
-    ${themeGrid('light', 'Light theme', LIGHT_THEMES)}
-    ${themeList()}
-    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>
-  </section>
-  <section class="fc-pr-sec" data-sec="detail" aria-labelledby="fc-pr-h-detail">
-    <h3 class="fc-section-head" id="fc-pr-h-detail">${icon('sliders', 14)}<span>Details pane</span></h3>
-    <div class="fc-pref-slot" data-slot="detail"></div>
-  </section>
-  <section class="fc-pr-sec" data-sec="network" aria-labelledby="fc-pr-h-net">
-    <h3 class="fc-section-head" id="fc-pr-h-net">${icon('link', 14)}<span>Network</span></h3>
-    <p class="fc-pr-note">FormCite connects to nothing unless you or an agent asks for a lookup. Every call is listed below.</p>
-    <div class="fc-pr-row" data-row="master"><div class="fc-pr-text"><span class="fc-pr-label">Allow network lookups</span><span class="fc-pr-hint" data-role="master-hint"></span></div>${SWITCH}</div>
-    <div class="fc-pr-services" data-role="services"><p class="fc-pr-empty" data-role="services-empty"></p></div>
-    <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-contact">Contact address</label><input class="fc-pr-input" id="fc-pr-contact" type="email" autocomplete="off" placeholder="you@example.org" spellcheck="false"></div>
-    <p class="fc-pr-hint fc-pr-line" data-role="contact-hint">Sent to the services that ask for a contact, and nowhere else.</p>
-    <div class="fc-pr-row"><span class="fc-pr-label">Recent calls</span><button type="button" class="fc-btn" data-act="log-refresh">Refresh</button></div>
-    <ul class="fc-pr-log" data-role="log" aria-label="Recent network calls">${LOG_SLOTS}</ul>
-    <p class="fc-pr-error" data-role="net-error" role="alert"></p>
-  </section>
-  <section class="fc-pr-sec" data-sec="libraries" aria-labelledby="fc-pr-h-lib">
-    <h3 class="fc-section-head" id="fc-pr-h-lib">${icon('library', 14)}<span>Libraries</span></h3>
-    <div class="fc-pr-libs" data-role="libs"><p class="fc-pr-empty" data-role="libs-empty"></p></div>
-    <form class="fc-pr-row" data-role="lib-form"><input class="fc-pr-input" type="text" name="name" placeholder="New library name" aria-label="New library name" autocomplete="off"><button type="submit" class="fc-btn">Create</button></form>
-    <p class="fc-pr-error" data-role="lib-error" role="alert"></p>
-  </section>
+  <nav class="fc-pr-rail" role="tablist" aria-label="Preference sections" aria-orientation="vertical">${tabs}</nav>
+  <div class="fc-pr-pages">${sections.map(section).join('')}</div>
 </div>`;
 }
 
@@ -72,9 +100,78 @@ function libRow(l: LibraryInfo): HTMLElement {
   return row;
 }
 
+function mountRail(scroller: HTMLElement, root: HTMLElement): void {
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-pr-railtab'));
+  const secs = Array.from(root.querySelectorAll<HTMLElement>('.fc-pr-sec'));
+  let pinned = '';
+  let frame = 0;
+  const mark = (id: string): void => {
+    for (const t of tabs) {
+      const on = t.dataset.go === id;
+      setClass(t, 'is-active', on);
+      if (t.getAttribute('aria-selected') !== String(on)) t.setAttribute('aria-selected', String(on));
+    }
+    for (const s of secs) setClass(s, 'is-current', s.dataset.sec === id);
+  };
+  const fold = (sec: HTMLElement, folded: boolean): void => {
+    setClass(sec, 'is-folded', folded);
+    const head = q<HTMLButtonElement>(sec, '.fc-pr-sechead');
+    if (head.getAttribute('aria-expanded') !== String(!folded)) head.setAttribute('aria-expanded', String(!folded));
+    setHidden(q<HTMLElement>(sec, '.fc-pr-secbody'), folded);
+  };
+  const spy = (): void => {
+    frame = 0;
+    if (pinned || !scroller.clientHeight) return;
+    const top = scroller.getBoundingClientRect().top;
+    let at = secs[0]?.dataset.sec ?? '';
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) at = secs[secs.length - 1]?.dataset.sec ?? at;
+    else for (const s of secs) if (s.getBoundingClientRect().top - top <= 48) at = s.dataset.sec ?? at;
+    mark(at);
+  };
+  root.addEventListener('click', (ev) => {
+    const t = ev.target instanceof Element ? ev.target : null;
+    const tab = t?.closest<HTMLButtonElement>('.fc-pr-railtab');
+    if (tab?.dataset.go) {
+      const sec = secs.find((s) => s.dataset.sec === tab.dataset.go);
+      if (!sec) return;
+      pinned = tab.dataset.go;
+      if (sec.classList.contains('is-folded')) fold(sec, false);
+      mark(pinned);
+      const y = sec.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 12;
+      scroller.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      return;
+    }
+    const head = t?.closest<HTMLButtonElement>('.fc-pr-sechead');
+    const sec = head?.closest<HTMLElement>('.fc-pr-sec');
+    if (sec) fold(sec, !sec.classList.contains('is-folded'));
+  });
+  const release = (): void => { if (pinned) { pinned = ''; if (!frame) frame = requestAnimationFrame(spy); } };
+  scroller.addEventListener('wheel', release, { passive: true });
+  scroller.addEventListener('pointerdown', release);
+  scroller.addEventListener('keydown', release);
+  scroller.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(spy); }, { passive: true });
+  mark(secs[0]?.dataset.sec ?? '');
+}
+
+function mountShellSwitches(root: HTMLElement): void {
+  const rows: Array<[string, ShellPref]> = [['home', 'homeAtLaunch'], ['menus', 'menusInWindow'], ['dock', 'dockShown']];
+  const boxes = new Map<ShellPref, HTMLInputElement>();
+  for (const [row, pref] of rows) {
+    const box = root.querySelector<HTMLInputElement>(`[data-row="${row}"] input`);
+    if (!box) continue;
+    box.setAttribute('aria-label', q(root, `[data-row="${row}"] .fc-pr-label`).textContent ?? '');
+    setChecked(box, shellPref(pref));
+    box.addEventListener('change', () => setShellPref(pref, box.checked));
+    boxes.set(pref, box);
+  }
+  onShellPref((pref, on) => { const box = boxes.get(pref); if (box) setChecked(box, on); });
+}
+
 export function mountPreferences(engine: Engine, host: HTMLElement): void {
-  mountOnce(host, shell());
+  mountOnce(host, shell(desktopMac()));
   const root = q<HTMLElement>(host, '.fc-pr');
+  mountRail(host, root);
+  mountShellSwitches(root);
   mountDetailPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="detail"]'), engine);
   const theme = q<HTMLSelectElement>(root, '#fc-pr-theme');
   const accent = q<HTMLInputElement>(root, '#fc-pr-accent');

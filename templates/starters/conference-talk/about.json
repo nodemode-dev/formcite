@@ -1,0 +1,21 @@
+{
+  "id": "conference-talk",
+  "name": "Conference talk or poster",
+  "description": "Collections for a talk or poster: the slides' sources, the abstract and the venue's earlier work.",
+  "kind": "starter",
+  "collections": [
+    "Talk",
+    "Abstract",
+    "Slides",
+    "Venue's earlier work",
+    "Follow-up"
+  ],
+  "tags": [
+    "on a slide",
+    "background",
+    "question from audience"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

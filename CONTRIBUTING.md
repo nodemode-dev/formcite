@@ -1,9 +1,8 @@
 # Contributing to FormCite
 
 Thank you for helping. FormCite aims to be a free, local-first personal research
-library, with everything kept on your own computer. It is a scaffold today: an engine
-skeleton, a window and a desktop shell, and not much more. It grows through real use
-and real contributions.
+library that runs in a browser or on the desktop and keeps your references on your own
+computer, and it gets there through real use and real contributions.
 
 ## Where to start
 
@@ -14,17 +13,22 @@ and real contributions.
 
 ## Setting up
 
-Clone the repository and run `./formcite_oc_install`, then `./formcite`. The first
-installs what the engine and the window need; the second starts both. The README has
-the details and the requirements.
+Clone the repository and run `./formcite install`, then `./formcite` (or
+`formcite.bat install` and `formcite.bat` on Windows). The first installs what the
+engine and the window need; the second starts both. `./formcite help` lists every
+command, and the README's "Run it from source" section has the details and the
+requirements.
 
 The code lives in:
 
 | Folder | What is there |
 | --- | --- |
-| `backend` | the engine (Python, FastAPI): the entry is `backend/formcite_engine.py`, and `GET /api/health` answers on `127.0.0.1:8330` |
-| `frontend` | the window (TypeScript, Vite): npm scripts `dev` (port 5330), `build`, `preview` and `check` |
+| `backend/app` | the engine (Python, FastAPI): the library store, lookups, the command line, the cite service and the MCP server; the entry is `backend/formcite_engine.py`, and `GET /api/health` answers on `127.0.0.1:8330` |
+| `native/formcite-style` | the citation style engine, a Rust module built on Hayagriva and made into a Python wheel with maturin |
+| `frontend/src` | the window (TypeScript, Vite): the command registry and store in `engine`, the views and panes in `ui`, the tokens and themes in `styles`; npm scripts `dev` (port 5330), `build`, `preview` and `check` |
 | `src-tauri` | the desktop shell (Rust, Tauri 2) |
+| `setup` | install, build, freeze and boot scripts behind `./formcite` |
+| `docs` | one page per part of the app |
 | `.github` | the CI workflow and the code owners |
 
 ## Before you open a pull request
@@ -38,18 +42,30 @@ python backend/formcite_engine.py &
 curl -fsS http://127.0.0.1:8330/api/health
 ```
 
-Stop the engine afterwards. CI runs a `window` job and an `engine` job on every pull
-request and on every push to `main`. It has no job for the desktop shell, so build
-that yourself if you change `src-tauri`.
+Stop the engine afterwards. If you change `native/formcite-style` or the code that
+calls it, build the style wheel and run its regression set too:
+
+```sh
+./setup/build_style --wheel
+(cd backend && python -m app.style.regression.run)
+```
+
+CI runs a `window` job, an `engine` job and a `style` job (the wheel built on macOS,
+Linux and Windows, then the regression set) on every pull request and on every push
+to `main`. It has no job for the desktop shell, so build that yourself if you change
+`src-tauri` (`./formcite desktop build`).
 
 - Keep each pull request to one change, and say in it what you ran and what you
   could not run.
 - Write commit subjects in Conventional Commits: `feat(window): ...`,
-  `fix(engine): ...`, `docs(...)`. Leave the version alone; a maintainer bumps it
-  when releasing.
+  `fix(engine): ...`, `docs(...)` (the history shows the scopes in use). Leave the
+  version alone; a maintainer bumps it when releasing.
 - Do not add tests unless the owner asks for them.
 - Keep the engine on loopback. [SECURITY.md](SECURITY.md) sets out what matters; a
   change that widens it is discussed in an issue first.
+- Every outbound connection goes through `backend/app/net`, to a service declared
+  there and described in [docs/NETWORK.md](docs/NETWORK.md). Nothing runs in the
+  background, and a new service is discussed in an issue first.
 - Code carries near-zero comments. Markdown has no em dash and no text has an emoji.
 - Every new dependency, binary, font or data file gets a row in `NOTICE.md` before
   it is used.
@@ -66,18 +82,22 @@ Reach them through issues and pull requests.
 
 ## How changes land
 
-Work reaches `main` only through a pull request from a working branch. Nobody pushes to `main` directly. A pull request merges when both CI jobs, `window` and `engine`, pass on an up-to-date branch and a maintainer has approved it after its last push. Pull requests are merged with a merge commit, never squashed and never rebased.
+Work reaches `main` only through a pull request, and nobody pushes to `main` directly. Contributors fork the repository and open a pull request into `main`; maintainers work from a branch of their own. A pull request merges when its CI jobs (`window`, `engine` and `style`) pass on an up-to-date branch and a maintainer has approved it after its last push. Pull requests are merged with a merge commit, never squashed and never rebased.
 
 ## Releases
 
-Packaging and releases are done by FormCompiler (`nodemode-dev/formcompiler`), not in this repository. No push from a contributor starts a release.
+A release is a version, and only a maintainer makes one: after the version is bumped on
+`main`, a maintainer cuts a `compile_vX.Y.Z` branch, and formcompiler
+(`nodemode-dev/formcompiler`) builds every platform and publishes them together. No
+push from a contributor starts a release.
 
 ## Licensing
 
 FormCite is licensed under the GNU General Public License v3.0 only
 ([LICENSE](LICENSE), SPDX `GPL-3.0-only`). By contributing, you agree that your
-contribution is licensed under the same terms. Only add code you have the right to
-contribute, and name any third-party code and its license in the pull request.
+contribution is licensed under GPL-3.0-only, the same terms. Only add code you have
+the right to contribute under them, and name any third-party code and its license in
+the pull request.
 
 ## Patents and other people's IP
 

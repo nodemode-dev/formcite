@@ -1,0 +1,21 @@
+{
+  "id": "teaching-portfolio",
+  "name": "Teaching portfolio",
+  "description": "Collections for teaching practice: pedagogy, assessment, course design and evidence.",
+  "kind": "starter",
+  "collections": [
+    "Pedagogy",
+    "Assessment",
+    "Course design",
+    "Evidence and feedback"
+  ],
+  "tags": [
+    "active learning",
+    "assessment",
+    "inclusion",
+    "feedback"
+  ],
+  "licence": "GPL-3.0-only",
+  "credit": "Written for FormCite by nodemode.ai",
+  "file": "library.sqlite"
+}

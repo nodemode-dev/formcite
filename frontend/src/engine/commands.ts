@@ -1,7 +1,38 @@
 export interface Command {
   id: string;
   title: string;
+  keys?: string;
   run(args: unknown): void;
+}
+
+export interface ShellHooks {
+  home(): void;
+  preferences(): void;
+  toggleDock(): void;
+  toggleMenusInWindow(): void;
+}
+
+export const SHELL_COMMANDS = {
+  home: 'app.home',
+  preferences: 'app.preferences',
+  dock: 'view.dock',
+  menusInWindow: 'view.menus-in-window',
+} as const;
+
+export function registerShellCommands(commands: CommandRegistry, hooks: ShellHooks): void {
+  commands.register({ id: SHELL_COMMANDS.home, title: 'Home', run: () => hooks.home() });
+  commands.register({ id: SHELL_COMMANDS.preferences, title: 'Preferences...', keys: 'Mod+,', run: () => hooks.preferences() });
+  commands.register({ id: SHELL_COMMANDS.dock, title: 'Agent Dock', run: () => hooks.toggleDock() });
+  commands.register({ id: SHELL_COMMANDS.menusInWindow, title: 'Menus in Window', run: () => hooks.toggleMenusInWindow() });
+}
+
+export function matchesKeys(e: KeyboardEvent, keys: string): boolean {
+  const parts = keys.split('+');
+  const key = parts.pop() ?? '';
+  const mod = parts.includes('Mod');
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const modDown = mac ? e.metaKey : e.ctrlKey;
+  return e.key === key && modDown === mod && e.shiftKey === parts.includes('Shift') && e.altKey === parts.includes('Alt') && (mac ? !e.ctrlKey : !e.metaKey);
 }
 
 export class CommandRegistry {

@@ -27,17 +27,26 @@ async function exchange(body?: { code: string }): Promise<string> {
   }
 }
 
-export async function loadWindowKey(): Promise<boolean> {
-  if (key) return true;
+let pending: Promise<boolean> | null = null;
+
+async function claim(): Promise<boolean> {
   const code = takeLaunchCode();
   if (code) {
     launched = true;
-    key = await exchange({ code });
+    const got = await exchange({ code });
+    if (got) key = got;
     return key !== '';
   }
-  if (launched) return false;
-  key = await exchange();
+  if (launched) return key !== '';
+  const got = await exchange();
+  if (got) key = got;
   return key !== '';
+}
+
+export function loadWindowKey(): Promise<boolean> {
+  if (key) return Promise.resolve(true);
+  pending ??= claim().finally(() => { pending = null; });
+  return pending;
 }
 
 export const hasWindowKey = (): boolean => key !== '';

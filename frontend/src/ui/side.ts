@@ -502,6 +502,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   ev.on('collections:changed', refreshTotals);
   ev.on('collections:changed', refreshCollections);
   ev.on('tags:changed', refreshTags);
+  ev.on('library:switched', refreshAll);
   document.addEventListener('keydown', (e) => {
     const input = e.target instanceof HTMLInputElement && e.target.classList.contains('fc-dt-tag-input') ? e.target : null;
     if (input && e.key === 'Enter' && !e.isComposing) addPendingTag(pane, input.value);

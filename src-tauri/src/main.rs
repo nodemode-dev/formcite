@@ -195,9 +195,10 @@ fn main() {
                 None => app.shell().sidecar("formcite-engine").map_err(|_| engine_start::Failure::Missing),
             };
             let code = engine_start::launch_code();
+            let engine_port = engine_start::free_port();
             let started = engine.and_then(|engine| {
                 engine
-                    .env("FORMCITE_ENGINE_PORT", "0")
+                    .env("FORMCITE_ENGINE_PORT", engine_port.to_string())
                     .env(engine_start::PARENT_ENV, std::process::id().to_string())
                     .env(engine_start::SHELL_ENV, std::process::id().to_string())
                     .env("FORMCITE_LAUNCH_CODE", &code)
@@ -219,6 +220,7 @@ fn main() {
                 let pattern = regex::Regex::new(r"http://127\.0\.0\.1:(\d+)").unwrap();
                 let (tx, mut events) = tauri::async_runtime::channel::<EngineStep>(64);
                 let late = tx.clone();
+                engine_start::announce_when_listening(engine_port, tx.clone());
                 tauri::async_runtime::spawn(async move {
                     while let Some(event) = rx.recv().await {
                         if tx.send(Ok(event)).await.is_err() {
