@@ -8,6 +8,7 @@ import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
 import { mountItemList } from './itemlist';
 import { mountPreferences, openPreferences } from './preferences';
+import { DETAIL_START } from './start';
 import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
@@ -55,7 +56,7 @@ const SHELL = `
     </section>
     <aside class="fc-pane fc-detail" aria-label="Item details">
       <h2 class="fc-pane-head">${icon('panelRight', 14)}<span>Details</span></h2>
-      <div class="fc-pane-body" data-mount="detail"><p class="fc-empty fc-empty-center">No item selected.</p></div>
+      <div class="fc-pane-body" data-mount="detail">${DETAIL_START}</div>
     </aside>${CONNECTIONS_PANE}
     <section class="fc-pane fc-view" data-pane="duplicates" aria-label="Duplicates">
       <h2 class="fc-pane-head">${icon('duplicates', 14)}<span>Duplicates</span></h2>
