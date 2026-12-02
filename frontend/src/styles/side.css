@@ -14,7 +14,7 @@
 .fc-side > .fc-pane-body { display: flex; flex-direction: column; overflow: hidden; }
 .fc-side > .fc-pane-body > .fc-nav { flex: none; }
 .fc-side-pane { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.fc-side-pane > .fc-section { flex: 0 1 auto; display: grid; grid-template-rows: var(--fc-section-head-h) minmax(0, 1fr); min-height: calc(var(--fc-section-head-h) + var(--fc-side-row-h) * 3); padding-bottom: var(--space-1); }
+.fc-side-pane > .fc-section { flex: none; display: grid; grid-template-rows: var(--fc-section-head-h) minmax(0, 1fr); min-height: calc(var(--fc-section-head-h) + var(--fc-side-row-h) * 3); max-height: calc(var(--fc-section-head-h) + var(--fc-side-row-h) * 6 + var(--space-1)); padding-bottom: var(--space-1); }
 .fc-side-pane > .fc-section + .fc-section { border-top: 1px solid var(--line-0); }
 .fc-side-pane > .fc-section.is-shut { flex: none; grid-template-rows: var(--fc-section-head-h); min-height: 0; padding-bottom: 0; }
 .fc-side-pane > .fc-section.is-shut > .fc-side-scroll { display: none; }

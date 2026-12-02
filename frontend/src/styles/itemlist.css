@@ -62,6 +62,7 @@
 .fc-il-col.is-desc .fc-il-arrow { transform: none; }
 
 .fc-il-error { position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised); height: var(--il-error-h); margin: 0; background: var(--sheet); pointer-events: none; padding: 0 var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--danger-text); font-size: var(--fs-11); line-height: var(--il-error-h); }
+.fc-il-error:empty { visibility: hidden; }
 
 .fc-il-scroll { position: relative; overflow-y: auto; overflow-x: hidden; outline: none; contain: strict; }
 .fc-il-spacer { position: relative; height: 0; contain: layout; }
@@ -95,7 +96,7 @@
   .fc-il-head > :nth-child(5), .fc-il-row > :nth-child(5) { visibility: hidden; padding: 0; overflow: hidden; }
 }
 
-.fc-start { --fc-start-w: 440px; container: fc-start / inline-size; display: grid; place-items: center; padding: var(--space-6) var(--space-4); color: var(--text-secondary); font-size: var(--fs-13); text-align: center; pointer-events: none; }
+.fc-start { --fc-start-w: 440px; container: fc-start / inline-size; display: grid; place-items: start center; align-content: start; padding: var(--space-8) var(--space-4) var(--space-6); color: var(--text-secondary); font-size: var(--fs-13); text-align: center; pointer-events: none; }
 .fc-start[hidden] { display: none; }
 .fc-start-box { display: grid; justify-items: center; row-gap: var(--space-3); width: min(100%, var(--fc-start-w)); pointer-events: auto; }
 .fc-start-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; margin-bottom: var(--space-1); border: 1px solid var(--line-2); border-radius: var(--radius-lg); background: radial-gradient(120% 120% at 0% 0%, var(--accent-wash), transparent 60%), var(--surface-raised); color: var(--accent-color); box-shadow: var(--shadow-inset-hl); }

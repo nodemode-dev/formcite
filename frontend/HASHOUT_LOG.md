@@ -682,3 +682,16 @@ Checked (verified under throttling, CPU 4x, headless Chrome, production build se
 - The sidebar body is 792 of 792 and 692 of 692. The nav top stays at 84 after scrolling Tags to the end and clicking the last tag.
 - Collections shows 272 of 336 px and Tags 182 of 228 at 1440; Collections 213 of 336 and Tags 141 of 228 at 1280. With Collections shut, Tags shows all 228.
 - Shut stays shut after a reload. Layout shift is 0 on load and on reload with a section shut. The only entry is opening a section by hand (0.017 to 0.019, `hadRecentInput` true), where the other section moves by design.
+
+## src/styles/itemlist.css, src/styles/side.css · the dock opens and closes with no layout shift {#src-dock-zero-shift}
+
+New in v0.15.2 (2026-12-01, EST), lead, taken over from layout for verify's V1 (standard line 6). Verify measured a layout shift on every toggle of the agent dock on Items, from three sources:
+- **The details pane's empty state re-centred** in the shorter pane: `.fc-start` used `place-items: center`, so `.fc-start-box` moved from y 299 to 159. Shifts of 0.027 to 0.039. It now sits at the top with fixed padding: `place-items: start center; align-content: start; padding: var(--space-8) var(--space-4) var(--space-6)`.
+- **The list's empty error line moved with the list's bottom edge:** `.fc-il-error` is bottom-anchored and painted even when empty (0.002 to 0.005, already in 0.15.1). It is now `visibility: hidden` while empty (`.fc-il-error:empty`), so it neither paints nor counts.
+- **The sidebar's Collections and Tags were re-shared** when the dock shortened the sidebar, because each `.fc-side-pane > .fc-section` was `flex: 0 1 auto`, and the Tags section moved (0.002 to 0.010). Each section now has a fixed size, `flex: none`, with its height capped at the head plus six rows (204 px). Content past that scrolls inside the section, as before, and the dock covers the sidebar's foot instead of reflowing it.
+
+Measured with verify's script `/tmp/fc152v/dockcls.py` on a build of this tree, CPU 4x, stand-in macOS shell, urban-heat demo, at 1440 by 900 and 1280 by 800, with nothing selected, an item selected and Home: 0 on every open and every close. The sidebar fits at both sizes: the pane body is 832 of 832 and 732 of 732. The sections start at y 309 and 513, 204 px each, and Collections (336 in 168) and Tags (228 in 167) scroll inside.
+
+Before, quoted:
+- `.fc-start { ... display: grid; place-items: center; padding: var(--space-6) var(--space-4); ... }`
+- `.fc-side-pane > .fc-section { flex: 0 1 auto; ... }`
