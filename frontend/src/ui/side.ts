@@ -16,6 +16,42 @@ const SIDE_ICONS: Record<string, string> = {
   tag: `<svg ${S}><path d="M3.5 12.1V5.5a2 2 0 0 1 2-2h6.6l8.4 8.4a2 2 0 0 1 0 2.8l-5.8 5.8a2 2 0 0 1-2.8 0z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>`,
 };
 
+const OPEN_KEY = 'formcite.side.open';
+const CHEVRON = `<span class="icon fc-section-chevron" aria-hidden="true"><svg ${S}><path d="M7 10l5 5 5-5"/></svg></span>`;
+
+function readOpen(): Record<string, boolean> {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) || 'null') as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, boolean>) : {};
+  } catch { return {}; }
+}
+
+function saveOpen(id: string, open: boolean): void {
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify({ ...readOpen(), [id]: open })); } catch (e) { console.error('[side] save failed:', e); }
+}
+
+function foldable(sec: HTMLElement): void {
+  const id = sec.dataset.section ?? '';
+  const head = q(sec, '.fc-section-head');
+  const body = el(`<div class="fc-side-scroll" id="fc-side-${id}"></div>`);
+  body.append(...Array.from(sec.children).filter((c) => c !== head));
+  sec.append(body);
+  const open = readOpen()[id] !== false;
+  const btn = el<HTMLButtonElement>(`<button type="button" class="fc-section-toggle" aria-expanded="${open}" aria-controls="fc-side-${id}">${CHEVRON}</button>`);
+  btn.append(...Array.from(head.childNodes));
+  head.append(btn);
+  setClass(sec, 'is-shut', !open);
+}
+
+function toggleSection(btn: HTMLElement): void {
+  const sec = btn.closest<HTMLElement>('.fc-section');
+  if (!sec) return;
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  setClass(sec, 'is-shut', !open);
+  saveOpen(sec.dataset.section ?? '', open);
+}
+
 function sideIcon(name: string): string {
   return `<span class="icon fc-side-icon" aria-hidden="true">${SIDE_ICONS[name]}</span>`;
 }
@@ -452,12 +488,16 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   setText(tagMsg, '');
   const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
   tagMsg.before(tags);
+  foldable(collSec);
+  foldable(tagSec);
 
   const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set(), want: { coll: 0, tags: 0 }, pending: new Map() };
   tree.addEventListener('keydown', (ev) => treeKey(pane, ev));
 
   host.addEventListener('click', (ev) => {
     const target = ev.target as HTMLElement;
+    const fold = target.closest<HTMLElement>('.fc-section-toggle');
+    if (fold) { toggleSection(fold); return; }
     const act = target.closest<HTMLElement>('.fc-side-act');
     const actRow = act?.closest<HTMLElement>('.fc-side-row');
     if (act && actRow) {
