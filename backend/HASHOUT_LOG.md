@@ -1769,6 +1769,10 @@ The engine-tests role found seven faults in 2700267 (E1 to E7 in `handoff/fc152-
 
 Checked: 2402.06196 attached through the stream (Recent calls `arxiv-pdf /pdf/2402.06196 200`), nature12373 added through the JSON path, and no `formcite-pdf-*` file was left.
 
+**E7, re-check.** The engine-tests re-check found the deadline still checked only once per full MiB: `HTTPResponse.read(n)` waits for all n bytes, up to 30 s on each socket read. A server sending 1 byte every 0.5 s held a 3 s deadline for 12 s. The chunk loop now calls `response.read1(CHUNK)`, which returns after one socket read, so the deadline is checked each time data arrives (3.0 s in the same test). Before: `chunk = response.read(CHUNK)`.
+
+**E9 (cosmetic) is left as it is:** `get_content_type()` reports `text/plain` for an answer with no type, so it is refused with that wording.
+
 **E8, not in 0.15.2:** Crossref open-access PDFs.
 
 Before, quoted:

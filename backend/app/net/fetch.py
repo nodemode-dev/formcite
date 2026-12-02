@@ -85,7 +85,7 @@ def _stream_to(path: str, limit: int, want_type: str, deadline: float) -> Callab
             while True:
                 if time.monotonic() > deadline:
                     raise NetworkError("the download did not finish in time, so FormCite stopped it")
-                chunk = response.read(CHUNK)
+                chunk = response.read1(CHUNK)
                 if not chunk:
                     return total
                 total += len(chunk)
