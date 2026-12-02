@@ -48,7 +48,8 @@ export class NativeMenus {
     try {
       const api: Api = await import('@tauri-apps/api/menu');
       const items: typeof this.items = [];
-      const make = async (spec: MenuItem): Promise<unknown> => {
+      const make = (spec: MenuItem): Promise<unknown> => create(spec).catch((e: unknown) => { console.error('[menus] left out of the menu bar:', typeof spec === 'object' ? spec.label : spec, e); return null; });
+      const create = async (spec: MenuItem): Promise<unknown> => {
         if (spec === '-') return api.PredefinedMenuItem.new({ item: 'Separator' });
         if (typeof spec === 'object') return api.Submenu.new({ text: spec.label, items: (await Promise.all(spec.items.map(make))).filter(Boolean) as never[] });
         const pre = PREDEFINED[spec];
@@ -67,19 +68,20 @@ export class NativeMenus {
         items.push({ id: spec, item });
         return item;
       };
-      const app = await api.Submenu.new({ text: 'FormCite', items: [
-        await api.PredefinedMenuItem.new({ item: { About: { name: 'FormCite', version: VERSION, copyright: 'Copyright (C) 2026 NodeAgentc, Inc.', license: 'GPL-3.0-only' } }, text: 'About FormCite' }),
-        await api.PredefinedMenuItem.new({ item: 'Separator' }),
-        ...((await Promise.all(this.appMenu.map(make))).filter(Boolean)),
-        await api.PredefinedMenuItem.new({ item: 'Separator' }),
-        await api.PredefinedMenuItem.new({ item: 'Services' }),
-        await api.PredefinedMenuItem.new({ item: 'Separator' }),
-        await api.PredefinedMenuItem.new({ item: 'Hide' }),
-        await api.PredefinedMenuItem.new({ item: 'HideOthers' }),
-        await api.PredefinedMenuItem.new({ item: 'ShowAll' }),
-        await api.PredefinedMenuItem.new({ item: 'Separator' }),
-        await api.PredefinedMenuItem.new({ item: 'Quit' }),
-      ] as never[] });
+      const fixed = (opts: Parameters<Api['PredefinedMenuItem']['new']>[0]): Promise<unknown> => api.PredefinedMenuItem.new(opts).catch((e: unknown) => { console.error('[menus] left out of the menu bar:', opts?.item, e); return null; });
+      const app = await api.Submenu.new({ text: 'FormCite', items: (await Promise.all([
+        fixed({ item: { About: { name: 'FormCite', version: VERSION, copyright: 'Copyright (C) 2026 NodeAgentc, Inc.', license: 'GPL-3.0-only' } }, text: 'About FormCite' }),
+        fixed({ item: 'Separator' }),
+        ...this.appMenu.map(make),
+        fixed({ item: 'Separator' }),
+        fixed({ item: 'Services' }),
+        fixed({ item: 'Separator' }),
+        fixed({ item: 'Hide' }),
+        fixed({ item: 'HideOthers' }),
+        fixed({ item: 'ShowAll' }),
+        fixed({ item: 'Separator' }),
+        fixed({ item: 'Quit' }),
+      ])).filter(Boolean) as never[] });
       const top: unknown[] = [app];
       for (const def of this.menus()) {
         const list = typeof def.items === 'function' ? def.items() : def.items;

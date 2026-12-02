@@ -109,7 +109,7 @@ function makeSource(run: (id: string) => void, isEnabled?: (id: string) => boole
     has: (id) => id in ENTRIES && (BUILT_IN[id] ? BUILT_IN[id].has() : id === 'view.menus-in-window' ? isMacShell() : true),
     label: (id) => ENTRIES[id]?.label ?? id,
     keys: (id) => ENTRIES[id]?.keys,
-    enabled: (id) => { const b = BUILT_IN[id]; if (b) return b.enabled ? b.enabled() : true; return isEnabled ? isEnabled(id) : true; },
+    enabled: (id) => { const b = BUILT_IN[id]; if (b) return b.enabled ? b.enabled() : true; if ((ITEM_COMMANDS as readonly string[]).includes(id) && !bound?.library.selected) return false; return isEnabled ? isEnabled(id) : true; },
     checked: (id) => (id === 'view.menus-in-window' ? menusInWindow() : BUILT_IN[id]?.checked?.()),
     run: (id) => { const b = BUILT_IN[id]; if (b) b.run(); else run(id); },
   };
@@ -153,7 +153,8 @@ export function mountMenus(host: HTMLElement, run: (id: string) => void, isEnabl
   const src = makeSource(run, isEnabled);
   if (wantsNativeMenus()) {
     const native = new NativeMenus(src, () => MENUS, APP_MENU);
-    void native.build().catch(() => { document.documentElement.dataset.fcMenubar = 'window'; new MenuBar(host, src, IN_WINDOW); bindKeys(src); });
+    void native.build().catch((e: unknown) => { console.error('[menus] the macOS menu bar could not be built:', e); bindKeys(src); });
+    bound?.library.events.on('selected', () => native.refresh());
     return;
   }
   new MenuBar(host, src, IN_WINDOW.filter((def) => (typeof def.items === 'function' ? def.items() : def.items).some((i) => i !== '-' && (typeof i !== 'string' || src.has(i)))));
