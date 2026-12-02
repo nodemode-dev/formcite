@@ -1771,6 +1771,10 @@ Checked: 2402.06196 attached through the stream (Recent calls `arxiv-pdf /pdf/24
 
 **E7, re-check.** The engine-tests re-check found the deadline still checked only once per full MiB: `HTTPResponse.read(n)` waits for all n bytes, up to 30 s on each socket read. A server sending 1 byte every 0.5 s held a 3 s deadline for 12 s. The chunk loop now calls `response.read1(CHUNK)`, which returns after one socket read, so the deadline is checked each time data arrives (3.0 s in the same test). Before: `chunk = response.read(CHUNK)`.
 
+**E10.** `read1` returns `b""` when a length-delimited body ends early, so a cut-off PDF passed. The loop now raises "the download stopped early, after N of M bytes" when a declared `Content-Length` was not reached.
+
+**E11.** `http.client.HTTPException`, for example `IncompleteRead` from a broken chunked body, escaped `_once`. That meant a 500, no Recent calls row, and an Add that answered 500 after committing its item. `_once` now turns it into a `NetworkError`, for the text and JSON lookups as well.
+
 **E9 (cosmetic) is left as it is:** `get_content_type()` reports `text/plain` for an answer with no type, so it is refused with that wording.
 
 **E8, not in 0.15.2:** Crossref open-access PDFs.

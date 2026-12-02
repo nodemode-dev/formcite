@@ -1,3 +1,4 @@
+import http.client
 import json
 import socket
 import time
@@ -87,6 +88,8 @@ def _stream_to(path: str, limit: int, want_type: str, deadline: float) -> Callab
                     raise NetworkError("the download did not finish in time, so FormCite stopped it")
                 chunk = response.read1(CHUNK)
                 if not chunk:
+                    if declared.isdigit() and total != int(declared):
+                        raise NetworkError(f"the download stopped early, after {total} of {declared} bytes")
                     return total
                 total += len(chunk)
                 if total > limit:
@@ -195,6 +198,8 @@ def _once(service: services.Service, url: str, sent: dict, timeout: float, read:
         raise NetworkError(f"{service.name}: {exc}.") from None
     except (OSError, EOFError) as exc:
         raise NetworkError(f"The connection to {service.name} failed: {exc}.") from None
+    except http.client.HTTPException as exc:
+        raise NetworkError(f"The connection to {service.name} broke off: {exc!r}.") from None
 
 
 def fetch_text(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> str:
