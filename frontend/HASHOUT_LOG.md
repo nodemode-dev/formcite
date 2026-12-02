@@ -695,3 +695,18 @@ Measured with verify's script `/tmp/fc152v/dockcls.py` on a build of this tree, 
 Before, quoted:
 - `.fc-start { ... display: grid; place-items: center; padding: var(--space-6) var(--space-4); ... }`
 - `.fc-side-pane > .fc-section { flex: 0 1 auto; ... }`
+
+## src/styles/preferences.css · Preferences shows and hides at once, as in FormVis {#src-prefs-no-animation}
+
+New in v0.15.2 (2026-12-01, EST), by the lead on the coordinator's decision, in the prefs role's file. FormVis 2.9.0, FormPortal and FormLedger 0.15.1 have no open or close animation on their dialogs. The prefs role had added a 160 ms fade-and-rise in and a 120 ms fade-out, and these are removed, so the dialog appears and disappears in the same frame.
+
+`ui/preferences.ts` is unchanged. Its `close()` already calls `finish()` at once when `scrim.getAnimations()` is empty, and the `is-closing` class is now only a flag that no rule styles.
+
+Checked on a build of this tree with CPU 4x and the stand-in macOS shell. The gear showed the dialog at opacity 1 with no running animations 30 ms after the click. Esc hid it within 30 ms, and so did a click outside. Layout shift was 0.
+
+Removed, quoted:
+- `animation: cv-prefs-scrim-in 160ms var(--ease-glass) both;` on `.cv-prefs-scrim`;
+- `.cv-prefs-scrim.is-closing { pointer-events: none; animation: cv-prefs-scrim-out 120ms ease-in both; }`;
+- `.cv-prefs-scrim > .cv-prefs-dlg { animation: cv-prefs-dlg-in 160ms var(--ease-glass) both; }`;
+- `.cv-prefs-scrim.is-closing > .cv-prefs-dlg { animation: cv-prefs-dlg-out 120ms ease-in both; }`;
+- the four `@keyframes`, `cv-prefs-scrim-in`, `cv-prefs-scrim-out`, `cv-prefs-dlg-in` and `cv-prefs-dlg-out`.
