@@ -629,3 +629,35 @@ Checked (verified under throttling, CPU 4x, headless Chrome, a production build 
 ## src/ui/app.ts, src/styles/shell.css · the in-page Preferences view leaves the shell {#src-shell-prefs-dialog}
 
 New in v0.15.2 (2026-12-01, EST), topbar, at the prefs role's request. Preferences is now a dialog that `mountPreferences(engine)` mounts into `#overlay-root` (#src-prefs-floating-dialog above), so the shell no longer has a page for it. `app.ts` imports `openPreferences`, which the `preferences:` hook (the gear, Cmd or Ctrl+, and the menus) already calls; `mountPreferences` loses its host argument. Removed, quoted: `<span data-v="preferences">Preferences</span>` from `.fc-tb-title`; the pane `<section class="fc-pane fc-view" data-pane="preferences" aria-label="Preferences"><h2 class="fc-pane-head">${icon('sliders', 14)}<span>Preferences</span></h2><div class="fc-pane-body" data-mount="preferences"></div></section>`; `mountPreferences(engine, at('preferences'));`; and in `shell.css` the selectors `.fc-panes[data-view="preferences"] .fc-tb-title > [data-v="preferences"]` and `.fc-panes[data-view="preferences"] > .fc-view[data-pane="preferences"]`, the rest of both rules kept. Nothing on screen moves: the removed pane was `display: none` outside its own view.
+
+## src/ui/start.ts, src/ui/itemlist.ts, src/ui/duplicates.ts, src/ui/trash.ts, src/ui/titles.ts, src/styles/itemlist.css, src/styles/detail.css, src/styles/review.css, src/styles/home.css · every view fits and none is an empty rectangle {#src-views-line-7}
+
+New in v0.15.2 (2026-12-01, EST), layout. This is standard line 7. On the owner's MacBook Air, Items showed one row beside a large pane that said only "No item selected." Duplicates, Trash and Needs a title put one grey sentence under their bar and left the rest of the sheet blank. Home scrolled by 60 px at 1280 by 800, and so did the details pane, by 11 px.
+
+Empty states (`ui/start.ts`, new): one `.fc-start` block holds an icon, a title, a line of text and the main actions. The actions are Add by identifier, Import a file and Choose a PDF, the same three as Home's hero, with the hint "Paste an arXiv id such as arXiv:2402.06196, a DOI, an ISBN or a PubMed ID". There are three uses:
+- `DETAIL_START`, which topbar put in the app.ts SHELL (e1c5ffd). Its root keeps `fc-empty fc-empty-center`, so `mountDetail` hides and shows it as before.
+- The list's block, which `mountItemList` builds. It replaces the SHELL's one-line `<p>` before `revealApp`, so nothing changes after first paint.
+- `reviewStart` in Duplicates, Trash and Needs a title, with Open Items, plus Import a file in Needs a title.
+
+The list block has three texts (library empty, collection or Unfiled empty, no search match), and the details block has two (nothing selected, list empty). Each text sits in the same grid cell (`grid-area: 1 / 1`), and only `visibility` changes, so a block's size never depends on its state. `mountItemList` sets `.fc-panes[data-fc-list="empty"|"some"]`. While the list itself shows the actions, the details block shows what can be pasted (arXiv, DOI, ISBN, PubMed, files) in place of a second copy of them. These forms are the ones `backend/app/lookup/guess.py` accepts. One `bindStart` listener on `.fc-panes` runs every `[data-start]` button and `.fc-start-pick` input, and opens the add panel the way `ui/home.ts` does.
+
+Removed, quoted:
+- `itemlist.ts`: `const empty = host.querySelector<HTMLElement>('.fc-empty');` and `if (empty) { empty.classList.add('fc-il-empty'); setHidden(empty, true); scroll.append(empty); }`, and in `reset`, `if (empty) { setText(empty, lib.query ? 'No items match this search.' : 'No items here yet.'); setHidden(empty, total > 0); }`.
+- `duplicates.ts`: `showNote(groups.length || quiet || !loadedOnce ? '' : 'Nothing here. Items that share a DOI, or a title, year and first creator, would be listed.');`.
+- `trash.ts`: `showNote(items.length || quiet ? '' : (loadedOnce ? 'Nothing here. Items you move to the trash wait here until you delete them for good.' : ''));`.
+- `titles.ts`: `if (!items.length && loadedOnce) showNote('Nothing here. Imported entries without a title wait here until you give them one.');`.
+
+The note line itself stays for loading and errors.
+
+Split and fit:
+- The list's columns now follow the list's own width, through a `fc-list` container query, in place of the window width. Removed, quoted from `itemlist.css`: `@media (max-width: 1250px) { .fc-il { --il-col-creator: 120px; --il-col-type: 0px; --il-col-added: 100px; } .fc-il-head > :nth-child(4), .fc-il-row > :nth-child(4) { visibility: hidden; padding: 0; overflow: hidden; } }`. Under 700 px the Type column folds; under 560 px, Added does too. At 1440 the split is 748 by 420, with all five columns. At 1280 it is 624 by 384: Type folds and the title gets about 330 px, where it had about 200.
+- The detail tabs share the row (`flex: 1 1 auto`, padding `--space-1h`). Before, `.fc-dt-tabs` had `gap: var(--space-1)` and each tab `padding: 0 var(--space-2)`, so at 384 px "Notes" was cut off.
+- Below 860 px of height, the creators box goes from 144 to 120 px, and Home's padding and gaps go to `--space-4`.
+- While the details empty state shows, its pane body is `overflow: hidden`, so the hidden inspector under it cannot scroll it.
+
+Checked (verified under throttling, CPU 4x, headless Chrome, production build served by the engine, the urban-heat demo and an empty library, 1440 by 900 and 1280 by 800, dark and light):
+- Items, the details pane, Home, Duplicates, Trash and Needs a title have scrollHeight equal to clientHeight.
+- The layout shift is 0 on load, on each view switch, on selecting an item, on each detail tab and on selecting another item. A probe shift was caught, so the observer was live.
+- Each start button opens the add panel on the right tab, Choose a PDF opens a multi-file chooser, and Open Items goes to Items.
+
+Not in these files: the sidebar's Collections and Tags still scroll (1017 px of content in 692 at 1280 by 800).
