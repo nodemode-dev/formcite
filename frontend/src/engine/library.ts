@@ -8,7 +8,7 @@ export interface Sort { key: SortKey; desc: boolean }
 
 export interface Counts { shown: number; total: number }
 
-export type ViewId = 'library' | 'connections' | 'duplicates' | 'trash' | 'preferences';
+export type ViewId = 'library' | 'connections' | 'duplicates' | 'trash';
 
 export interface LibraryEvents {
   'view': ViewId;

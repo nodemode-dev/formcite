@@ -188,6 +188,10 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
   host.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null;
     const nav = t?.closest<HTMLButtonElement>('.fc-nav-item');
+    if (nav?.dataset.view === 'preferences') {
+      engine.dispatch('app.preferences');
+      return;
+    }
     if (nav) {
       const view = (nav.dataset.view ?? 'library') as ViewId;
       if (panes.dataset.view !== view) panes.dataset.view = view;
