@@ -1754,3 +1754,24 @@ New in v0.15.2 (2026-12-01, EST). The owner added arXiv 2402.06196 and had no wa
 Not done: an open-access PDF from Crossref for other DOIs. Crossref's `link` entries point at publisher hosts (for example `dx.plos.org` with `intended-application: similarity-checking` for 10.1371/journal.pone.0000308), and FormCite only calls hosts a registered service declares, so following them would mean declaring arbitrary publisher hosts; that is not simple, so it was left out. Checked live: adding 2402.06196 attached `arXiv-2402.06196.pdf` (4,882,035 bytes) in about 1 s, Recent calls listed `arxiv-pdf arxiv.org /pdf/2402.06196 200`; with `arxiv-pdf` switched off, adding hep-th/9901001 still added the item and returned the switch-off message as `pdf.error`, and `fulltext/pdf` attached it once switched back on.
 
 `services/opener.py` `open_arxiv(item_id)` and `routers/window.py` `POST /api/library/items/{id}/open-arxiv` (behind `window_only`, like opening an attachment): the URL is only ever `https://arxiv.org/abs/<id>` built from the item's own arXiv id through `fulltext.links`, never a URL from the request, and it is opened with `open` on macOS, `xdg-open` on Linux and `os.startfile` on Windows.
+
+### The engine-tests review of the PDF fetch, and what changed (v0.15.2, 2026-12-01, EST)
+The engine-tests role found seven faults in 2700267 (E1 to E7 in `handoff/fc152-requests.md`). All seven are fixed:
+- **E1, two attachments from a double click.** `fetch_pdf` now runs under a per-item `threading.Lock` (`_item_lock`) and checks for a PDF again inside the lock. Two threads at once gave one download and `already: [False, True]`.
+- **E2, a redirect to any declared host.** `_next_url` takes `hosts`, and `fetch_to_file` passes `PDF_HOSTS` (`arxiv.org`, `export.arxiv.org`), so the PDF call can never land on Crossref, PubMed and the like.
+- **E3, Recent calls named only the first URL.** `_call` collects every hop in `hops`, and `_request` records the last one.
+- **E4, no content-type check.** The streaming reader requires `Content-Type: application/pdf` before reading a byte, then `%PDF-` on the file.
+- **E5, gzip inflated in full before the cap.** `_read` inflates through `zlib.decompressobj(...).decompress(body, limit + 1)` and refuses on an unconsumed tail. The streaming path asks for `Accept-Encoding: identity` and refuses any other encoding.
+- **E6, the whole PDF in memory.** `net.fetch_to_file` streams 1 MiB chunks into the `mkstemp` file, counts the bytes against the 100 MB cap, and `fulltext` checks the magic on the file before `attachment_add`.
+- **E7, no overall time limit.** The urllib timeout is now 30 s per read, and the chunk loop also stops at a 120 s total.
+
+`fetch_bytes` is gone. `_once` and `_call` now take a `read` callable instead of `limit`. The text and JSON paths use `_read` as before.
+
+Checked: 2402.06196 attached through the stream (Recent calls `arxiv-pdf /pdf/2402.06196 200`), nature12373 added through the JSON path, and no `formcite-pdf-*` file was left.
+
+**E8, not in 0.15.2:** Crossref open-access PDFs.
+
+Before, quoted:
+- `body = gzip.decompress(body)`;
+- `body = net.fetch_bytes(arxiv.PDF_SERVICE, f"{arxiv.PDF_URL}{identifier}", limit=MAX_BYTES, accept=PDF_MIME)`;
+- `with os.fdopen(fd, "wb") as handle: handle.write(body)`.

@@ -1,6 +1,7 @@
 import os
 import re
 import tempfile
+import threading
 from pathlib import Path
 
 from app import net
@@ -14,6 +15,9 @@ PDF_MIME = "application/pdf"
 PDF_MAGIC = b"%PDF-"
 ARXIV_DOI = re.compile(r"^10\.48550/arxiv\.(.+)$", re.IGNORECASE)
 ARXIV_ADDRESS = re.compile(r"arxiv\.org/(?:abs|pdf)/", re.IGNORECASE)
+PDF_HOSTS = ("arxiv.org", "export.arxiv.org")
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
 
 
 def _candidates(item: dict) -> list[str]:
@@ -64,7 +68,17 @@ def links(item: dict) -> dict:
     }
 
 
+def _item_lock(item_id: str) -> threading.Lock:
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(item_id, threading.Lock())
+
+
 def fetch_pdf(item_id: str) -> dict:
+    with _item_lock(item_id):
+        return _fetch_pdf(item_id)
+
+
+def _fetch_pdf(item_id: str) -> dict:
     item = _item(item_id)
     held = _has_pdf(item)
     if held is not None:
@@ -73,14 +87,14 @@ def fetch_pdf(item_id: str) -> dict:
     if identifier is None:
         raise NotFound("this item has no arXiv identifier, so there is no open-access PDF FormCite knows where to find")
     net.check(arxiv.SERVICE)
-    body = net.fetch_bytes(arxiv.PDF_SERVICE, f"{arxiv.PDF_URL}{identifier}", limit=MAX_BYTES, accept=PDF_MIME)
-    if not body.startswith(PDF_MAGIC):
-        raise net.NetworkError(f"arXiv did not answer with a PDF for {identifier}")
     name = f"arXiv-{base(identifier).replace('/', '-')}.pdf"
     fd, staged = tempfile.mkstemp(prefix="formcite-pdf-", suffix=".pdf")
+    os.close(fd)
     try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(body)
+        net.fetch_to_file(arxiv.PDF_SERVICE, f"{arxiv.PDF_URL}{identifier}", staged, limit=MAX_BYTES, want_type=PDF_MIME, hosts=PDF_HOSTS)
+        with open(staged, "rb") as handle:
+            if handle.read(len(PDF_MAGIC)) != PDF_MAGIC:
+                raise net.NetworkError(f"arXiv did not answer with a PDF for {identifier}")
         made = library.attachment_add(item_id, staged, "copy", name)
     finally:
         Path(staged).unlink(missing_ok=True)
