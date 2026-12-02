@@ -2,6 +2,7 @@ import type { Engine } from '../engine';
 import { DUP_FIELDS, defaultKeep, differing, fieldText, groupKey, plural, type DupField } from '../engine/review';
 import { loadDuplicates, mergeGroup, type DupMember } from '../io/review';
 import { delayedIndicator, el, patchList, q, setClass, setHidden, setText } from './dom';
+import { OPEN_ITEMS, reviewStart } from './start';
 import { toast } from './toast';
 
 interface Group { key: string; members: DupMember[] }
@@ -14,6 +15,7 @@ const SHELL = `
   </div>
   <p class="fc-rv-note" role="status" aria-live="polite"></p>
   <div class="fc-rv-list" data-list="groups"></div>
+  ${reviewStart('duplicates', 'No duplicates found', 'Items that share a DOI, or a title, year and first creator, show here side by side, so you can keep one and merge the rest into it.', OPEN_ITEMS)}
 </div>`;
 
 function memberNode(m: DupMember, name: string): HTMLElement {
@@ -42,6 +44,7 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
   const list = q(root, '[data-list="groups"]');
   const summary = q(root, '.fc-rv-summary');
   const note = q(root, '.fc-rv-note');
+  const none = q(root, '.fc-rv-empty');
   const keeps = new Map<string, string>();
   let groups: Group[] = [];
   let loadedOnce = false;
@@ -86,7 +89,8 @@ export function mountDuplicates(engine: Engine, host: HTMLElement): void {
   const paint = (): void => {
     setText(summary, groups.length ? plural(groups.length, 'set of duplicates', 'sets of duplicates') : 'No duplicates found');
     const quiet = !!list.querySelector('.is-gone');
-    showNote(groups.length || quiet || !loadedOnce ? '' : 'Nothing here. Items that share a DOI, or a title, year and first creator, would be listed.');
+    showNote('');
+    setHidden(none, groups.length > 0 || quiet || !loadedOnce);
   };
 
   const render = (): void => {

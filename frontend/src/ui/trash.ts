@@ -3,6 +3,7 @@ import { plural } from '../engine/review';
 import { emptyTrash, loadTrash, purgeItem, restoreItem, type TrashedItem } from '../io/review';
 import { detailApi } from '../io/detail';
 import { delayedIndicator, el, patchList, q, setClass, setDisabled, setHidden, setText } from './dom';
+import { OPEN_ITEMS, reviewStart } from './start';
 import { toast } from './toast';
 
 const SHELL = `
@@ -17,6 +18,7 @@ const SHELL = `
   </div>
   <p class="fc-rv-note" role="status" aria-live="polite"></p>
   <div class="fc-rv-list" data-list="trash"></div>
+  ${reviewStart('trash', 'The trash is empty', 'Items you move to the trash wait here until you restore them or delete them for good.', OPEN_ITEMS)}
 </div>`;
 
 function rowNode(item: TrashedItem): HTMLElement {
@@ -55,6 +57,7 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
   const list = q(root, '[data-list="trash"]');
   const summary = q(root, '.fc-rv-summary');
   const note = q(root, '.fc-rv-note');
+  const none = q(root, '.fc-rv-empty');
   const emptyBtn = q<HTMLButtonElement>(root, '[data-act="empty"]');
   const yes = q(root, '[data-act="empty-yes"]');
   const no = q(root, '[data-act="empty-no"]');
@@ -78,7 +81,8 @@ export function mountTrash(engine: Engine, host: HTMLElement): void {
     emptyBtn.disabled = items.length === 0;
     if (!items.length) askEmpty(false);
     const quiet = !!list.querySelector('.is-gone');
-    showNote(items.length || quiet ? '' : (loadedOnce ? 'Nothing here. Items you move to the trash wait here until you delete them for good.' : ''));
+    showNote('');
+    setHidden(none, items.length > 0 || quiet || !loadedOnce);
   };
 
   const render = (): void => {

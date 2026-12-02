@@ -3,6 +3,7 @@ import type { SortKey } from '../engine/library';
 import { ItemListModel, PAGE } from '../engine/itemlist';
 import type { Row } from '../io/itemlist';
 import { delayedIndicator, el, q, setClass, setHidden, setText, type Disposer } from './dom';
+import { bindStart, listStart, markList } from './start';
 
 const ROW_H = 28;
 const OVERSCAN = 6;
@@ -61,7 +62,9 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
   const busy = q<HTMLElement>(root, '.fc-il-busy');
   const errorLine = q<HTMLElement>(root, '.fc-il-error');
   const heads = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-il-col'));
-  const empty = host.querySelector<HTMLElement>('.fc-empty');
+  const placeholder = host.querySelector<HTMLElement>('.fc-empty');
+  const empty = listStart();
+  const panes = host.closest<HTMLElement>('.fc-panes');
   const status = document.querySelector<HTMLElement>('.fc-st-count');
 
   const poolSize = Math.ceil(Math.max(window.screen.height, 1200) / ROW_H) + OVERSCAN * 2;
@@ -72,7 +75,9 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     spacer.append(r);
   }
   host.append(root);
-  if (empty) { empty.classList.add('fc-il-empty'); setHidden(empty, true); scroll.append(empty); }
+  placeholder?.remove();
+  scroll.append(empty);
+  bindStart(engine, panes ?? host);
 
   let stopBusy: Disposer | null = null;
   let frame = 0;
@@ -82,10 +87,10 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     reset(total) {
       spacer.style.height = `${total * ROW_H}px`;
       if (scroll.scrollTop > Math.max(0, total * ROW_H - scroll.clientHeight)) scroll.scrollTop = 0;
-      if (empty) {
-        setText(empty, lib.query ? 'No items match this search.' : 'No items here yet.');
-        setHidden(empty, total > 0);
-      }
+      markList(empty, lib.query ? 'search' : lib.scope.kind === 'all' ? 'library' : 'scope');
+      setHidden(empty, total > 0);
+      const shown = total === 0 && !lib.query ? 'empty' : 'some';
+      if (panes && panes.dataset.fcList !== shown) panes.dataset.fcList = shown;
       setText(status, `${total.toLocaleString('en-US')} ${total === 1 ? 'item' : 'items'}`);
       setText(errorLine, '');
       paint();

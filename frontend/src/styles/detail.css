@@ -14,6 +14,7 @@
   font-size: var(--fs-12);
 }
 .fc-dt.is-empty { visibility: hidden; }
+.fc-detail > .fc-pane-body:has(> .fc-start:not([hidden])) { overflow: hidden; }
 .fc-dt.is-loading .fc-dt-fields, .fc-dt.is-loading .fc-dt-sec { opacity: 0.6; transition: opacity 0.2s 0.3s; }
 
 .fc-dt-head { display: flex; align-items: center; gap: var(--space-1); height: var(--dt-row-h); }
@@ -22,8 +23,8 @@
 .fc-dt-btn.is-off { visibility: hidden; }
 .fc-dt-pdf-text { display: inline-grid; }
 .fc-dt-pdf-text::after { content: "Getting PDF"; grid-area: 1 / 1; visibility: hidden; height: 0; }
-.fc-dt-tabs { display: flex; gap: var(--space-1); height: var(--dt-row-h); border-bottom: 1px solid var(--line-1); }
-.fc-dt-tab { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dt-row-h); padding: 0 var(--space-2); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
+.fc-dt-tabs { display: flex; flex: none; gap: 0; height: var(--dt-row-h); border-bottom: 1px solid var(--line-1); }
+.fc-dt-tab { flex: 1 1 auto; justify-content: center; min-width: 0; display: inline-flex; align-items: center; gap: var(--space-1); height: var(--dt-row-h); padding: 0 var(--space-1h); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .fc-dt-tab:hover { color: var(--text-primary); }
 .fc-dt-tab.is-on { border-bottom-color: var(--accent); color: var(--text-primary); }
 .fc-dt-tab:focus-visible { outline: 1px solid var(--accent-color); outline-offset: -1px; }
@@ -72,6 +73,9 @@
 @media (min-width: 1300px) {
   .fc-dt-cr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--dt-cr-role-w) repeat(4, var(--dt-cr-btn)); grid-template-rows: var(--dt-row-h); grid-template-areas: "fam giv role single up down x"; }
   .fc-dt-cr.is-single .fc-dt-cr-family { grid-column: 1 / 3; }
+}
+@media (max-height: 860px) {
+  .fc-dt-cr-sec { --dt-cr-h: 120px; }
 }
 .fc-dt-cr-family { grid-area: fam; }
 .fc-dt-cr-given { grid-area: giv; }
