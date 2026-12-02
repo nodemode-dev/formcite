@@ -3,6 +3,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from app.services import fulltext
 from app.services import library as svc
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
@@ -180,6 +181,16 @@ def attachment_add(item_id: str, body: AttachBody) -> dict:
 @router.delete("/attachments/{attachment_id}")
 def attachment_remove(attachment_id: str) -> dict:
     return _run(svc.attachment_remove, attachment_id)
+
+
+@router.get("/items/{item_id}/fulltext")
+def item_fulltext(item_id: str) -> dict:
+    return _run(lambda: fulltext.links(svc.item_show(item_id)))
+
+
+@router.post("/items/{item_id}/fulltext/pdf")
+def item_fetch_pdf(item_id: str) -> dict:
+    return _run(fulltext.fetch_pdf, item_id)
 
 
 @router.get("/collections")

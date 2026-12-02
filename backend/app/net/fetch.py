@@ -49,14 +49,18 @@ def _with_params(url: str, params: dict | None) -> str:
     return url + ("&" if "?" in url else "?") + query
 
 
-def _read(response) -> bytes:
-    body = response.read(MAX_BYTES + 1)
-    if len(body) > MAX_BYTES:
-        raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+def _read(response, limit: int = MAX_BYTES) -> bytes:
+    too_big = f"the answer was larger than {limit // (1024 * 1024)} MB, so FormCite stopped reading it"
+    declared = response.headers.get("Content-Length") or ""
+    if declared.isdigit() and int(declared) > limit:
+        raise NetworkError(too_big)
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise NetworkError(too_big)
     if (response.headers.get("Content-Encoding") or "").lower() == "gzip":
         body = gzip.decompress(body)
-        if len(body) > MAX_BYTES:
-            raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+        if len(body) > limit:
+            raise NetworkError(too_big)
     return body
 
 
@@ -65,7 +69,7 @@ def _with_status(exc: Exception, status: int) -> Exception:
     return exc
 
 
-def _request(service_name: str, url: str, params: dict | None, headers: dict | None, timeout: float, accept: str) -> tuple[bytes, str]:
+def _request(service_name: str, url: str, params: dict | None, headers: dict | None, timeout: float, accept: str, limit: int = MAX_BYTES) -> tuple[bytes, str]:
     service = services.get(service_name)
     url = _with_params(url, params)
     _check_url(service, url)
@@ -76,7 +80,7 @@ def _request(service_name: str, url: str, params: dict | None, headers: dict | N
     started = time.monotonic()
     status: int | None = None
     try:
-        body, charset, status = _call(service, url, sent, timeout)
+        body, charset, status = _call(service, url, sent, timeout, limit)
     except (Invalid, NotFound) as exc:
         calllog.record(service.name, url, status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
         raise
@@ -103,10 +107,10 @@ def _next_url(service: services.Service, url: str, location: str | None) -> str:
     return target
 
 
-def _call(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
+def _call(service: services.Service, url: str, sent: dict, timeout: float, limit: int = MAX_BYTES) -> tuple[bytes, str, int]:
     for _ in range(MAX_REDIRECTS + 1):
         try:
-            return _once(service, url, sent, timeout)
+            return _once(service, url, sent, timeout, limit)
         except urllib.error.HTTPError as exc:
             if exc.code not in REDIRECTS:
                 raise _from_status(service, exc) from None
@@ -121,11 +125,11 @@ def _from_status(service: services.Service, exc: urllib.error.HTTPError) -> Exce
     return _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code)
 
 
-def _once(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
+def _once(service: services.Service, url: str, sent: dict, timeout: float, limit: int = MAX_BYTES) -> tuple[bytes, str, int]:
     request = urllib.request.Request(url, headers=sent, method="GET")
     try:
         with _OPENER.open(request, timeout=timeout) as response:
-            return _read(response), response.headers.get_content_charset() or "utf-8", response.status
+            return _read(response, limit), response.headers.get_content_charset() or "utf-8", response.status
     except urllib.error.HTTPError as exc:
         if exc.code in REDIRECTS:
             raise
@@ -152,6 +156,11 @@ def fetch_text(service: str, url: str, *, params: dict | None = None, headers: d
         return body.decode(charset, errors="replace")
     except LookupError:
         return body.decode("utf-8", errors="replace")
+
+
+def fetch_bytes(service: str, url: str, *, limit: int, accept: str = "*/*", timeout: float = 60.0) -> bytes:
+    body, _ = _request(service, url, None, None, timeout, accept, limit)
+    return body
 
 
 def fetch_json(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> Any:
