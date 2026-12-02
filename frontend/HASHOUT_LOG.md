@@ -660,4 +660,25 @@ Checked (verified under throttling, CPU 4x, headless Chrome, production build se
 - The layout shift is 0 on load, on each view switch, on selecting an item, on each detail tab and on selecting another item. A probe shift was caught, so the observer was live.
 - Each start button opens the add panel on the right tab, Choose a PDF opens a multi-file chooser, and Open Items goes to Items.
 
-Not in these files: the sidebar's Collections and Tags still scroll (1017 px of content in 692 at 1280 by 800).
+Not in these files: the sidebar's Collections and Tags still scroll (1017 px of content in 692 at 1280 by 800). Fixed next, in #src-side-fold.
+
+## src/ui/side.ts, src/styles/side.css · the navigation stays put, Collections and Tags fold and scroll on their own {#src-side-fold}
+
+New in v0.15.2 (2026-12-01, EST), layout, assigned by the coordinator. This is standard line 7. With the 260-item demo, the whole sidebar was one scroll of 1017 px in 692 (1280 by 800), so scrolling down to the tags took the navigation (Home to Preferences) off screen.
+
+Now:
+- `.fc-side > .fc-pane-body` is a flex column with `overflow: hidden`, and `.fc-nav` is `flex: none`, so the navigation never scrolls.
+- The Collections and Tags sections share what is left (`flex: 0 1 auto`, so the share goes by content). Each scrolls inside its own `.fc-side-scroll` and keeps at least its head and three rows.
+- At mount, before `revealApp`, `mountSide` wraps each section's content in that region. It turns the head into a disclosure button (`.fc-section-toggle`, `aria-expanded`, `aria-controls`), FormVis's panel-head pattern: a chevron turned -90 degrees when shut.
+- The open state is saved in `localStorage` under `formcite.side.open` and applied at mount, so first paint already has it. A shut section gives its height to the other one.
+
+Tags are a wrapping row of chips: the name and a fixed 30 px count slot, no icon, and the chip style of the details pane's tags.
+- On hover, rename and delete take the place of the count, in an opaque overlay of the same width, so nothing moves.
+- Rename covers the chip's whole line from inside the list: the row is `position: static; contain: none`, the input keeps its inline static position for its top, and `left` and `right` place it against the list.
+
+Removed, quoted: `.fc-side-tags { max-height: calc(var(--fc-side-row-h) * 12); overflow-y: auto; overscroll-behavior: contain; }`. The section's own region replaces that inner 12-row scroll. `.fc-section > .fc-side-msg` no longer matches anything. The message's indent moved to `.fc-side-scroll > .fc-side-msg`.
+
+Checked (verified under throttling, CPU 4x, headless Chrome, production build served by the engine, urban-heat demo, 1440 by 900 and 1280 by 800, dark and light):
+- The sidebar body is 792 of 792 and 692 of 692. The nav top stays at 84 after scrolling Tags to the end and clicking the last tag.
+- Collections shows 272 of 336 px and Tags 182 of 228 at 1440; Collections 213 of 336 and Tags 141 of 228 at 1280. With Collections shut, Tags shows all 228.
+- Shut stays shut after a reload. Layout shift is 0 on load and on reload with a section shut. The only entry is opening a section by hand (0.017 to 0.019, `hadRecentInput` true), where the other section moves by design.
