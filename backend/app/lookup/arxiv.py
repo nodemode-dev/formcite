@@ -10,11 +10,15 @@ from .arxiv_map import to_csl
 KIND = "arxiv"
 SERVICE = "arxiv"
 OAI_SERVICE = "arxiv-oai"
-SERVICES = (SERVICE, OAI_SERVICE)
+PDF_SERVICE = "arxiv-pdf"
+SERVICES = (SERVICE, OAI_SERVICE, PDF_SERVICE)
 HOST = "export.arxiv.org"
 OAI_HOST = "oaipmh.arxiv.org"
+PDF_HOST = "arxiv.org"
 QUERY_URL = f"https://{HOST}/api/query"
 OAI_URL = f"https://{OAI_HOST}/oai"
+PDF_URL = f"https://{PDF_HOST}/pdf/"
+ABS_URL = f"https://{PDF_HOST}/abs/"
 INTERVAL_SECONDS = 3.0
 
 net.register(
@@ -29,6 +33,13 @@ net.register(
     OAI_HOST,
     "Look up the same preprint record from arXiv's OAI-PMH service when arXiv's search API refuses or is busy.",
     "https://info.arxiv.org/help/oa/index.html",
+    interval=INTERVAL_SECONDS,
+)
+net.register(
+    PDF_SERVICE,
+    PDF_HOST,
+    "Download a preprint's open-access PDF from arXiv to attach it to the item, only while the arxiv service is also on.",
+    "https://info.arxiv.org/help/bulk_data.html",
     interval=INTERVAL_SECONDS,
 )
 

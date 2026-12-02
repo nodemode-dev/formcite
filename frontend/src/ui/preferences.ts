@@ -4,7 +4,7 @@ import {
   type ShellPref,
 } from '../engine/preferences';
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
-import { delayedIndicator, el, escapeHtml, isMac, mountOnce, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle, setValue } from './dom';
+import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
@@ -30,6 +30,8 @@ const RAIL_ICONS: Record<string, string> = {
   menus: `<svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M7 6.8h.01M10 6.8h.01"/></svg>`,
   agents: `<svg ${PS}><rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 12.5h.01M14.5 12.5h.01M9.5 15.5h5"/><circle cx="12" cy="4" r="1"/></svg>`,
 };
+const FOLD_ICON = `<span class="icon" style="width:16px;height:16px" aria-hidden="true"><svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M15.5 10l-2 2 2 2"/></svg></span>`;
+const RAIL_KEY = 'formcite.prefsRailCollapsed';
 const railIcon = (id: string, size: number): string => (RAIL_ICONS[id] ? `<span class="icon" style="width:${size}px;height:${size}px" aria-hidden="true">${RAIL_ICONS[id]}</span>` : icon(id === 'appearance' ? 'sliders' : id === 'network' ? 'link' : 'library', size));
 
 interface PrSection { id: string; label: string; body: string }
@@ -74,16 +76,19 @@ function shell(withMenus: boolean): string {
       <div class="fc-pr-row" data-row="menus"><div class="fc-pr-text"><span class="fc-pr-label">Menus in Window</span><span class="fc-pr-hint">Takes effect at the next start.</span></div>${SWITCH}</div>
       <p class="fc-pr-note">Off puts FormCite's menus in the macOS menu bar at the top of the screen. On keeps them in a bar inside the window, as on Linux and Windows.</p>`) }] : []),
     { id: 'agents', label: 'Agents', body: group('Dock', `
-      <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the Agents button at the top left, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
+      <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the agent button at the top right, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
       <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
   ];
-  const tabs = sections.map((s) => `<button type="button" class="fc-pr-railtab" role="tab" id="fc-pr-t-${s.id}" aria-controls="fc-pr-p-${s.id}" aria-selected="false" tabindex="-1" title="${s.label}" data-go="${s.id}"><span class="fc-pr-tabicon">${railIcon(s.id, 18)}</span><span class="fc-pr-tablabel">${s.label}</span></button>`).join('');
+  const tabs = sections.map((s) => `<button type="button" class="cv-prefs-railtab" role="tab" id="fc-pr-t-${s.id}" aria-controls="fc-pr-p-${s.id}" aria-selected="false" tabindex="-1" title="${s.label}" data-go="${s.id}"><span class="cv-prefs-tabicon">${railIcon(s.id, 18)}</span><span class="cv-prefs-tablabel">${s.label}</span></button>`).join('');
   return `
-<div class="fc-pr">
-  <div class="fc-pr-rail"><nav class="fc-pr-nav" role="tablist" aria-label="Preference sections" aria-orientation="vertical">${tabs}</nav></div>
-  <div class="fc-pr-dlg" role="group" aria-labelledby="fc-pr-title">
-    <header class="fc-pr-head"><span class="fc-pr-headicon">${icon('settings', 16)}</span><h2 class="fc-pr-title" id="fc-pr-title">Preferences</h2></header>
-    <div class="fc-pr-pages">${sections.map(section).join('')}</div>
+<div class="cv-prefs-scrim" hidden>
+  <div class="cv-prefs-dlg fc-pr" role="dialog" aria-modal="true" aria-labelledby="fc-pr-title" tabindex="-1">
+    <div class="cv-prefs-rail"><nav class="cv-prefs-nav" role="tablist" aria-label="Preference sections" aria-orientation="vertical">${tabs}</nav><button type="button" class="cv-prefs-fold" data-act="fold" aria-expanded="true">${FOLD_ICON}</button></div>
+    <svg class="cv-prefs-wire" aria-hidden="true"><path class="cv-prefs-wire-shade"></path><path class="cv-prefs-wire-line"></path></svg>
+    <span class="cv-prefs-port" aria-hidden="true"></span>
+    <header class="cv-prefs-head"><span class="cv-prefs-headicon">${icon('settings', 16)}</span><h2 class="cv-prefs-title" id="fc-pr-title">Preferences</h2><button type="button" class="cv-prefs-close" data-act="close" title="Close" aria-label="Close preferences">${icon('close', 16)}</button></header>
+    <div class="cv-prefs-pages">${sections.map(section).join('')}</div>
+    <footer class="cv-prefs-foot"><button type="button" class="fc-btn is-primary" data-act="done">Done</button></footer>
   </div>
 </div>`;
 }
@@ -101,11 +106,74 @@ function libRow(l: LibraryInfo): HTMLElement {
   return row;
 }
 
-function mountRail(root: HTMLElement): void {
-  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-pr-railtab'));
-  const secs = Array.from(root.querySelectorAll<HTMLElement>('.fc-pr-sec'));
-  const pages = q<HTMLElement>(root, '.fc-pr-pages');
+export interface PrefsDialog {
+  open(section?: string): void;
+  close(): void;
+  isOpen(): boolean;
+}
+
+let dialog: PrefsDialog | null = null;
+
+export function openPreferences(section?: string): void {
+  dialog?.open(section);
+}
+
+function pressOpeners(on: boolean): void {
+  for (const b of document.querySelectorAll<HTMLElement>('[data-prefs-open]')) if (b.getAttribute('aria-expanded') !== String(on)) b.setAttribute('aria-expanded', String(on));
+}
+
+function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
+  const frame = q<HTMLElement>(scrim, '.cv-prefs-dlg');
+  const rail = q<HTMLElement>(frame, '.cv-prefs-rail');
+  const nav = q<HTMLElement>(frame, '.cv-prefs-nav');
+  const head = q<HTMLElement>(frame, '.cv-prefs-head');
+  const pages = q<HTMLElement>(frame, '.cv-prefs-pages');
+  const fold = q<HTMLButtonElement>(frame, '.cv-prefs-fold');
+  const port = q<HTMLElement>(frame, '.cv-prefs-port');
+  const shade = q<SVGPathElement>(frame, '.cv-prefs-wire-shade');
+  const line = q<SVGPathElement>(frame, '.cv-prefs-wire-line');
+  const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('.cv-prefs-railtab'));
+  const secs = Array.from(frame.querySelectorAll<HTMLElement>('.fc-pr-sec'));
   let shown = '';
+  let wireRaf = 0;
+  let wireD = '';
+  let portY = -1;
+  let lastFocus: HTMLElement | null = null;
+  const closing = (): boolean => scrim.classList.contains('is-closing');
+  const isOpen = (): boolean => !scrim.hidden && !closing();
+
+  const drawWire = (): void => {
+    if (scrim.hidden) return;
+    const F = frame.getBoundingClientRect();
+    const tab = tabs.find((t) => t.dataset.go === shown);
+    if (!F.width || !tab) return;
+    const N = nav.getBoundingClientRect();
+    let T = tab.getBoundingClientRect();
+    if (T.top < N.top || T.bottom > N.bottom) {
+      nav.scrollTop += T.top < N.top ? T.top - N.top - 6 : T.bottom - N.bottom + 6;
+      T = tab.getBoundingClientRect();
+    }
+    const R = rail.getBoundingClientRect();
+    const H = head.getBoundingClientRect();
+    const toY = Math.round(H.bottom - F.top);
+    const fromX = Math.round(T.right - F.left);
+    const fromY = Math.round(T.top - F.top + T.height / 2);
+    const edge = R.right - F.left;
+    const trunk = Math.round(edge - edge * 0.45);
+    const dy = toY - fromY;
+    const r = 10;
+    const dir = dy > 0 ? 1 : -1;
+    const d = Math.abs(dy) < 2 * r
+      ? `M ${fromX} ${fromY} H ${trunk} V ${toY} H -7`
+      : `M ${fromX} ${fromY} H ${trunk - r} a ${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${r} ${dir * r} V ${toY - dir * r} a ${r} ${r} 0 0 ${dir > 0 ? 0 : 1} ${r} ${dir * r} H -7`;
+    if (d !== wireD) { wireD = d; shade.setAttribute('d', d); line.setAttribute('d', d); }
+    if (toY !== portY) { portY = toY; port.style.transform = `translateY(${toY}px)`; }
+  };
+  const queueWire = (): void => {
+    if (wireRaf) return;
+    wireRaf = requestAnimationFrame(() => { wireRaf = 0; drawWire(); });
+  };
+
   const show = (id: string): void => {
     if (id === shown || !secs.some((s) => s.dataset.sec === id)) return;
     shown = id;
@@ -118,12 +186,13 @@ function mountRail(root: HTMLElement): void {
     }
     for (const s of secs) setHidden(s, s.dataset.sec !== id);
     if (pages.scrollTop !== 0) pages.scrollTop = 0;
+    queueWire();
   };
-  root.addEventListener('click', (ev) => {
-    const tab = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('.fc-pr-railtab') : null;
+  nav.addEventListener('click', (ev) => {
+    const tab = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('.cv-prefs-railtab') : null;
     if (tab?.dataset.go) show(tab.dataset.go);
   });
-  q(root, '.fc-pr-nav').addEventListener('keydown', (ev) => {
+  nav.addEventListener('keydown', (ev) => {
     const at = tabs.findIndex((t) => t.dataset.go === shown);
     const next = ev.key === 'ArrowDown' ? at + 1 : ev.key === 'ArrowUp' ? at - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : null;
     if (next === null) return;
@@ -132,7 +201,72 @@ function mountRail(root: HTMLElement): void {
     show(tab.dataset.go ?? '');
     tab.focus();
   });
+
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(RAIL_KEY) === '1'; } catch { collapsed = false; }
+  const paintRail = (): void => {
+    setClass(frame, 'is-rail-collapsed', collapsed);
+    const label = collapsed ? 'Expand tabs' : 'Collapse tabs';
+    setTitle(fold, label);
+    if (fold.getAttribute('aria-label') !== label) fold.setAttribute('aria-label', label);
+    if (fold.getAttribute('aria-expanded') !== String(!collapsed)) fold.setAttribute('aria-expanded', String(!collapsed));
+  };
+  fold.addEventListener('click', () => {
+    collapsed = !collapsed;
+    try { localStorage.setItem(RAIL_KEY, collapsed ? '1' : '0'); } catch (e) { console.error('[prefs] rail save failed:', e); }
+    paintRail();
+    queueWire();
+  });
+  paintRail();
+
+  const focusables = (): HTMLElement[] => Array.from(frame.querySelectorAll<HTMLElement>('button, input, select, textarea, [tabindex]'))
+    .filter((n) => n.tabIndex >= 0 && !(n as HTMLButtonElement).disabled && n.getClientRects().length > 0);
+  const finish = (): void => { setClass(scrim, 'is-closing', false); setHidden(scrim, true); };
+  const close = (): void => {
+    if (!isOpen()) return;
+    setClass(scrim, 'is-closing', true);
+    pressOpeners(false);
+    const back = lastFocus;
+    lastFocus = null;
+    if (scrim.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    if (back?.isConnected) back.focus({ preventScroll: true });
+    if (scrim.getAnimations().length === 0) finish();
+  };
+  const open = (section?: string): void => {
+    if (section) show(section);
+    if (isOpen()) { queueWire(); return; }
+    if (closing()) setClass(scrim, 'is-closing', false);
+    else lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setHidden(scrim, false);
+    pressOpeners(true);
+    onOpen();
+    (tabs.find((t) => t.dataset.go === shown) ?? frame).focus({ preventScroll: true });
+    queueWire();
+  };
+
+  scrim.addEventListener('animationend', (ev) => { if (ev.target === scrim && closing()) finish(); });
+  scrim.addEventListener('pointerdown', (ev) => { if (ev.target === scrim) close(); });
+  scrim.addEventListener('keydown', (ev) => {
+    ev.stopPropagation();
+    if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
+    if (ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const list = focusables();
+    const first = list[0];
+    const last = list[list.length - 1];
+    const at = document.activeElement;
+    if (!first || !last) { ev.preventDefault(); frame.focus(); return; }
+    if (ev.shiftKey && (at === first || at === frame || !frame.contains(at))) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && (at === last || !frame.contains(at))) { ev.preventDefault(); first.focus(); }
+  });
+  document.addEventListener('focusin', (ev) => {
+    if (isOpen() && ev.target instanceof Node && !scrim.contains(ev.target)) frame.focus({ preventScroll: true });
+  });
+  q(frame, '[data-act="close"]').addEventListener('click', close);
+  q(frame, '[data-act="done"]').addEventListener('click', close);
+  new ResizeObserver(queueWire).observe(frame);
+  window.addEventListener('resize', queueWire);
   show(secs[0]?.dataset.sec ?? '');
+  return { open, close, isOpen };
 }
 
 function mountShellSwitches(root: HTMLElement): void {
@@ -149,10 +283,16 @@ function mountShellSwitches(root: HTMLElement): void {
   onShellPref((pref, on) => { const box = boxes.get(pref); if (box) setChecked(box, on); });
 }
 
-export function mountPreferences(engine: Engine, host: HTMLElement): void {
-  mountOnce(host, shell(desktopMac()));
-  const root = q<HTMLElement>(host, '.fc-pr');
-  mountRail(root);
+export function mountPreferences(engine: Engine): void {
+  if (dialog) return;
+  const scrim = el(shell(desktopMac()));
+  (document.getElementById('overlay-root') ?? document.body).append(scrim);
+  const root = q<HTMLElement>(scrim, '.fc-pr');
+  dialog = mountDialog(scrim, () => {
+    showAppearance();
+    void loadNetwork();
+    void loadLibraries();
+  });
   mountShellSwitches(root);
   mountDetailPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="detail"]'), engine);
   const theme = q<HTMLSelectElement>(root, '#fc-pr-theme');
@@ -377,11 +517,5 @@ export function mountPreferences(engine: Engine, host: HTMLElement): void {
   });
 
   engine.events.on('theme:changed', (id) => showAppearance(id));
-  engine.library.events.on('view', (view) => {
-    if (view !== 'preferences') return;
-    showAppearance();
-    void loadNetwork();
-    void loadLibraries();
-  });
   showAppearance();
 }

@@ -16,6 +16,8 @@ export interface ItemDetail {
   trashed_at?: string | null;
 }
 
+export interface Fulltext { arxiv_id: string | null; arxiv_url: string | null; pdf_attachment_id: string | null; can_fetch_pdf: boolean }
+
 export interface OpenResult { opened_with?: string; via?: string; [k: string]: unknown }
 
 async function patch<T>(path: string, body: unknown): Promise<T> {
@@ -56,6 +58,9 @@ export const detailApi = {
   removeTags: (id: string, names: string[]) => delWith<{ item_id: string; tags: string[] }>(`/library/items/${enc(id)}/tags`, { names }),
   trash: (id: string) => api.post<unknown>(`/library/items/${enc(id)}/trash`, {}),
   openAttachment: (attachmentId: string) => api.post<OpenResult>(`/library/attachments/${enc(attachmentId)}/open`, {}),
+  fulltext: (id: string, signal?: AbortSignal) => api.get<Fulltext>(`/library/items/${enc(id)}/fulltext`, signal),
+  fetchPdf: (id: string) => api.post<{ attached: boolean; attachment: Attachment }>(`/library/items/${enc(id)}/fulltext/pdf`, {}),
+  openArxiv: (id: string) => api.post<{ url: string }>(`/library/items/${enc(id)}/open-arxiv`, {}),
   noteAdd: (id: string, body: string) => api.post<Note>(`/library/items/${enc(id)}/notes`, { body }),
   noteEdit: (noteId: string, body: string) => patch<Note>(`/library/notes/${enc(noteId)}`, { body }),
   noteDelete: (noteId: string) => delWith<unknown>(`/library/notes/${enc(noteId)}`, {}),

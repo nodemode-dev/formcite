@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.15.2
+
+On a Mac the menus are in the menu bar only, the agent and Preferences buttons sit at the top right as in FormPortal, Preferences floats over the window as in FormVis, a row in Items opens its details again, and an arXiv paper comes with its PDF.
+
+### Fixed
+- **Clicking an item showed "No item selected".** The list keeps spare row boxes for scrolling. A style rule kept them laid out although they were hidden, so on the first screen they lay on top of the real rows and took the click. Hidden rows now take no room and no clicks, and a click or the arrow keys select the item and show its details.
+- **On a Mac the window showed a menu bar of its own under the window buttons, and the system menu bar was missing the Library menu.** The system menu bar is now the only one on a Mac. It is built from the same list as the window's bar: FormCite, File, Edit, View, Library, Window and Help. One item the system refuses no longer stops the whole menu being set. If the system menu cannot be built at all, FormCite no longer opens a bar in the window in its place, so 0.15.0's note that it would no longer holds; the keys keep working. View, Menus in Window still puts the bar in the window, from the next start. Windows and Linux keep the bar in the window. If you turned on Menus in Window in 0.15.0, turn it off in View to get the menu bar back.
+- **A broken or cut-off answer from a lookup service** is now reported as a network error and listed in Recent calls, where it could stop the engine's answer with an internal error.
+
+### New
+- **The paper itself.** Adding an arXiv paper also downloads its open-access PDF from arxiv.org and attaches it, when lookups are allowed and the arXiv service is on. The download is listed in Recent calls as arxiv-pdf, has its own switch in Preferences, Network, and stops at 100 MB or two minutes. If it fails, the item is still added. The details pane has **Open PDF**, which opens it in FormPDF when installed and otherwise in the system viewer, and **Open on arXiv**, which opens the paper's page in your browser. An arXiv item that has no PDF yet shows **Get PDF** in the same place.
+- **The details pane is a compact inspector:** Info, Abstract, Tags, Files and Notes, one at a time, with their counts on the tabs. It fits at 1440 by 900 and at 1280 by 800 without scrolling.
+- **Agent and Preferences buttons at the top right,** beside Add, with FormPortal's icons, size and spacing. The agent button opens and closes the agent dock and stays lit while it is open. The sidebar head holds only the app icon, name and version.
+- **Preferences floats over the window,** as in FormVis: a dimmed window, the section rail at the dialog's left with a line drawn from the chosen section to the dialog, one section at a time, Esc or a click outside to close. It shows and hides at once, with no fade, as in the other Form apps. The gear, the sidebar's Preferences item, Cmd+, (Ctrl+, elsewhere) and the app menu all open it. Every setting is where it was.
+- **Empty states with their main actions** in the details pane, an empty list, Duplicates, Trash and Needs a title, so no main area is an empty rectangle.
+
+### Improved
+- The list's columns follow its width, so titles have more room on smaller windows.
+- **The sidebar no longer scrolls as one long column:** the views stay in place, and Collections and Tags each fold (remembered) and scroll within their own share, with tags shown as chips.
+- On a Mac the top-left inset also drops in a window that opens in full screen.
+
+### Known issues
+- The open-access PDF attachment through Crossref, for papers known only by a DOI, is not in this release: Crossref points at publishers' own hosts, which FormCite does not call. arXiv papers, including DOIs of the form 10.48550/arXiv.*, get their PDF.
+- Not yet seen on a real Mac: the system menu bar, the window buttons and full screen were checked in a stand-in of the Mac shell.
+
+### Under the hood
+- `net.fetch_to_file` streams a download to disk with a content type, size, host and time limit. Redirects for the PDF may reach only arxiv.org, and Recent calls lists the last hop. Gzip answers are inflated with a cap. New routes: `GET /api/library/items/{id}/fulltext`, `POST /api/library/items/{id}/fulltext/pdf` and `POST /api/library/items/{id}/open-arxiv`.
+- Checked for this version, on Linux x64, on 1 December 2026 (EST):
+  - the window's type check and production build;
+  - the backend compile and the style regression set, 12 of 12;
+  - live arXiv adds with the PDF attached, Get PDF, the switches, and a concurrent Get PDF giving one download;
+  - fault probes for size, type, gzip, slow and cut-off answers;
+  - the built window in headless Chrome at four times slower CPU with a stand-in for the Mac desktop shell: the menus, the top bar, Preferences, the details pane and the empty states at 1440 by 900 and 1280 by 800, with no layout shift;
+  - the Linux desktop shell built and run under a virtual display, where Tauri accepted the full FormCite menu list when the Mac menu path was forced on.
+  Not run: a build or launch on macOS or Windows.
+
 ## 0.15.1
 
 The desktop app opens in a few seconds instead of twenty or more, the Mac window's buttons no longer sit on the FormCite name, arXiv lookups work again, Preferences looks and works like the other Form apps, and the agent dock has its button at the top left.

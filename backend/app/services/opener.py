@@ -3,6 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app.services.library import detail as library_detail
 from app.services.library import session
 from app.store import attachments, files
 from app.store.errors import Invalid, NotFound
@@ -58,6 +59,25 @@ def formpdf_argv(install: str, path: Path) -> list[str]:
     if sys.platform == "darwin" and Path(install).is_dir():
         return ["open", "-a", install, str(path)]
     return [install, str(path)]
+
+
+def open_arxiv(item_id: str) -> dict:
+    from app.services import fulltext
+
+    with session() as (_, conn):
+        found = fulltext.links(library_detail(conn, item_id))
+    url = found["arxiv_url"]
+    if not url:
+        raise NotFound("this item has no arXiv identifier")
+    argv = None if sys.platform.startswith("win") else (["open", url] if sys.platform == "darwin" else ["xdg-open", url])
+    try:
+        if argv is None:
+            os.startfile(url)
+        else:
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except (OSError, AttributeError) as exc:
+        raise Invalid(f"the web browser could not be started: {exc}") from exc
+    return {"id": item_id, "url": url}
 
 
 def hand_to_formpdf(install: str, path: Path) -> str | None:

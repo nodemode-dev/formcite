@@ -71,3 +71,8 @@ def row(item_id: str) -> dict:
 @router.post("/attachments/{attachment_id}/open", dependencies=[Depends(window_only)])
 def open_attachment(attachment_id: str) -> dict:
     return _run(opener.open_attachment, attachment_id)
+
+
+@router.post("/items/{item_id}/open-arxiv", dependencies=[Depends(window_only)])
+def open_arxiv(item_id: str) -> dict:
+    return _run(opener.open_arxiv, item_id)

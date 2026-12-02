@@ -16,4 +16,5 @@ export function watchTrafficLights(): void {
       .catch(() => undefined);
   };
   window.addEventListener('resize', check, { passive: true });
+  check();
 }

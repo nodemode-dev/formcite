@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.15.1
+Current build version: v0.15.2
 Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
 
 ---
@@ -1744,3 +1744,42 @@ Before, quoted from `fetch`: `answer = parse(net.fetch_text(SERVICE, QUERY_URL, 
 ## app/lookup/guess.py · old-style arXiv ids and a kind word followed by a space {#app-guess-forms}
 
 New in v0.15.1 (2026-12-01, EST). Checked every form the owner listed against `guess`: `arXiv:2402.06196`, `arxiv:2402.06196v2`, `2402.06196`, `https://arxiv.org/abs/2402.06196`, `https://arxiv.org/pdf/2402.06196v1` (and `.pdf`), `doi:10.x/...`, `https://doi.org/10.x/...`, hyphenated ISBNs and `PMID: 123` were already detected. Two were not: a bare old-style id (`hep-th/9901001` answered "cannot tell what kind of identifier") and a kind word followed by a space instead of a colon (`arXiv 2402.06196`, `DOI 10.1038/...`). `guess` now also tries `ARXIV_OLD` (the pattern `_clean` already used) after the URL and new-style checks, and `PREFIX` takes a space as well as `:` or `=` after the kind word. `ISBN-13: ...` still goes through `ISBN_SHAPE`, since `PREFIX` needs the bare word. Before: `PREFIX = re.compile(r"^\s*(doi|arxiv|isbn|pmid|pubmed)\s*[=:]\s*(.+?)\s*$", re.IGNORECASE)` and `if ARXIV_URL.match(raw) or ARXIV_NEW.match(raw):`.
+
+## app/services/fulltext.py, app/net/fetch.py, app/lookup/arxiv.py, app/services/lookup.py, app/routers/library.py · the paper itself, attached {#app-fulltext-pdf}
+
+New in v0.15.2 (2026-12-01, EST). The owner added arXiv 2402.06196 and had no way to read the paper. Adding an arXiv item now also attaches its open-access PDF from `https://arxiv.org/pdf/<id>`. It is fetched through `net` like every other call, so it needs lookups allowed and the `arxiv` service on (`net.check(arxiv.SERVICE)`), and it is its own registered service, `arxiv-pdf` on `arxiv.org`, with its own switch, 3 s pace and a row in Recent calls. `fetch.py` gains `fetch_bytes(service, url, limit=...)`; `_read`, `_once`, `_call` and `_request` take a `limit` (default the old 5 MB) and `_read` now refuses early on a `Content-Length` over it. The PDF limit is 100 MB, the same as `routers/upload.py` `MAX_BYTES` for a dropped PDF. The body must start with `%PDF-`. It is written to a temporary file and stored with `library.attachment_add(..., "copy", "arXiv-<id>.pdf")`, the existing content-addressed store, and the temporary file is removed. An item that already has a PDF attachment is left as it is.
+
+`lookup.add` calls `fulltext.try_fetch_pdf` after the item's transaction and session are closed (the library session lock is not re-entrant), only for `source.kind == "arxiv"`, and returns its result as `pdf`: `{"attached": true, "attachment": ...}` or `{"attached": false, "error": "..."}`. A failure never undoes the add. New routes: `GET /api/library/items/{id}/fulltext` (`arxiv_id`, `arxiv_url`, `pdf_attachment_id`, `can_fetch_pdf`) and `POST /api/library/items/{id}/fulltext/pdf` (the window key guard covers the POST). The arXiv id comes from the record's `number` (`arXiv:...`), an arxiv.org abs or pdf URL, or a `10.48550/arXiv.*` DOI, read with `arxiv_id.clean`.
+
+Not done: an open-access PDF from Crossref for other DOIs. Crossref's `link` entries point at publisher hosts (for example `dx.plos.org` with `intended-application: similarity-checking` for 10.1371/journal.pone.0000308), and FormCite only calls hosts a registered service declares, so following them would mean declaring arbitrary publisher hosts; that is not simple, so it was left out. Checked live: adding 2402.06196 attached `arXiv-2402.06196.pdf` (4,882,035 bytes) in about 1 s, Recent calls listed `arxiv-pdf arxiv.org /pdf/2402.06196 200`; with `arxiv-pdf` switched off, adding hep-th/9901001 still added the item and returned the switch-off message as `pdf.error`, and `fulltext/pdf` attached it once switched back on.
+
+`services/opener.py` `open_arxiv(item_id)` and `routers/window.py` `POST /api/library/items/{id}/open-arxiv` (behind `window_only`, like opening an attachment): the URL is only ever `https://arxiv.org/abs/<id>` built from the item's own arXiv id through `fulltext.links`, never a URL from the request, and it is opened with `open` on macOS, `xdg-open` on Linux and `os.startfile` on Windows.
+
+### The engine-tests review of the PDF fetch, and what changed (v0.15.2, 2026-12-01, EST)
+The engine-tests role found seven faults in 2700267 (E1 to E7 in `handoff/fc152-requests.md`). All seven are fixed:
+- **E1, two attachments from a double click.** `fetch_pdf` now runs under a per-item `threading.Lock` (`_item_lock`) and checks for a PDF again inside the lock. Two threads at once gave one download and `already: [False, True]`.
+- **E2, a redirect to any declared host.** `_next_url` takes `hosts`, and `fetch_to_file` passes `PDF_HOSTS` (`arxiv.org`, `export.arxiv.org`), so the PDF call can never land on Crossref, PubMed and the like.
+- **E3, Recent calls named only the first URL.** `_call` collects every hop in `hops`, and `_request` records the last one.
+- **E4, no content-type check.** The streaming reader requires `Content-Type: application/pdf` before reading a byte, then `%PDF-` on the file.
+- **E5, gzip inflated in full before the cap.** `_read` inflates through `zlib.decompressobj(...).decompress(body, limit + 1)` and refuses on an unconsumed tail. The streaming path asks for `Accept-Encoding: identity` and refuses any other encoding.
+- **E6, the whole PDF in memory.** `net.fetch_to_file` streams 1 MiB chunks into the `mkstemp` file, counts the bytes against the 100 MB cap, and `fulltext` checks the magic on the file before `attachment_add`.
+- **E7, no overall time limit.** The urllib timeout is now 30 s per read, and the chunk loop also stops at a 120 s total.
+
+`fetch_bytes` is gone. `_once` and `_call` now take a `read` callable instead of `limit`. The text and JSON paths use `_read` as before.
+
+Checked: 2402.06196 attached through the stream (Recent calls `arxiv-pdf /pdf/2402.06196 200`), nature12373 added through the JSON path, and no `formcite-pdf-*` file was left.
+
+**E7, re-check.** The engine-tests re-check found the deadline still checked only once per full MiB: `HTTPResponse.read(n)` waits for all n bytes, up to 30 s on each socket read. A server sending 1 byte every 0.5 s held a 3 s deadline for 12 s. The chunk loop now calls `response.read1(CHUNK)`, which returns after one socket read, so the deadline is checked each time data arrives (3.0 s in the same test). Before: `chunk = response.read(CHUNK)`.
+
+**E10.** `read1` returns `b""` when a length-delimited body ends early, so a cut-off PDF passed. The loop now raises "the download stopped early, after N of M bytes" when a declared `Content-Length` was not reached.
+
+**E11.** `http.client.HTTPException`, for example `IncompleteRead` from a broken chunked body, escaped `_once`. That meant a 500, no Recent calls row, and an Add that answered 500 after committing its item. `_once` now turns it into a `NetworkError`, for the text and JSON lookups as well.
+
+**E9 (cosmetic) is left as it is:** `get_content_type()` reports `text/plain` for an answer with no type, so it is refused with that wording.
+
+**E8, not in 0.15.2:** Crossref open-access PDFs.
+
+Before, quoted:
+- `body = gzip.decompress(body)`;
+- `body = net.fetch_bytes(arxiv.PDF_SERVICE, f"{arxiv.PDF_URL}{identifier}", limit=MAX_BYTES, accept=PDF_MIME)`;
+- `with os.fdopen(fd, "wb") as handle: handle.write(body)`.

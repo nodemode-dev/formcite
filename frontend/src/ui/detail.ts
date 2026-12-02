@@ -1,11 +1,12 @@
 import type { Engine } from '../engine';
 import { DetailModel, FIELDS, ROLES, TYPES, creatorBlank, fieldText, newCreator, sizeText, type Creator, type DetailState, type FieldSpec } from '../engine/detail';
-import type { Attachment, ItemDetail, Note } from '../io/detail';
+import { detailApi, type Attachment, type Fulltext, type ItemDetail, type Note } from '../io/detail';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
 import { toast } from './toast';
 import { onTitleFieldMode, titleFieldMode } from '../engine/preferences';
 
 const ICON = {
+  pdf: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6 9h5M6 11.5h3.5"/></svg>',
   trash: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>',
   open: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/></svg>',
   remove: '<svg viewBox="0 0 16 16" width="10" height="10" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
@@ -102,23 +103,28 @@ function fieldRow(spec: FieldSpec): HTMLElement {
     <label class="fc-dt-label" for="${id}">${escapeHtml(spec.label)}</label>${hint}${control}<span class="fc-dt-mark" aria-hidden="true"></span></div>`);
 }
 
+const DT_TABS: Array<[string, string]> = [['info', 'Info'], ['abstract', 'Abstract'], ['tags', 'Tags'], ['files', 'Files'], ['notes', 'Notes']];
+
 const SHELL = `<div class="fc-dt is-empty">
   <div class="fc-dt-head">
     <span class="fc-dt-status" role="status"></span>
+    <button type="button" class="fc-dt-btn fc-dt-pdf is-off" title="Open the PDF in the PDF viewer" disabled>${ICON.pdf}<span class="fc-dt-pdf-text">Open PDF</span></button>
+    <button type="button" class="fc-dt-btn fc-dt-arxiv is-off" title="Open this paper's page on arxiv.org in the web browser" disabled>${ICON.open}<span>Open on arXiv</span></button>
     <button type="button" class="fc-dt-btn fc-dt-trash" title="Move to trash">${ICON.trash}<span class="fc-dt-trash-text">Trash</span></button>
   </div>
   <p class="fc-dt-error" role="alert"></p>
-  <div class="fc-dt-fields"></div>
-  <section class="fc-dt-sec fc-dt-tags-sec">
-    <h3 class="fc-dt-sec-title">Tags</h3>
+  <div class="fc-dt-tabs" role="tablist" aria-label="Item details">${DT_TABS.map(([id, label], i) => `<button type="button" class="fc-dt-tab${i === 0 ? ' is-on' : ''}" role="tab" id="fc-dt-t-${id}" aria-controls="fc-dt-p-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-tab="${id}">${label}<span class="fc-dt-count fc-dt-tab-count"></span></button>`).join('')}</div>
+  <div class="fc-dt-page" data-page="info" id="fc-dt-p-info" role="tabpanel" aria-labelledby="fc-dt-t-info"><div class="fc-dt-fields"></div></div>
+  <div class="fc-dt-page" data-page="abstract" id="fc-dt-p-abstract" role="tabpanel" aria-labelledby="fc-dt-t-abstract" hidden></div>
+  <section class="fc-dt-sec fc-dt-tags-sec fc-dt-page" data-page="tags" id="fc-dt-p-tags" role="tabpanel" aria-labelledby="fc-dt-t-tags" hidden>
     <div class="fc-dt-tags"></div>
     <input class="fc-dt-input fc-dt-tag-input" type="text" placeholder="Add a tag and press Enter" autocomplete="off">
   </section>
-  <section class="fc-dt-sec">
+  <section class="fc-dt-sec fc-dt-page" data-page="files" id="fc-dt-p-files" role="tabpanel" aria-labelledby="fc-dt-t-files" hidden>
     <h3 class="fc-dt-sec-title">Attachments <span class="fc-dt-count fc-dt-att-count"></span></h3>
     <div class="fc-dt-list fc-dt-atts"></div>
   </section>
-  <section class="fc-dt-sec">
+  <section class="fc-dt-sec fc-dt-page" data-page="notes" id="fc-dt-p-notes" role="tabpanel" aria-labelledby="fc-dt-t-notes" hidden>
     <h3 class="fc-dt-sec-title">Notes <span class="fc-dt-count fc-dt-note-count"></span></h3>
     <div class="fc-dt-list fc-dt-notes"></div>
     <input class="fc-dt-input fc-dt-note-input" type="text" placeholder="Add a note and press Enter" autocomplete="off">
@@ -148,11 +154,93 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
   const noteCount = q(root, '.fc-dt-note-count');
   const trashBtn = q<HTMLButtonElement>(root, '.fc-dt-trash');
   const trashText = q(root, '.fc-dt-trash-text');
+  const pdfBtn = q<HTMLButtonElement>(root, '.fc-dt-pdf');
+  const pdfText = q(root, '.fc-dt-pdf-text');
+  const arxivBtn = q<HTMLButtonElement>(root, '.fc-dt-arxiv');
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-dt-tab'));
+  const pages = Array.from(root.querySelectorAll<HTMLElement>('.fc-dt-page'));
+  const abstractPage = q(root, '.fc-dt-page[data-page="abstract"]');
 
   const rows: Row[] = FIELDS.map((spec) => {
     const node = fieldRow(spec);
-    fieldsHost.append(node);
+    (spec.key === 'abstract' ? abstractPage : fieldsHost).append(node);
     return { spec, node, control: q<Control>(node, '.fc-dt-input'), busy: null };
+  });
+
+  let page = 'info';
+  const showPage = (id: string): void => {
+    if (id === page) return;
+    page = id;
+    for (const t of tabs) {
+      const on = t.dataset.tab === id;
+      setClass(t, 'is-on', on);
+      if (t.getAttribute('aria-selected') !== String(on)) t.setAttribute('aria-selected', String(on));
+      const index = on ? 0 : -1;
+      if (t.tabIndex !== index) t.tabIndex = index;
+    }
+    for (const p of pages) setHidden(p, p.dataset.page !== id);
+  };
+  q(root, '.fc-dt-tabs').addEventListener('click', (e) => {
+    const t = (e.target as Element).closest<HTMLButtonElement>('.fc-dt-tab');
+    if (t?.dataset.tab) showPage(t.dataset.tab);
+  });
+  q(root, '.fc-dt-tabs').addEventListener('keydown', (e) => {
+    const at = tabs.findIndex((t) => t.dataset.tab === page);
+    const next = e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowLeft' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const t = tabs[(next + tabs.length) % tabs.length];
+    showPage(t.dataset.tab ?? 'info');
+    t.focus();
+  });
+  const tabCount = (id: string, n: number): void => {
+    const t = tabs.find((x) => x.dataset.tab === id);
+    if (t) setText(q(t, '.fc-dt-tab-count'), n ? String(n) : '');
+  };
+
+  let full: Fulltext | null = null;
+  let fullFor = '';
+  let fullAsk: AbortController | null = null;
+  const paintFull = (): void => {
+    const pdf = full?.pdf_attachment_id ?? null;
+    const canGet = !!full?.can_fetch_pdf;
+    setText(pdfText, pdf || !canGet ? 'Open PDF' : 'Get PDF');
+    setTitle(pdfBtn, pdf ? 'Open the PDF in the PDF viewer' : canGet ? 'Download the open-access PDF from arXiv and attach it' : 'This item has no PDF attached');
+    setDisabled(pdfBtn, !pdf && !canGet);
+    setClass(pdfBtn, 'is-off', !pdf && !canGet);
+    setDisabled(arxivBtn, !full?.arxiv_url);
+    setClass(arxivBtn, 'is-off', !full?.arxiv_url);
+    setTitle(arxivBtn, full?.arxiv_url ? `Open ${full.arxiv_url} in the web browser` : 'This item has no arXiv identifier');
+  };
+  const loadFull = (id: string): void => {
+    fullAsk?.abort();
+    if (id !== fullFor) { full = null; fullFor = id; paintFull(); }
+    const ask = new AbortController();
+    fullAsk = ask;
+    detailApi.fulltext(id, ask.signal).then((f) => { if (fullFor === id && !ask.signal.aborted) { full = f; paintFull(); } }, () => undefined);
+  };
+  pdfBtn.addEventListener('click', () => {
+    const id = model.current?.id;
+    if (!id || !full) return;
+    const pdf = full.pdf_attachment_id;
+    setDisabled(pdfBtn, true);
+    if (pdf) {
+      model.open(pdf).then(
+        (r) => { const via = String(r.opened_with ?? r.via ?? ''); toast(via === 'formpdf' ? 'Opened in FormPDF.' : 'Opened in the system PDF viewer.'); },
+        (err: Error) => showError(`Open PDF: ${err.message}`),
+      ).finally(() => paintFull());
+      return;
+    }
+    const busy = delayedIndicator(() => setText(pdfText, 'Getting PDF'), () => paintFull());
+    detailApi.fetchPdf(id).then(
+      () => { toast('The PDF is attached.'); if (model.current?.id === id) void model.load(id); },
+      (err: Error) => showError(`Get PDF: ${err.message}`),
+    ).finally(() => { busy(); paintFull(); });
+  });
+  arxivBtn.addEventListener('click', () => {
+    const id = model.current?.id;
+    if (!id) return;
+    detailApi.openArxiv(id).then((r) => toast(`Opened ${r.url}.`), (err: Error) => showError(`Open on arXiv: ${err.message}`));
   });
 
   const crSec = el(CREATORS);
@@ -339,6 +427,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
       setClass(root, 'is-loading', state === 'loading');
       showError(state === 'error' ? message : '');
       if (state !== 'ready') disarmTrash();
+      if (state === 'empty') { fullAsk?.abort(); full = null; fullFor = ''; paintFull(); }
     },
     item(item: ItemDetail) { paint(item); },
   });
@@ -359,6 +448,10 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
     paintTags(item.tags);
     paintAttachments(item.attachments ?? []);
     paintNotes(item.notes ?? []);
+    tabCount('tags', item.tags.length);
+    tabCount('files', (item.attachments ?? []).length);
+    tabCount('notes', (item.notes ?? []).length);
+    loadFull(item.id);
   }
 
   function paintTags(tags: string[]): void {

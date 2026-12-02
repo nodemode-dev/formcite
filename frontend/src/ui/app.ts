@@ -7,7 +7,8 @@ import { el, mountOnce, q, revealApp, setClass } from './dom';
 import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
 import { mountItemList } from './itemlist';
-import { mountPreferences } from './preferences';
+import { mountPreferences, openPreferences } from './preferences';
+import { DETAIL_START } from './start';
 import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
@@ -26,7 +27,7 @@ const SHELL = `
   <div class="fc-menubar-host" data-mount="menubar"></div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
-      <div class="fc-sb-head"><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span><button type="button" class="fc-tt-btn fc-sb-dock" title="Agents" aria-label="Agent dock" aria-pressed="false">${icon('agent', 16)}</button></div>
+      <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
       <div class="fc-pane-body">
         ${navItems()}
         <div class="fc-side-body" data-mount="side">
@@ -41,9 +42,13 @@ const SHELL = `
         </div>
       </div>
     </nav>
-    <header class="fc-topbar">
-      <h1 class="fc-tb-title"><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="preferences">Preferences</span></h1>
-      <div class="fc-tools" data-mount="tools"></div>
+    <header class="fc-topbar" data-tauri-drag-region>
+      <h1 class="fc-tb-title" data-tauri-drag-region><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span></h1>
+      <div class="fc-tools" data-mount="tools" data-tauri-drag-region></div>
+      <div class="fc-tb-icons" data-tauri-drag-region>
+        <button type="button" class="icon-btn fc-tb-dock" data-dock-toggle aria-label="Agent dock" title="Agent dock" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 5v3M9.5 13h.01M14.5 13h.01"/></svg></button>
+        <button type="button" class="icon-btn fc-tb-prefs" data-prefs-open aria-label="Preferences" title="Preferences" aria-haspopup="dialog" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+      </div>
     </header>
     <section class="fc-pane fc-list" aria-label="Items">
       <h2 class="fc-pane-head">${icon('viewList', 14)}<span>Items</span></h2>
@@ -51,7 +56,7 @@ const SHELL = `
     </section>
     <aside class="fc-pane fc-detail" aria-label="Item details">
       <h2 class="fc-pane-head">${icon('panelRight', 14)}<span>Details</span></h2>
-      <div class="fc-pane-body" data-mount="detail"><p class="fc-empty fc-empty-center">No item selected.</p></div>
+      <div class="fc-pane-body" data-mount="detail">${DETAIL_START}</div>
     </aside>${CONNECTIONS_PANE}
     <section class="fc-pane fc-view" data-pane="duplicates" aria-label="Duplicates">
       <h2 class="fc-pane-head">${icon('duplicates', 14)}<span>Duplicates</span></h2>
@@ -68,10 +73,6 @@ const SHELL = `
     <section class="fc-pane fc-view" data-pane="home" aria-label="Home">
       <h2 class="fc-pane-head">${HOME_ICON}<span>Home</span></h2>
       <div class="fc-pane-body" data-mount="home"></div>
-    </section>
-    <section class="fc-pane fc-view" data-pane="preferences" aria-label="Preferences">
-      <h2 class="fc-pane-head">${icon('sliders', 14)}<span>Preferences</span></h2>
-      <div class="fc-pane-body" data-mount="preferences"></div>
     </section>
   </main>
   <footer class="fc-status">
@@ -108,15 +109,16 @@ export function mountApp(engine: Engine): void {
   const root = document.documentElement;
   const dockOpen = (): boolean => root.getAttribute('data-ft-dock') === 'open';
   if (shellPref('dockShown') !== dockOpen()) { if (shellPref('dockShown')) dock.open(); else dock.close(); }
-  const dockBtn = q<HTMLButtonElement>(host, '.fc-sb-dock');
+  const dockBtn = q<HTMLButtonElement>(host, '.fc-tb-dock');
   const pressDock = (): void => { const on = String(dockOpen()); if (dockBtn.getAttribute('aria-pressed') !== on) dockBtn.setAttribute('aria-pressed', on); };
   pressDock();
   dockBtn.addEventListener('click', () => engine.dispatch(SHELL_COMMANDS.dock));
+  q<HTMLButtonElement>(host, '.fc-tb-prefs').addEventListener('click', () => engine.dispatch(SHELL_COMMANDS.preferences));
   new MutationObserver(() => { pressDock(); if (shellPref('dockShown') !== dockOpen()) setShellPref('dockShown', dockOpen()); }).observe(root, { attributes: true, attributeFilter: ['data-ft-dock'] });
   onShellPref((pref, on) => { if (pref === 'dockShown' && on !== dockOpen()) { if (on) dock.open(); else dock.close(); } });
   registerShellCommands(engine.commands, {
     home: () => openView('home'),
-    preferences: () => openView('preferences'),
+    preferences: () => openPreferences(),
     toggleDock: () => dock.toggle(),
     toggleMenusInWindow: () => {
       if (!desktopMac()) return;
@@ -158,7 +160,7 @@ export function mountApp(engine: Engine): void {
   mountDuplicates(engine, at('duplicates'));
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
-  mountPreferences(engine, at('preferences'));
+  mountPreferences(engine);
   engine.events.on('theme:changed', (theme) => setMode(theme));
   watchTrafficLights();
   revealApp();

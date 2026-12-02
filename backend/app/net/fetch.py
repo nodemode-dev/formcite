@@ -1,11 +1,12 @@
-import gzip
+import http.client
 import json
 import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+import zlib
+from typing import Any, Callable
 
 from app.core.config import APP_TITLE, VERSION
 from app.net import calllog, pace, services, switches
@@ -14,6 +15,7 @@ from app.store.errors import Invalid, NotFound
 
 USER_AGENT = f"{APP_TITLE}/{VERSION} (+https://github.com/nodemode-dev/formcite)"
 MAX_BYTES = 5 * 1024 * 1024
+CHUNK = 1024 * 1024
 MAX_REDIRECTS = 3
 REDIRECTS = (301, 302, 303, 307, 308)
 
@@ -49,15 +51,52 @@ def _with_params(url: str, params: dict | None) -> str:
     return url + ("&" if "?" in url else "?") + query
 
 
-def _read(response) -> bytes:
-    body = response.read(MAX_BYTES + 1)
-    if len(body) > MAX_BYTES:
-        raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+def _read(response, limit: int = MAX_BYTES) -> bytes:
+    too_big = f"the answer was larger than {limit // (1024 * 1024)} MB, so FormCite stopped reading it"
+    declared = response.headers.get("Content-Length") or ""
+    if declared.isdigit() and int(declared) > limit:
+        raise NetworkError(too_big)
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise NetworkError(too_big)
     if (response.headers.get("Content-Encoding") or "").lower() == "gzip":
-        body = gzip.decompress(body)
-        if len(body) > MAX_BYTES:
-            raise NetworkError("the answer was larger than 5 MB, so FormCite stopped reading it")
+        inflate = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            body = inflate.decompress(body, limit + 1)
+        except zlib.error as exc:
+            raise NetworkError(f"the answer was not gzip FormCite could read ({exc})") from None
+        if len(body) > limit or inflate.unconsumed_tail:
+            raise NetworkError(too_big)
     return body
+
+
+def _stream_to(path: str, limit: int, want_type: str, deadline: float) -> Callable[[Any], int]:
+    def read(response) -> int:
+        too_big = f"the file was larger than {limit // (1024 * 1024)} MB, so FormCite stopped reading it"
+        got_type = (response.headers.get_content_type() or "").lower()
+        if want_type and got_type != want_type:
+            raise NetworkError(f"the answer was {got_type or 'of no stated type'}, not {want_type}")
+        if (response.headers.get("Content-Encoding") or "identity").lower() != "identity":
+            raise NetworkError("the answer came compressed although FormCite asked for it plain")
+        declared = response.headers.get("Content-Length") or ""
+        if declared.isdigit() and int(declared) > limit:
+            raise NetworkError(too_big)
+        total = 0
+        with open(path, "wb") as handle:
+            while True:
+                if time.monotonic() > deadline:
+                    raise NetworkError("the download did not finish in time, so FormCite stopped it")
+                chunk = response.read1(CHUNK)
+                if not chunk:
+                    if declared.isdigit() and total != int(declared):
+                        raise NetworkError(f"the download stopped early, after {total} of {declared} bytes")
+                    return total
+                total += len(chunk)
+                if total > limit:
+                    raise NetworkError(too_big)
+                handle.write(chunk)
+
+    return read
 
 
 def _with_status(exc: Exception, status: int) -> Exception:
@@ -65,32 +104,44 @@ def _with_status(exc: Exception, status: int) -> Exception:
     return exc
 
 
-def _request(service_name: str, url: str, params: dict | None, headers: dict | None, timeout: float, accept: str) -> tuple[bytes, str]:
+def _request(
+    service_name: str,
+    url: str,
+    params: dict | None,
+    headers: dict | None,
+    timeout: float,
+    accept: str,
+    read: Callable[[Any], Any] | None = None,
+    hosts: tuple[str, ...] | None = None,
+) -> tuple[Any, str]:
     service = services.get(service_name)
     url = _with_params(url, params)
     _check_url(service, url)
     switches.check(service.name)
     pace.wait_turn(service.name, service.interval)
-    sent = {"User-Agent": user_agent(), "Accept": accept, "Accept-Encoding": "gzip"}
+    sent = {"User-Agent": user_agent(), "Accept": accept, "Accept-Encoding": "gzip" if read is None else "identity"}
     sent.update(headers or {})
     started = time.monotonic()
     status: int | None = None
+    hops: list[str] = [url]
     try:
-        body, charset, status = _call(service, url, sent, timeout)
+        body, charset, status = _call(service, url, sent, timeout, read or _read, hosts, hops)
     except (Invalid, NotFound) as exc:
-        calllog.record(service.name, url, status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
+        calllog.record(service.name, hops[-1], status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
         raise
-    calllog.record(service.name, url, status=status, error=None, ms=(time.monotonic() - started) * 1000)
+    calllog.record(service.name, hops[-1], status=status, error=None, ms=(time.monotonic() - started) * 1000)
     return body, charset
 
 
-def _next_url(service: services.Service, url: str, location: str | None) -> str:
+def _next_url(service: services.Service, url: str, location: str | None, hosts: tuple[str, ...] | None = None) -> str:
     if not location:
         raise NetworkError(f"{service.name} sent a redirect without an address.")
     target = urllib.parse.urljoin(url, location)
     parts = urllib.parse.urlsplit(target)
     if parts.scheme != "https":
         raise NetworkError(f"{service.name} redirected to an address that is not https, so FormCite stopped.")
+    if hosts is not None and (parts.hostname or "").lower() not in hosts:
+        raise NetworkError(f"{service.name} redirected to {parts.hostname}, which is not a host this call may reach, so FormCite stopped.")
     if (parts.hostname or "").lower() not in services.hosts():
         raise NetworkError(f"{service.name} redirected to {parts.hostname}, a host no FormCite service declares, so FormCite stopped.")
     landed = services.by_host((parts.hostname or "").lower())
@@ -103,14 +154,17 @@ def _next_url(service: services.Service, url: str, location: str | None) -> str:
     return target
 
 
-def _call(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
+def _call(
+    service: services.Service, url: str, sent: dict, timeout: float, read: Callable[[Any], Any], hosts: tuple[str, ...] | None, hops: list[str]
+) -> tuple[Any, str, int]:
     for _ in range(MAX_REDIRECTS + 1):
         try:
-            return _once(service, url, sent, timeout)
+            return _once(service, url, sent, timeout, read)
         except urllib.error.HTTPError as exc:
             if exc.code not in REDIRECTS:
                 raise _from_status(service, exc) from None
-            url = _next_url(service, url, exc.headers.get("Location"))
+            url = _next_url(service, url, exc.headers.get("Location"), hosts)
+            hops.append(url)
             exc.close()
     raise NetworkError(f"{service.name} redirected more than {MAX_REDIRECTS} times, so FormCite stopped.")
 
@@ -121,11 +175,11 @@ def _from_status(service: services.Service, exc: urllib.error.HTTPError) -> Exce
     return _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code)
 
 
-def _once(service: services.Service, url: str, sent: dict, timeout: float) -> tuple[bytes, str, int]:
+def _once(service: services.Service, url: str, sent: dict, timeout: float, read: Callable[[Any], Any]) -> tuple[Any, str, int]:
     request = urllib.request.Request(url, headers=sent, method="GET")
     try:
         with _OPENER.open(request, timeout=timeout) as response:
-            return _read(response), response.headers.get_content_charset() or "utf-8", response.status
+            return read(response), response.headers.get_content_charset() or "utf-8", response.status
     except urllib.error.HTTPError as exc:
         if exc.code in REDIRECTS:
             raise
@@ -144,6 +198,8 @@ def _once(service: services.Service, url: str, sent: dict, timeout: float) -> tu
         raise NetworkError(f"{service.name}: {exc}.") from None
     except (OSError, EOFError) as exc:
         raise NetworkError(f"The connection to {service.name} failed: {exc}.") from None
+    except http.client.HTTPException as exc:
+        raise NetworkError(f"The connection to {service.name} broke off: {exc!r}.") from None
 
 
 def fetch_text(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> str:
@@ -152,6 +208,14 @@ def fetch_text(service: str, url: str, *, params: dict | None = None, headers: d
         return body.decode(charset, errors="replace")
     except LookupError:
         return body.decode("utf-8", errors="replace")
+
+
+def fetch_to_file(
+    service: str, url: str, path: str, *, limit: int, want_type: str, hosts: tuple[str, ...], timeout: float = 30.0, total: float = 120.0
+) -> int:
+    reader = _stream_to(path, limit, want_type, time.monotonic() + total)
+    size, _ = _request(service, url, None, None, timeout, want_type or "*/*", reader, hosts)
+    return size
 
 
 def fetch_json(service: str, url: str, *, params: dict | None = None, headers: dict | None = None, timeout: float = 10.0) -> Any:

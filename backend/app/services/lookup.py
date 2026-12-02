@@ -1,5 +1,5 @@
 from app import lookup
-from app.services import duplicates
+from app.services import duplicates, fulltext
 from app.services.library import detail, session
 from app.store import batches, db, items
 from app.store.errors import Invalid
@@ -39,5 +39,7 @@ def add(text: str, *, on_duplicate: str = "skip", kind: str | None = None) -> di
         with db.tx(conn):
             batch = batches.create(conn, source["kind"], source["value"])
             made = items.create(conn, found["record"], batch_id=batch["id"])
+    pdf = fulltext.try_fetch_pdf(made["id"]) if source["kind"] == "arxiv" else None
+    with session() as (_, conn):
         return {"added": True, "duplicate_of": None, "batch_id": batch["id"],
-                "item": detail(conn, made["id"]), "source": source}
+                "item": detail(conn, made["id"]), "source": source, "pdf": pdf}

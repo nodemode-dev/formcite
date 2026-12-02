@@ -51,6 +51,12 @@ button.fc-home-tile:hover { border-color: var(--line-3); background: var(--bg-ho
 .fc-home-none[hidden] { display: none; }
 .fc-home-error { margin: 0; min-height: 20px; color: var(--danger-text); font-size: var(--fs-12); }
 
+@media (max-height: 860px) {
+  .fc-home { row-gap: var(--space-4); padding: var(--space-4) var(--space-8) var(--space-4); }
+  .fc-home-brand { margin-bottom: var(--space-1); }
+  .fc-home-hero { padding: var(--space-4) var(--space-6); }
+}
+
 @media (max-width: 900px) {
   .fc-home { padding: var(--space-4); }
   .fc-home-hero { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }

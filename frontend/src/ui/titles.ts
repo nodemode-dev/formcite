@@ -4,6 +4,7 @@ import { checkTitle, knownLine, MAX_SUGGESTIONS, TitleQueue } from '../engine/ti
 import { titlesApi, type Suggestion, type UntitledItem } from '../io/titles';
 import { icon } from './icons';
 import { el, patchList, q, setClass, setHidden, setText, setTitle } from './dom';
+import { IMPORT_FILE, OPEN_ITEMS, reviewStart } from './start';
 import { toast } from './toast';
 
 const VIEW = 'titles' as ViewId;
@@ -14,6 +15,7 @@ const SHELL = `
   <div class="fc-rv-bar"><span class="fc-rv-summary"></span></div>
   <p class="fc-rv-note" role="status" aria-live="polite"></p>
   <div class="fc-rv-list" data-list="titles"></div>
+  ${reviewStart('info', 'Every entry has a title', 'Imported entries that arrive without a title wait here, with suggestions, until you give them one.', IMPORT_FILE + OPEN_ITEMS)}
 </div>`;
 
 function rowNode(item: UntitledItem): HTMLElement {
@@ -54,6 +56,7 @@ export function mountTitles(engine: Engine, host: HTMLElement): void {
   const list = q(root, '[data-list="titles"]');
   const summary = q(root, '.fc-rv-summary');
   const note = q(root, '.fc-rv-note');
+  const none = q(root, '.fc-rv-empty');
   const queue = new TitleQueue();
   const panes = host.closest<HTMLElement>('.fc-panes');
   const trashNav = document.querySelector<HTMLElement>('.fc-nav-item[data-view="trash"]');
@@ -85,7 +88,7 @@ export function mountTitles(engine: Engine, host: HTMLElement): void {
       update: fillRow,
     });
     setText(summary, queue.count ? `${plural(queue.count, 'entry needs a title', 'entries need a title')}. Type one or pick a suggestion, then press Enter.` : 'Every entry has a title');
-    if (!items.length && loadedOnce) showNote('Nothing here. Imported entries without a title wait here until you give them one.');
+    setHidden(none, items.length > 0 || !loadedOnce);
   };
 
   const load = async (): Promise<void> => {
