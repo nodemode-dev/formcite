@@ -76,6 +76,7 @@
   contain: strict;
   will-change: transform;
 }
+.fc-il-row[hidden] { display: none; }
 .fc-il-row:hover { background: var(--hover); }
 .fc-il-row.is-selected { background: var(--accent-wash); }
 .fc-il-scroll:focus-visible .fc-il-row.is-selected { box-shadow: inset 2px 0 0 var(--accent); }
