@@ -2,12 +2,14 @@ import type { Engine } from '../engine';
 import { loadWindowKey, wasLaunched } from '../io/window-key';
 import { bindConnections, CONNECTIONS_PANE, navItems, watchConnections } from './connections';
 import { mountAdd } from './add';
+import { registerCollectionCommands } from './collections';
 import { mountDetail } from './detail';
 import { el, mountOnce, q, revealApp, setClass } from './dom';
 import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
 import { mountItemList } from './itemlist';
 import { mountPreferences, openPreferences } from './preferences';
+import { mountReader, READER_PANE } from './reader';
 import { DETAIL_START } from './start';
 import { mountSide } from './side';
 import { mountTrash } from './trash';
@@ -43,7 +45,7 @@ const SHELL = `
       </div>
     </nav>
     <header class="fc-topbar" data-tauri-drag-region>
-      <h1 class="fc-tb-title" data-tauri-drag-region><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span></h1>
+      <h1 class="fc-tb-title" data-tauri-drag-region><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="reader">Paper</span></h1>
       <div class="fc-tools" data-mount="tools" data-tauri-drag-region></div>
       <div class="fc-tb-icons" data-tauri-drag-region>
         <button type="button" class="icon-btn fc-tb-dock" data-dock-toggle aria-label="Agent dock" title="Agent dock" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 5v3M9.5 13h.01M14.5 13h.01"/></svg></button>
@@ -73,7 +75,7 @@ const SHELL = `
     <section class="fc-pane fc-view" data-pane="home" aria-label="Home">
       <h2 class="fc-pane-head">${HOME_ICON}<span>Home</span></h2>
       <div class="fc-pane-body" data-mount="home"></div>
-    </section>
+    </section>${READER_PANE}
   </main>
   <footer class="fc-status">
     <span class="fc-st-engine" role="status" aria-live="polite"><span class="fc-st-dot" aria-hidden="true"></span><span class="fc-st-text"></span></span>
@@ -135,7 +137,6 @@ export function mountApp(engine: Engine): void {
     ['library.add', 'Add by identifier', () => openAdd('id')],
     ['library.import', 'Import', () => openAdd('import')],
     ['library.export', 'Export', () => openAdd('export')],
-    ['collection.new', 'New collection', () => { openView('library'); host.querySelector<HTMLButtonElement>('.fc-side-add')?.click(); }],
     ['edit.find', 'Find in items', () => { openView('library'); host.querySelector<HTMLInputElement>('.fc-il-q')?.focus(); }],
     ['view.items', 'Items', () => openView('library')],
     ['view.duplicates', 'Duplicates', () => openView('duplicates')],
@@ -144,6 +145,7 @@ export function mountApp(engine: Engine): void {
   ];
   for (const [id, title, run] of app) engine.commands.register({ id, title, run });
   registerItemCommands(engine);
+  registerCollectionCommands(engine, openView, () => host.querySelector<HTMLButtonElement>('.fc-side-add')?.click());
   mountMenus(at('menubar'), (id) => { if (engine.commands.has(id)) engine.dispatch(id); }, (id) => engine.commands.has(id));
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.repeat) return;
@@ -160,6 +162,7 @@ export function mountApp(engine: Engine): void {
   mountDuplicates(engine, at('duplicates'));
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
+  mountReader(engine, at('reader'));
   mountPreferences(engine);
   engine.events.on('theme:changed', (theme) => setMode(theme));
   watchTrafficLights();
