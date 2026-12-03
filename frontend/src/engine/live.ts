@@ -56,7 +56,7 @@ export class LiveFeed {
       this.lib = m.lib;
       this.seq = m.seq;
       if (known && m.switched) { this.drop(); this.library.librarySwitched(); }
-      else if (m.stale) { this.drop(); this.library.stale(); }
+      else if (m.stale || !known) { this.drop(); this.library.stale(); }
       return;
     }
     this.seq = m.seq;
