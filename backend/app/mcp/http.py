@@ -1,4 +1,6 @@
 import json
+import time
+from contextvars import ContextVar
 from urllib.parse import urlsplit
 
 from app.core.local_guard import LOOPBACK
@@ -9,6 +11,17 @@ VERSION_HEADER = "mcp-protocol-version"
 SESSION_HEADER = "mcp-session-id"
 MAX_BODY = 1024 * 1024
 CALL_SECONDS = 30.0
+ANSWER_MARGIN = 8.0
+WORKERS = 64
+ARRIVED: ContextVar[float | None] = ContextVar("formcite_mcp_arrived", default=None)
+
+
+def budget(asked: float) -> float:
+    arrived = ARRIVED.get()
+    if arrived is None:
+        return asked
+    left = CALL_SECONDS - ANSWER_MARGIN - (time.monotonic() - arrived)
+    return max(0.0, min(asked, left))
 
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600

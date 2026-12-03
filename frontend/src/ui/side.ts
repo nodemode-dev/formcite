@@ -480,7 +480,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
     <button type="button" class="fc-side-entry fc-side-add">${sideIcon('plus')}<span class="fc-side-name">New collection</span><span class="fc-side-count"></span></button>
     <input class="fc-side-edit" type="text" tabindex="-1" maxlength="200" aria-label="New collection name" placeholder="Collection name" spellcheck="false">
   </div>`);
-  collMsg.before(fixed, tree, newRow);
+  collMsg.before(fixed, tree);
 
   const tagSec = q(host, '[data-section="tags"]');
   const tagMsg = q(tagSec, '.fc-empty');
@@ -489,6 +489,7 @@ export function mountSide(engine: Engine, host: HTMLElement): void {
   const tags = el<HTMLUListElement>('<ul class="fc-side-list fc-side-tags" role="list" aria-label="Tags"></ul>');
   tagMsg.before(tags);
   foldable(collSec);
+  collSec.append(newRow);
   foldable(tagSec);
 
   const pane: Pane = { engine, fixed, tree, collMsg, tags, tagMsg, collapsed: new Set(), want: { coll: 0, tags: 0 }, pending: new Map() };

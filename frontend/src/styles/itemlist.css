@@ -81,6 +81,12 @@
 .fc-il-row:hover { background: var(--hover); }
 .fc-il-row.is-selected { background: var(--accent-wash); }
 .fc-il-scroll:focus-visible .fc-il-row.is-selected { box-shadow: inset 2px 0 0 var(--accent); }
+.fc-il-row.is-agent { animation: fc-il-agent 6s ease-out both; }
+@keyframes fc-il-agent {
+  0%, 40% { box-shadow: inset 2px 0 0 var(--accent), inset 0 0 0 100vmax var(--accent-wash); }
+  100% { box-shadow: inset 2px 0 0 transparent, inset 0 0 0 100vmax transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .fc-il-row.is-agent { animation-timing-function: steps(1, end); } }
 .fc-il-cell { min-width: 0; padding: 0 var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: var(--il-row-h); }
 .fc-il-row .fc-il-c-creator, .fc-il-row .fc-il-c-type, .fc-il-row .fc-il-c-added { color: var(--text-secondary); }
 .fc-il-row .fc-il-c-creator, .fc-il-row .fc-il-c-type, .fc-il-row .fc-il-c-added { color: var(--text-muted); }

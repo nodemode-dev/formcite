@@ -18,6 +18,8 @@
 .fc-side-pane > .fc-section + .fc-section { border-top: 1px solid var(--line-0); }
 .fc-side-pane > .fc-section.is-shut { flex: none; grid-template-rows: var(--fc-section-head-h); min-height: 0; padding-bottom: 0; }
 .fc-side-pane > .fc-section.is-shut > .fc-side-scroll { display: none; }
+.fc-side-pane > .fc-section[data-section="collections"]:not(.is-shut) { grid-template-rows: var(--fc-section-head-h) minmax(0, 1fr) auto; height: calc(var(--fc-section-head-h) + var(--fc-side-row-h) * 6 + var(--space-1)); }
+.fc-side-pane > .fc-section.is-shut > .fc-side-new { display: none; }
 .fc-side-scroll { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .fc-side-pane .fc-section-head { display: block; margin: 0; padding: 0 var(--space-2); }
 .fc-section-toggle { display: grid; grid-template-columns: var(--size-icon-sm) var(--size-icon-sm) minmax(0, 1fr); align-items: center; column-gap: var(--space-1h); width: 100%; height: 100%; padding: 0 var(--space-1); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: start; cursor: pointer; }

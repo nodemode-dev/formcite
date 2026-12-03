@@ -1,7 +1,9 @@
 import type { Engine } from '../engine';
 import { DetailModel, FIELDS, ROLES, TYPES, creatorBlank, fieldText, newCreator, sizeText, type Creator, type DetailState, type FieldSpec } from '../engine/detail';
 import { detailApi, type Attachment, type Fulltext, type ItemDetail, type Note } from '../io/detail';
-import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
+import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setClass, setDisabled, setHidden, setText, setTitle, setValue, type Disposer } from './dom';
+import { icon } from './icons';
+import { reader } from '../engine/reader';
 import { toast } from './toast';
 import { onTitleFieldMode, titleFieldMode } from '../engine/preferences';
 
@@ -108,7 +110,8 @@ const DT_TABS: Array<[string, string]> = [['info', 'Info'], ['abstract', 'Abstra
 const SHELL = `<div class="fc-dt is-empty">
   <div class="fc-dt-head">
     <span class="fc-dt-status" role="status"></span>
-    <button type="button" class="fc-dt-btn fc-dt-pdf is-off" title="Open the PDF in the PDF viewer" disabled>${ICON.pdf}<span class="fc-dt-pdf-text">Open PDF</span></button>
+    <button type="button" class="fc-dt-btn fc-dt-pdf is-off" title="View the paper in FormCite" disabled>${ICON.pdf}<span class="fc-dt-pdf-text">View paper</span></button>
+    <button type="button" class="fc-dt-btn fc-dt-sys is-off" title="Open the PDF in the system viewer" aria-label="Open the PDF in the system viewer" disabled>${icon('external', 14)}</button>
     <button type="button" class="fc-dt-btn fc-dt-arxiv is-off" title="Open this paper's page on arxiv.org in the web browser" disabled>${ICON.open}<span>Open on arXiv</span></button>
     <button type="button" class="fc-dt-btn fc-dt-trash" title="Move to trash">${ICON.trash}<span class="fc-dt-trash-text">Trash</span></button>
   </div>
@@ -156,6 +159,7 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
   const trashText = q(root, '.fc-dt-trash-text');
   const pdfBtn = q<HTMLButtonElement>(root, '.fc-dt-pdf');
   const pdfText = q(root, '.fc-dt-pdf-text');
+  const sysBtn = q<HTMLButtonElement>(root, '.fc-dt-sys');
   const arxivBtn = q<HTMLButtonElement>(root, '.fc-dt-arxiv');
   const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.fc-dt-tab'));
   const pages = Array.from(root.querySelectorAll<HTMLElement>('.fc-dt-page'));
@@ -204,10 +208,12 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
   const paintFull = (): void => {
     const pdf = full?.pdf_attachment_id ?? null;
     const canGet = !!full?.can_fetch_pdf;
-    setText(pdfText, pdf || !canGet ? 'Open PDF' : 'Get PDF');
-    setTitle(pdfBtn, pdf ? 'Open the PDF in the PDF viewer' : canGet ? 'Download the open-access PDF from arXiv and attach it' : 'This item has no PDF attached');
+    setText(pdfText, 'View paper');
+    setTitle(pdfBtn, pdf ? `View the paper in FormCite (${isMac ? 'Cmd' : 'Ctrl'}+O)` : canGet ? 'Get the open-access PDF from arXiv, attach it and view it in FormCite' : 'This item has no PDF attached');
     setDisabled(pdfBtn, !pdf && !canGet);
     setClass(pdfBtn, 'is-off', !pdf && !canGet);
+    setDisabled(sysBtn, !pdf);
+    setClass(sysBtn, 'is-off', !pdf);
     setDisabled(arxivBtn, !full?.arxiv_url);
     setClass(arxivBtn, 'is-off', !full?.arxiv_url);
     setTitle(arxivBtn, full?.arxiv_url ? `Open ${full.arxiv_url} in the web browser` : 'This item has no arXiv identifier');
@@ -221,21 +227,19 @@ export function mountDetail(engine: Engine, host: HTMLElement): void {
   };
   pdfBtn.addEventListener('click', () => {
     const id = model.current?.id;
-    if (!id || !full) return;
-    const pdf = full.pdf_attachment_id;
-    setDisabled(pdfBtn, true);
-    if (pdf) {
-      model.open(pdf).then(
-        (r) => { const via = String(r.opened_with ?? r.via ?? ''); toast(via === 'formpdf' ? 'Opened in FormPDF.' : 'Opened in the system PDF viewer.'); },
-        (err: Error) => showError(`Open PDF: ${err.message}`),
-      ).finally(() => paintFull());
-      return;
-    }
-    const busy = delayedIndicator(() => setText(pdfText, 'Getting PDF'), () => paintFull());
-    detailApi.fetchPdf(id).then(
-      () => { toast('The PDF is attached.'); if (model.current?.id === id) void model.load(id); },
-      (err: Error) => showError(`Get PDF: ${err.message}`),
-    ).finally(() => { busy(); paintFull(); });
+    if (id && full && (full.pdf_attachment_id || full.can_fetch_pdf)) engine.dispatch('item.view', id);
+  });
+  sysBtn.addEventListener('click', () => {
+    const pdf = full?.pdf_attachment_id;
+    if (!pdf) return;
+    setDisabled(sysBtn, true);
+    model.open(pdf).then(
+      (r) => { const via = String(r.opened_with ?? r.via ?? ''); toast(via === 'formpdf' ? 'Opened in FormPDF.' : 'Opened in the system PDF viewer.'); },
+      (err: Error) => showError(`Open PDF: ${err.message}`),
+    ).finally(() => paintFull());
+  });
+  reader.events.on('show', (d) => {
+    if (d.itemId === model.current?.id && full?.pdf_attachment_id !== d.attachmentId) { loadFull(d.itemId); void model.load(d.itemId); }
   });
   arxivBtn.addEventListener('click', () => {
     const id = model.current?.id;

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.16.0
+
+Read a paper inside FormCite, see agents' changes in the open window as they happen, and let Claude Code and the other agents do everything you can do in the app, collections included.
+
+### New
+- **View paper.** A paper's PDF opens inside the window: continuous pages drawn sharp at any zoom, page thumbnails or the paper's outline, page number and count, fit width, fit page and percent zoom (Cmd or Ctrl with + and -, pinch), keyboard paging, find with highlighted matches, selectable text, working citation and web links, a dark-page mode, download and print. It remembers the last page of each paper. View paper is the main action in the details pane, on double-click or Enter on a row, in the row and Library menus and on Cmd+O (Ctrl+O elsewhere); Open in System Viewer stays on Cmd+Shift+O. A paper whose PDF is not attached yet fetches it first. The reader runs inside the app with no network.
+- **The window follows every change to the library,** whoever makes it: an agent, the command line, an import or another tool. New papers, edits, tags, notes, files, Trash and collections appear within a second, in place, keeping your selection, scroll position and open details. Papers an agent adds glow briefly.
+- **Agents can do everything you can.** Claude Code and the other agents in the dock reach every window command (views, selection, search, sort, the reader, Preferences, libraries, collections) and 65 tools for the library: collections (create, add, remove, rename, delete), editing any field, notes, tags, files, Trash, duplicates and merging, import and export, saved searches, relations and undo. Deleting forever, emptying Trash and deleting a collection ask you first. Approving connections and the network switches stay yours alone, and read-only access stays read-only.
+- **Add many papers at once:** agents add up to 50 identifiers in one call, straight into a collection with tags if asked.
+
+### Fixed
+- **Agents could not make a collection.** There was no tool for it, and the engine refused the dock's access with "Only the FormCite window can do this". Creating, renaming and filling collections now work for the dock's write access; deleting a collection over the engine's own routes stays with the window.
+- **Adding many arXiv papers timed out.** Lookups queued behind each other and the wait counted against a 30 second limit. arXiv is now asked once for a whole batch, politely paced, retried when it asks to slow down, and cached; a retried add reports the paper it already added instead of making a second one.
+- **Agents' answers were huge.** One paper came back as about 70,000 characters with every author and the abstract twice. Answers are now short by default, with the full record on request.
+- **The window showed nothing an agent added until it was restarted.**
+- **Quitting with the window open took about 30 seconds;** it now takes under a second.
+
+### Known issues
+- Not yet tried inside the desktop app: printing and downloading from the reader, links opening in the browser, and copying through the Mac Edit menu.
+- A library with fewer than four collections shows a little empty space in the Collections section, which keeps the Tags section from moving when a collection is added.
+
 ## 0.15.2
 
 On a Mac the menus are in the menu bar only, the agent and Preferences buttons sit at the top right as in FormPortal, Preferences floats over the window as in FormVis, a row in Items opens its details again, and an arXiv paper comes with its PDF.

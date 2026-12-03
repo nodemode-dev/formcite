@@ -187,6 +187,20 @@ HAVING COUNT(*) > 1;
 
 The full-text index (SQLite FTS5) behind search. One row per item not in the trash, with columns `item_id`, `title`, `creators`, `container_title`, `abstract`, `notes` and `tags`. The app rewrites an item's row in the same transaction as every change, so you never need to touch it. It is not meant for spreadsheets.
 
+## changes
+
+Added in schema version 3. Triggers on items, item_tags, tags, collections, collection_items, notes, attachments, relations and saved_searches add one row for every write, whoever makes it: the engine, `./formcite cli`, the stdio MCP server, an import or a direct SQLite write. The open window reads it through `GET /api/changes/stream` to show those changes live. The last 5000 rows are kept. Never write to it, or to `change_origin`, yourself.
+
+| column | meaning |
+| --- | --- |
+| seq | the change sequence, rising by one per row |
+| kind | `item.add`, `item.edit`, `item.trash`, `item.restore`, `item.delete`, `tag.add`, `tag.remove`, `tag.edit`, `tag.delete`, `collection.add`, `collection.edit`, `collection.delete`, `collection.file`, `collection.unfile`, `note`, `attachment`, `relation` or `search` |
+| item_id | the item the change touched, when there is one |
+| ref_id | the tag, collection, note, attachment, related item or saved search |
+| origin | `window` for the window's own requests, `agent` for any other engine request, empty for another process |
+
+`change_origin` is a one-row table the engine sets inside a write transaction and clears before it commits, so the triggers can stamp the origin.
+
 ## Example queries
 
 Every item not in the trash, with its first author and year:

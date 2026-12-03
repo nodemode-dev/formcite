@@ -2,6 +2,8 @@
 
 FormCite answers two kinds of caller. The FormCite window holds the window key it traded for the launch code, and may do anything. Another app on this computer (FormTxt, FormCel, form.md, FormSubstrate, FormPDF) or a person's own agent holds a service token that the person approved, and may only use the routes under `/api/cite/v1/` and `/mcp`. No token, no answer: every method on those paths, GET included, asks for one.
 
+One exception since 0.16.0: a token that may write may also make and fill collections through the window's own routes, because these are ordinary library writes like adding an item. Exactly `POST /api/library/collections`, `PATCH /api/library/collections/{id}` (rename or move) and `POST` or `DELETE /api/library/collections/{id}/items` take `Authorization: Bearer` with a write token in place of the window key, and each such write goes into the service log. A read token on them is refused with its usual sentence. Deleting a collection over HTTP, and every other write under `/api/library`, stays with the window; an agent deletes a collection only through the MCP tool `delete_collection`, which names the collection and is marked destructive so the agent's client asks the person.
+
 ## The model
 
 - A token is `fc_` followed by 32 random bytes in URL-safe text, sent as `Authorization: Bearer fc_...`.

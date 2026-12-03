@@ -20,6 +20,8 @@ OAI_URL = f"https://{OAI_HOST}/oai"
 PDF_URL = f"https://{PDF_HOST}/pdf/"
 ABS_URL = f"https://{PDF_HOST}/abs/"
 INTERVAL_SECONDS = 3.0
+PACE_GROUP = "arxiv.org"
+BATCH_MOST = 50
 
 net.register(
     SERVICE,
@@ -27,6 +29,7 @@ net.register(
     "Look up a preprint's title, authors, dates, abstract and categories by its arXiv identifier.",
     "https://info.arxiv.org/help/api/user-manual.html",
     interval=INTERVAL_SECONDS,
+    group=PACE_GROUP,
 )
 net.register(
     OAI_SERVICE,
@@ -34,6 +37,7 @@ net.register(
     "Look up the same preprint record from arXiv's OAI-PMH service when arXiv's search API refuses or is busy.",
     "https://info.arxiv.org/help/oa/index.html",
     interval=INTERVAL_SECONDS,
+    group=PACE_GROUP,
 )
 net.register(
     PDF_SERVICE,
@@ -41,6 +45,7 @@ net.register(
     "Download a preprint's open-access PDF from arXiv to attach it to the item, only while the arxiv service is also on.",
     "https://info.arxiv.org/help/bulk_data.html",
     interval=INTERVAL_SECONDS,
+    group=PACE_GROUP,
 )
 
 __all__ = ["KIND", "SERVICES", "clean", "fetch"]
@@ -82,3 +87,29 @@ def fetch(value: str) -> dict:
     record = normalize(to_csl(entry, identifier))
     validate(record)
     return record
+
+
+def fetch_many(values: list[str]) -> dict[str, dict]:
+    wanted: list[str] = []
+    for value in values:
+        try:
+            identifier = clean(value)
+        except Invalid:
+            continue
+        if identifier not in wanted:
+            wanted.append(identifier)
+    found: dict[str, dict] = {}
+    for start in range(0, len(wanted), BATCH_MOST):
+        chunk = wanted[start:start + BATCH_MOST]
+        try:
+            answer = parse(net.fetch_text(SERVICE, QUERY_URL, params={"id_list": ",".join(chunk), "max_results": str(len(chunk))}, timeout=20.0))
+        except (net.NetworkError, Invalid):
+            continue
+        for identifier in chunk:
+            try:
+                record = normalize(to_csl(_pick(answer["entries"], identifier), identifier))
+                validate(record)
+            except (Invalid, NotFound):
+                continue
+            found[identifier] = record
+    return found

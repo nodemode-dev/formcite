@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "formcite-style"
-version = "0.15.2"
+version = "0.16.0"
 dependencies = [
  "hayagriva",
  "pyo3",
