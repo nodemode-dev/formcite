@@ -4,6 +4,7 @@ import { ItemListModel, PAGE } from '../engine/itemlist';
 import type { Row } from '../io/itemlist';
 import { delayedIndicator, el, q, setClass, setHidden, setText, type Disposer } from './dom';
 import { bindStart, listStart, markList } from './start';
+import { agentAdded } from '../engine/live';
 
 const ROW_H = 28;
 const OVERSCAN = 6;
@@ -82,10 +83,16 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
   let stopBusy: Disposer | null = null;
   let frame = 0;
   let wanted = -1;
+  let anchorId = '';
+  let anchorAt = 0;
+  let hold = false;
 
   const model = new ItemListModel(lib, {
     reset(total) {
       spacer.style.height = `${total * ROW_H}px`;
+      const moved = hold && anchorId && scroll.scrollTop > 0 ? model.indexOf(anchorId) : -1;
+      hold = false;
+      if (moved >= 0 && moved * ROW_H - anchorAt !== scroll.scrollTop) scroll.scrollTop = moved * ROW_H - anchorAt;
       if (scroll.scrollTop > Math.max(0, total * ROW_H - scroll.clientHeight)) scroll.scrollTop = 0;
       markList(empty, lib.query ? 'search' : lib.scope.kind === 'all' ? 'library' : 'scope');
       setHidden(empty, total > 0);
@@ -116,6 +123,7 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     for (let c = 0; c < COLUMNS.length; c++) setText(cells[c], r ? cellText(r, COLUMNS[c].key) : '');
     setClass(node, 'is-selected', !!id && id === lib.selected);
     setClass(node, 'is-pending', !r);
+    setClass(node, 'is-agent', !!id && agentAdded(id));
     if (node.getAttribute('aria-selected') !== String(!!id && id === lib.selected)) node.setAttribute('aria-selected', String(!!id && id === lib.selected));
   }
 
@@ -134,6 +142,9 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
       }
       fill(node, i);
     }
+    const top = Math.floor(scroll.scrollTop / ROW_H);
+    anchorId = model.at(top)?.id ?? '';
+    anchorAt = top * ROW_H - scroll.scrollTop;
     model.ensure(first - PAGE / 4, first + pool.length + PAGE / 4);
   }
 
@@ -180,6 +191,19 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
     void import('./menus').then((m) => m.openRowMenu(engine, id, x, y, keyboard));
   });
 
+  scroll.addEventListener('dblclick', (ev) => {
+    const id = (ev.target as Element).closest<HTMLDivElement>('.fc-il-row')?.dataset.id;
+    if (!id) return;
+    ev.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    engine.dispatch('item.view', id);
+  });
+  scroll.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey || !lib.selected || ev.target !== scroll) return;
+    ev.preventDefault();
+    engine.dispatch('item.view', lib.selected);
+  });
+
   scroll.addEventListener('keydown', (ev) => {
     const cur = lib.selected ? model.indexOf(lib.selected) : -1;
     const page = Math.max(1, Math.floor(scroll.clientHeight / ROW_H) - 1);
@@ -212,6 +236,8 @@ export function mountItemList(engine: Engine, host: HTMLElement): void {
   lib.events.on('items:added', (ids) => { void model.insert(ids); });
   lib.events.on('items:removed', (ids) => model.remove(ids));
   lib.events.on('items:restored', (ids) => { void model.insert(ids); });
+  for (const name of ['items:added', 'items:removed', 'items:restored', 'library:stale'] as const) lib.events.on(name, () => { hold = true; });
+  for (const name of ['scope', 'query', 'sort', 'library:switched'] as const) lib.events.on(name, () => { hold = false; });
 
   markSort();
   model.reload();
