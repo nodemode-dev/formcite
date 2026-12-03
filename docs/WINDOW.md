@@ -23,6 +23,7 @@ The **Items** view has three panes side by side.
 - Click a row or use the arrow keys to select it. The list stays smooth with thousands of items: only the rows on screen exist, and scrolling rewrites them.
 - When an item is added or restored, the window asks the engine where that one row falls in the current list (`GET /api/library/rows/{id}/position`) and inserts only that row. When an item is removed, the rows below move up and only rows that were not yet loaded are fetched. A removed item the window never loaded is asked for with `include_trashed=true`, which answers where the trashed item sat in the same sort and filter. Several ids in one change are placed in one pass. An unknown id (404 with the engine's `detail`) is skipped on add. The list is read again only when the engine is older (405, or a bare `Not Found`), when an item was deleted for good before the window placed it, or when the count the engine returns does not agree, which today includes a never-loaded remove under a search filter.
 - The creator column shows the first author, "A and B" for two authors, or "A et al." for more. Items with no year sort after the rest.
+- Changes made outside the window show up live, with no reload: items an agent, the command line, the MCP server or an import added, edited, tagged, trashed or restored; notes and attachments; collections created, renamed or deleted, and items filed into or out of them. Only the rows, sidebar entries and counts that changed are touched; the selection, the open details and the scroll position stay. When rows arrive above the ones on screen, the list keeps the same rows in view. Rows an agent just added carry a short accent edge that fades. Changes made in the window itself are not sent back to it.
 
 ### Detail pane (right)
 
@@ -77,6 +78,8 @@ Only the window can open files: the request is refused without the window's key.
 ## For developers
 
 The item list reads `GET /api/library/rows` (`scope` all, unfiled, collection, tag or batch, with `id` for the last three; `q`; `sort` title, creator, year, type, added or updated; `desc`; `offset`; `limit` up to 500) and `GET /api/library/rows/{id}` for one row. Each row is `{id, type, title, creator, year, container, added, updated, attachments, tags}`. Opening an attachment is `POST /api/library/attachments/{id}/open`, answering `{id, path, opened_with, formpdf: {found, path, used, reason}}`.
+
+Live changes come from `GET /api/changes/stream?since=SEQ&lib=NAME`, a server-sent event stream that needs the window key header like every other window call. It opens with `{t: "hello", lib, seq, stale, switched}`, then sends `{t: "changes", lib, seq, ch}`, where each entry of `ch` is `[seq, kind, item_id, ref_id, origin]` from the `changes` table (see [SCHEMA.md](SCHEMA.md)). The window's own changes are left out and only move `seq` on. `{t: "stale"}` (or `stale: true` in hello, after falling more than 5000 changes behind) asks the window to read every pane again once; `switched: true` or `{t: "switch"}` means the current library changed. A stream lasts 30 seconds and the window reconnects from its last `seq`, so nothing is lost across a reconnect.
 
 ## Needs a title
 
