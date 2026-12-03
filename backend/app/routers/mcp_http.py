@@ -1,4 +1,8 @@
 import asyncio
+import contextvars
+import functools
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
@@ -9,6 +13,7 @@ from app.service import auth
 GROUP = "mcp"
 PATH = "/mcp"
 router = APIRouter(tags=[GROUP])
+_POOL = ThreadPoolExecutor(max_workers=http.WORKERS, thread_name_prefix="formcite-mcp")
 
 
 def _refusal(status: int, message: str, headers: dict | None = None) -> JSONResponse:
@@ -43,6 +48,7 @@ async def _body(request: Request) -> bytes:
 
 @router.post(PATH)
 async def mcp_post(request: Request) -> Response:
+    arrived = time.monotonic()
     caller = _caller(request)
     if isinstance(caller, JSONResponse):
         return caller
@@ -55,8 +61,12 @@ async def mcp_post(request: Request) -> Response:
         return _rpc_error(exc)
     if "method" not in message:
         return Response(status_code=http.ACCEPTED)
+    http.ARRIVED.set(arrived)
+    context = contextvars.copy_context()
+    work = functools.partial(context.run, protocol.handle, message, allow_write=caller.scope == "write")
     try:
-        answer = await asyncio.wait_for(asyncio.to_thread(protocol.handle, message, allow_write=caller.scope == "write"), http.CALL_SECONDS)
+        left = max(0.1, http.CALL_SECONDS - (time.monotonic() - arrived))
+        answer = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, work), left)
     except asyncio.TimeoutError:
         answer = http.error(message.get("id"), http.INTERNAL_ERROR, http.too_slow(http.CALL_SECONDS)) if http.is_request(message) else None
     if answer is None:
