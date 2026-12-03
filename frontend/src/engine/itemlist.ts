@@ -26,13 +26,19 @@ export class ItemListModel {
   indexOf(id: string): number { return this.index.get(id) ?? -1; }
   get loaded(): boolean { return this.ready; }
 
-  reload(): void {
+  reload(from = 0): void {
     this.generation++;
     this.settled = false;
     for (const c of this.pending.values()) c.abort();
     this.pending.clear();
     this.spans.clear();
-    void this.load(0, PAGE, true);
+    void this.load(Math.max(0, from), PAGE, true);
+  }
+
+  private near = 0;
+
+  refresh(): void {
+    if (this.ready) this.reload(this.near);
   }
 
   private settled = false;
@@ -49,6 +55,7 @@ export class ItemListModel {
   }
 
   ensure(first: number, last: number): void {
+    this.near = Math.max(0, Math.floor(first));
     if (!this.ready || !this.settled) return;
     const lo = Math.max(0, first);
     const hi = Math.min(last, this.total - 1);
@@ -130,7 +137,7 @@ export class ItemListModel {
 
   private async removeNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
-    if (!this.settled) { this.reload(); return; }
+    if (!this.settled) { this.refresh(); return; }
     const gen = this.generation;
     const gone = new Set<number>();
     const unseen: string[] = [];
@@ -163,11 +170,11 @@ export class ItemListModel {
 
   private async insertNow(ids: string[]): Promise<void> {
     if (!this.ready) return;
-    if (!this.settled) { this.reload(); return; }
+    if (!this.settled) { this.refresh(); return; }
     const gen = this.generation;
     const fresh = Array.from(new Set(ids)).filter((id) => this.indexOf(id) < 0);
     if (!fresh.length) return;
-    if (fresh.length > INSERT_MAX || this.total === 0) { this.reload(); return; }
+    if (fresh.length > INSERT_MAX || this.total === 0) { this.refresh(); return; }
     let answers: PositionAnswer[];
     try { answers = await Promise.all(fresh.map((id) => fetchPosition(id, this.where()))); } catch (e) {
       if (gen === this.generation) this.sink.error(e instanceof Error ? e.message : String(e));

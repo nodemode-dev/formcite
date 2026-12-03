@@ -23,6 +23,7 @@ export interface LibraryEvents {
   'collections:changed': null;
   'tags:changed': null;
   'library:switched': null;
+  'library:stale': null;
   'counts': Counts;
 }
 
@@ -87,6 +88,13 @@ export class Library {
   itemsRestored(ids: string[]): void { if (ids.length) this.events.emit('items:restored', ids); }
   collectionsChanged(): void { this.events.emit('collections:changed', null); }
   tagsChanged(): void { this.events.emit('tags:changed', null); }
+
+  stale(): void {
+    this.events.emit('library:stale', null);
+    this.collectionsChanged();
+    this.tagsChanged();
+    if (this._selected) this.itemChanged(this._selected);
+  }
 
   librarySwitched(): void {
     this.select(null);
