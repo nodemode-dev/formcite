@@ -111,7 +111,7 @@ export function mountParity(engine: Engine): void {
   describeCommand('item.select', { args: NEED_ID, group: 'item', settle: 500, said: (a) => `Selected ${str(a.id)}; the details pane shows it.` });
   for (const id of ['item.open', 'item.copy-citation', 'item.copy-bibliography', 'item.view', 'item.open-system']) describeCommand(id, { args: ID, group: 'item', adapt: asId, settle: id === 'item.view' ? 1500 : 400 });
   describeCommand('item.trash', { args: ID, group: 'item', adapt: asId, write: true, said: (a, e) => `Moved ${itemId(a, e) || 'the selected item'} to the Trash; restore_items brings it back.` });
-  describeCommand('list.search', { args: { text: { type: 'string', required: true, description: 'Words to search for; empty clears.' } }, group: 'list', settle: 600 });
+  describeCommand('list.search', { args: { text: { type: 'string', description: 'Words to search for; left out or empty clears the search.' } }, group: 'list', settle: 600 });
   describeCommand('list.sort', { args: { key: { type: 'string', required: true, enum: SORTS }, desc: { type: 'boolean' } }, group: 'list', settle: 500 });
   describeCommand('list.scope', { args: { kind: { type: 'string', required: true, enum: ['all', 'unfiled', 'collection', 'tag', 'batch'] }, id: { type: 'string', description: 'The collection or tag id or name, or the import batch id.' } }, group: 'list', settle: 700 });
   for (const id of ['app.home', 'view.items', 'view.duplicates', 'view.trash', 'view.titles', 'view.connections', 'view.dock']) describeCommand(id, { group: 'view' });
