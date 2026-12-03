@@ -145,7 +145,7 @@ export function mountParity(engine: Engine): void {
   describeCommand('add.identifier', { args: { identifier: { type: 'string', required: true }, then: { type: 'string', enum: ['preview', 'add'] } }, group: 'library', write: true, settle: 600 });
   describeCommand('add.close', { group: 'library' });
   describeCommand('collection.new', { args: { name: { type: 'string' }, parent: { type: 'string' } }, group: 'collection', write: true });
-  describeCommand('collection.add-selection', { args: { collection: { type: 'string', required: true } }, group: 'collection', write: true });
+  describeCommand('collection.add-selection', { args: { collection: { type: 'string', required: true, description: 'A collection id or exact name.' }, item: { type: 'string', description: 'An item id; the selected item when left out.' } }, group: 'collection', write: true, settle: 600 });
   describeCommand('collection.show', { args: { collection: { type: 'string', required: true } }, group: 'collection', settle: 600 });
   const shown = (sel: string): string => document.querySelector<HTMLElement>(sel)?.textContent?.trim() ?? '';
   describeCommand('reader.page', { args: { page: { type: 'integer', required: true } }, group: 'reader', settle: 600,
