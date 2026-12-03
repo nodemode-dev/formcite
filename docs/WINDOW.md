@@ -84,3 +84,12 @@ Live changes come from `GET /api/changes/stream?since=SEQ&lib=NAME`, a server-se
 ## Needs a title
 
 Entries imported without a title wait in **Needs a title**, under Trash; its count is hidden at zero. After an import that brought some in, one notice offers to open the view. Each row shows what is known, a title field and up to five suggestions built from the entry itself; pick one to edit it, or type your own, then press Enter. **Look it up** appears only for entries with a DOI, ISBN, arXiv id or PMID and calls the network only when clicked. See [TITLES.md](TITLES.md).
+
+## Agents drive the window
+
+An agent can do in the window what a person does with menus, buttons and right-click menus, and the person sees each step as it happens. The MCP tools `window_commands`, `window_command_run` and `window_command_result` reach the window through a bridge in the engine (see [MCP.md](MCP.md)).
+
+- The window registers each action as a command in its command registry. `frontend/src/ui/parity.ts` adds the ones that had none (`item.select`, `list.search`, `list.sort`, `list.scope`, `view.show`, `view.titles`, `prefs.open`, `prefs.close`, `appearance.mode`, `appearance.theme`, `appearance.accent`, `prefs.home-at-launch`, `prefs.title-field`, `library.use`, `add.identifier`, `add.close`, `window.minimize`, `window.zoom`) and gives each offered command its typed arguments with `describeCommand(id, { args, write, group })` from `frontend/src/engine/bridge.ts`. A command that is not described is not offered.
+- `frontend/src/io/bridge.ts` publishes the offered commands to `PUT /api/window/commands` and long-polls `GET /api/window/commands/next?wait=20`; it runs each command it receives and posts `{ok, result, error}` to `POST /api/window/commands/runs/{id}`. The result is what the window shows afterwards: view, scope, search, sort, selection and counts. All three routes need the window key; `GET /api/window/commands` lists the catalogue for the window itself.
+- The engine (`backend/app/services/window_bridge.py`) checks every run against the published argument types, keeps runs for a minute and answers "the window is not open" when the window has not polled for 45 seconds. Connections, the network switches, the token store, the clipboard edit commands and Close Window are refused by the engine and the window alike, whatever the window publishes.
+- Changes an agent makes through the headless tools reach the window through the changes stream above.

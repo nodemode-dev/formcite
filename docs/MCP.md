@@ -55,6 +55,35 @@ The two network tools go through FormCite's network layer, so they obey the pers
 
 Without `--allow-write`, `tools/list` does not show the four write tools, and a `tools/call` to one of them answers a tool error: "The tool add_item changes the library, and this FormCite server was started read-only. Ask the person to start it with --allow-write."
 
+### Everything else a person does (0.16.0)
+
+An agent can do in FormCite what a person can. The tools in `backend/app/mcp/tools_parity.py` cover the rest of the library, and three of them run the open window's own commands. A permanent delete carries `destructiveHint: true`, so a client asks the person first, and `delete_items_forever` and `empty_trash` also need `confirm: true`.
+
+| Tool | Read-only | What it does |
+| - | - | - |
+| `edit_item` | no | change any field (`fields`) or replace the record (`csl`) |
+| `trash_items`, `restore_items`, `list_trash` | no, no, yes | the Trash, as Move to Trash and Restore do |
+| `delete_items_forever`, `empty_trash` | no, destructive | delete for good (`confirm: true`) |
+| `list_notes`, `add_note`, `edit_note`, `delete_note` | yes, no, no, destructive | an item's notes |
+| `untag_item`, `rename_tag`, `delete_tag` | no, no, destructive | tags (a tag by id or name) |
+| `list_attachments`, `attach_file`, `remove_attachment` | yes, no, destructive | attachments with their paths on disk; copy or link a file |
+| `get_fulltext`, `fetch_pdf`, `add_pdf` | yes, no, no | where the PDF is; fetch it from arXiv; add a PDF by the identifier in it (the last two reach the network) |
+| `list_relations`, `relate_items`, `unrelate_items` | yes, no, no | related and cites links |
+| `list_saved_searches`, `run_search`, `save_search`, `edit_saved_search`, `delete_saved_search` | yes, yes, no, no, destructive | saved and rule searches |
+| `find_duplicates`, `merge_duplicates` | yes, destructive | the Duplicates view |
+| `export_references` | yes | BibTeX, RIS, CSL-JSON or FormTxt of ids, a collection, a tag or the library |
+| `import_file`, `list_import_batches`, `undo_import`, `keywords_to_tags` | no, yes, destructive, no | imports and their batches |
+| `list_libraries`, `create_library`, `use_library` | yes, no, no | libraries; the window follows a switch |
+| `list_untitled`, `title_suggestions`, `title_lookup` | yes | the Needs a title view (`title_lookup` reaches the network) |
+| `network_status` | yes | the network switches and recent calls; only the person turns the switches |
+| `window_commands` | yes | the commands the open window offers, each with typed arguments |
+| `window_command_run` | no | run one in the window, where the person sees it; answers when it finished or a run id |
+| `window_command_result` | yes | the state and result of a run |
+
+Collections (create, rename, delete, file and unfile items, batch add) are their own tools, listed with the collection slice.
+
+The window commands are what a person does with menus, buttons and right-click menus: every view, selecting and revealing an item, search, sort and scope of the list, the reader (`item.view`), copying a citation, Preferences at a section, appearance, theme and accent, switching library, the Add dialog, and the collection commands. `window_commands` lists them with their arguments, such as `list.sort(key: title|creator|year|type|added|updated, desc?: boolean)`; `window_command_run` with `{"command": "list.sort", "args": {"key": "year", "desc": true}}` runs one and answers what the window shows afterwards (view, scope, search, sort, selection and counts). They need the engine's `/mcp` with a token that may write, which is what the dock's agent tabs get, and an open window; over stdio, or with the window closed, `window_commands` says so and the headless tools still work. The approvals under Connections, the network switches, the token store, the clipboard edit commands and Close Window are never offered, whatever the token. How the bridge works is in [WINDOW.md](WINDOW.md).
+
 ## Results and errors
 
 A tool result holds a short plain text block a model can read (an item line is `id · first author (year) title`; a citation or bibliography is its formatted text), a second text block with the same data as JSON, and `structuredContent` with the service's own answer.

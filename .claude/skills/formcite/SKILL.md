@@ -21,6 +21,8 @@ Two ways, in this order of preference.
    - Read-only, no network: `search` (`text`), `get_item` (`id`), `list_items` (`collection` or `tag`), `list_collections`, `list_tags`, `list_styles`, `cite`, `bibliography`, `format_document` (several citations in document order plus their bibliography).
    - Read-only, reaches the network: `lookup_preview` (an identifier; shows the record and whether the library has it, adds nothing).
    - Write, listed only when the person allowed writing (the server runs with `--allow-write`, or over HTTP the token may write): `add_item`, `add_by_identifier` (also reaches the network), `import_references` (`text` and `format`: bibtex, ris, csljson, formtxt; `keywords_as_tags` only when the person asked for keywords as tags), `tag_item`.
+   - Everything else a person does, from 0.16.0: `edit_item` (any field), `trash_items`, `restore_items`, `list_trash`, `delete_items_forever` and `empty_trash` (both need `confirm: true`), notes (`list_notes`, `add_note`, `edit_note`, `delete_note`), tags (`untag_item`, `rename_tag`, `delete_tag`), attachments (`list_attachments` gives the PDF's path on disk to read, `attach_file`, `remove_attachment`, `get_fulltext`, `fetch_pdf`, `add_pdf`), relations, saved searches (`run_search`, `save_search` and the rest), `find_duplicates`, `merge_duplicates`, `export_references`, `import_file`, `list_import_batches`, `undo_import`, `keywords_to_tags`, libraries (`list_libraries`, `create_library`, `use_library`), the Needs a title tools and `network_status` (read-only). The collection tools come with the collection slice.
+   - The open window: `window_commands` lists what the window offers (views, select an item, search, sort and scope of the list, the paper reader with `item.view`, Preferences, appearance, the Add dialog, collections), each with typed arguments, and `window_command_run` runs one where the person sees it. Use it when the person wants to see something in FormCite ("show me", "open the paper", "switch to dark"); use the headless tools for the data. These need the engine's `/mcp` (the dock's agent tabs have it) and an open window; when `window_commands` says the window is not open, say so and carry on headless.
 2. **The command line.** From the FormCite folder, `./formcite cli [group] ...` works on the current library without the engine. It prints JSON on stdout and one plain sentence on stderr. Run `./formcite cli [group] --help` before a verb you have not used in this conversation, because flags are not guessed.
 
 If the MCP tool list has fewer tools than a task needs, use the command line for the rest. Do not call a tool name that the server did not list.
@@ -37,8 +39,12 @@ If the MCP tool list has fewer tools than a task needs, use the command line for
 | Import this .bib, .ris or CSL-JSON file | `cli formats` | `cli import` (add `--keywords-as-tags` only if the person wants keywords as tags) |
 | Turn keywords of items already imported into tags | `cli tags from-keywords --dry-run` | `cli tags from-keywords` |
 | Export as BibTeX, RIS or CSL-JSON | `cli export` prints to stdout | `cli export --out FILE` writes a file the person named |
-| Duplicates | `cli duplicates` (find) | merging |
+| Duplicates | MCP `find_duplicates`, or `cli duplicates` (find) | MCP `merge_duplicates`, or merging |
 | Tag, collect, note | `cli tag`, `cli collection`, `cli note` listings | any change |
+| Edit a field, trash, restore | MCP `get_item` | MCP `edit_item`, `trash_items`, `restore_items` |
+| Delete for good, empty the Trash | MCP `list_trash` | MCP `delete_items_forever` or `empty_trash` with `confirm: true`, after the person said yes to exactly that |
+| Read the paper | MCP `get_fulltext` or `list_attachments` (the PDF's path) | MCP `fetch_pdf` (network) when there is none |
+| Show it to me in FormCite | MCP `window_commands` | MCP `window_command_run`, such as `item.view` or `list.scope` |
 
 ## What needs the person's say
 
