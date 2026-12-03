@@ -8,7 +8,7 @@ The code is in `backend/app/mcp/`: `tools.py` (the tool table), `protocol.py` (o
 
 ```
 ./formcite mcp                     read-only tools
-./formcite mcp --allow-write       read-only tools plus the four write tools
+./formcite mcp --allow-write       read-only tools plus the write tools
 ./formcite mcp --library Thesis    serve the library named Thesis (the current library is not switched)
 formcite.bat mcp [--allow-write]   the same on Windows
 ```
@@ -36,18 +36,25 @@ Every tool carries the specification's annotations. `readOnlyHint` is true for t
 
 | Tool | Read-only | Reaches the network | What it does |
 | - | - | - | - |
-| `search` | yes | no | full-text search over titles, creators, notes and tags (`text`, `limit`) |
-| `get_item` | yes | no | one item with its record, notes, attachments and collections (`id`) |
-| `list_items` | yes | no | items, newest change first, optionally in one collection or with one tag (`collection`, `tag`, `limit`) |
-| `list_collections` | yes | no | every collection with id, name and parent |
+| `search` | yes | no | full-text search over titles, creators, notes and tags (`text`, `limit`, `offset`, `fields`, `full`) |
+| `get_item` | yes | no | one item, compact, with its collections (`id`, `fields`, `full`) |
+| `list_items` | yes | no | items, newest change first, optionally in one collection (id or name) or with one tag (`collection`, `tag`, `limit`, `offset`, `fields`, `full`); answers `total`, `limit`, `offset` |
+| `list_collections` | yes | no | every collection with id, name, parent and item count |
+| `create_collection` | no | no | make a collection, optionally inside another (`name`, `parent`); answers the one already there instead of a second |
+| `add_to_collection` | no | no | put items in a collection (`collection`, `ids`) |
+| `remove_from_collection` | no | no | take items out of a collection; they stay in the library (`collection`, `ids`) |
+| `rename_collection` | no | no | rename a collection (`collection`, `name`) |
+| `delete_collection` | destructive | no | delete a collection without sub-collections; its items stay (`collection`, `confirm` = its exact name) |
+| `lookup_status` | yes | no | the state of a lookup job, per identifier (`job_id`, `wait_seconds`) |
 | `list_tags` | yes | no | every tag with its item count |
 | `cite` | yes | no | one in-text citation of items (`ids`, `style`, `locale`, `locators`) |
 | `bibliography` | yes | no | bibliography entries of items (`ids`, `style`, `locale`) |
 | `format_document` | yes | no | several citations in document order plus their bibliography (`citations`, `style`, `locale`) |
 | `list_styles` | yes | no | the styles FormCite can format with, common ones first |
-| `lookup_preview` | yes | yes | fetch the record for a DOI, arXiv id, ISBN or PubMed ID without adding it (`identifier`) |
+| `lookup_preview` | yes | yes | fetch the record for a DOI, arXiv id, ISBN or PubMed ID without adding it (`identifier`, `wait_seconds`) |
 | `add_item` | no | no | add an item from CSL-JSON (`csl`) or simple fields (`fields`) |
-| `add_by_identifier` | no | yes | look up an identifier and add the record unless it is already there (`identifier`, `on_duplicate`) |
+| `add_by_identifier` | no | yes | look up one identifier and add the record unless it is already there (`identifier`, `on_duplicate`, `wait_seconds`) |
+| `add_by_identifiers` | no | yes | add up to 50 identifiers in one call, optionally into a collection and with tags (`identifiers`, `collection`, `tags`, `on_duplicate`, `wait_seconds`) |
 | `import_references` | no | no | import BibTeX, RIS, CSL-JSON or FormTxt text as one import batch (`text`, `format`, `on_duplicate`) |
 | `tag_item` | no | no | add tags to an item (`id`, `tags`) |
 
@@ -80,7 +87,15 @@ An agent can do in FormCite what a person can. The tools in `backend/app/mcp/too
 | `window_command_run` | no | run one in the window, where the person sees it; answers when it finished or a run id |
 | `window_command_result` | yes | the state and result of a run |
 
-Collections (create, rename, delete, file and unfile items, batch add) are their own tools, listed with the collection slice.
+Collections (create, rename, delete, file and unfile items, batch add) are their own tools, in the table above.
+
+### Lookups are queued, batched and polite (0.16.0)
+
+`lookup_preview`, `add_by_identifier` and `add_by_identifiers` put a job on one queue (`backend/app/services/lookup_jobs.py`) and wait for it at most `wait_seconds` (default 20; over HTTP never past 22 s after the request arrived, so the answer always beats the 30 s limit). What is not finished goes on in the background: the answer says "Not finished yet", names a `job_id`, and `lookup_status` reports each identifier as `queued`, `working`, `added`, `existing`, `found` or `failed`, and each arXiv PDF as `queued`, `attaching`, `attached` or why not. The arXiv ids of one job are fetched in one `id_list` query, records are cached for an hour, and every arXiv host (`export.arxiv.org`, `oaipmh.arxiv.org`, `arxiv.org`) shares one pace of one request every 3 seconds; a 429 or 503 is retried twice after the server's `Retry-After` or 4 and 8 seconds. Adding is idempotent: a repeated or retried call reports the item already there as `existing` and never makes a second one, and identifiers sent again while their job is unfinished join that job.
+
+### Compact results (0.16.0)
+
+An item in a tool result is compact: `id`, `title`, `year`, `authors` (the first three family names and "and N more"), `author_count`, `identifiers` (`doi`, `arxiv`, `isbn`, `pmid`, `url` when present), `tags`, `collections` and `attachment_count`. `fields` adds named parts (`abstract`, `container_title`, `issued`, `type`, `url`, `csl`, `creators`, `notes`, `attachments`, `relations`, `snippet`, `created_at`, `updated_at`, `batch_id`); `full: true` answers the stored item whole. A 200-author paper was 60,421 characters whole and is 774 compact.
 
 The window commands are what a person does with menus, buttons and right-click menus: every view, selecting and revealing an item, search, sort and scope of the list, the reader (`item.view`), copying a citation, Preferences at a section, appearance, theme and accent, switching library, the Add dialog, and the collection commands. `window_commands` lists them with their arguments, such as `list.sort(key: title|creator|year|type|added|updated, desc?: boolean)`; `window_command_run` with `{"command": "list.sort", "args": {"key": "year", "desc": true}}` runs one and answers what the window shows afterwards (view, scope, search, sort, selection and counts). They need the engine's `/mcp` with a token that may write, which is what the dock's agent tabs get, and an open window; over stdio, or with the window closed, `window_commands` says so and the headless tools still work. The approvals under Connections, the network switches, the token store, the clipboard edit commands and Close Window are never offered, whatever the token. How the bridge works is in [WINDOW.md](WINDOW.md).
 
