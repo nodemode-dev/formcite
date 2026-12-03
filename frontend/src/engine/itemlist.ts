@@ -20,7 +20,9 @@ export class ItemListModel {
   private generation = 0;
   private ready = false;
 
-  constructor(private lib: Library, private sink: ListSink) {}
+  constructor(private lib: Library, private sink: ListSink) {
+    lib.events.on('library:stale', () => this.refresh());
+  }
 
   at(i: number): Row | undefined { return this.cache.get(i); }
   indexOf(id: string): number { return this.index.get(id) ?? -1; }
