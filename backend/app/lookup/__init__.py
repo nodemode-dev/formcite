@@ -1,4 +1,7 @@
+import copy
 import importlib
+import threading
+import time
 from types import ModuleType
 
 from app.lookup.guess import guess
@@ -7,6 +10,10 @@ from app.store.errors import Invalid
 MODULES = ("doi", "arxiv", "isbn", "pubmed")
 KINDS: dict[str, ModuleType | None] = {name: None for name in MODULES}
 ALIASES = {"pmid": "pubmed", "pubmed": "pubmed", "doi": "doi", "arxiv": "arxiv", "isbn": "isbn"}
+CACHE_SECONDS = 3600.0
+CACHE_MOST = 500
+_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
+_CACHE_LOCK = threading.Lock()
 
 
 def _load(kind: str) -> ModuleType | None:
@@ -51,6 +58,31 @@ def get(kind: str) -> ModuleType:
     return module
 
 
+def _cache_key(key: str, value: str) -> tuple[str, str]:
+    return key, str(get(key).clean(value))
+
+
+def remember(key: str, value: str, record: dict) -> None:
+    with _CACHE_LOCK:
+        _CACHE[_cache_key(key, value)] = (time.monotonic(), copy.deepcopy(record))
+        while len(_CACHE) > CACHE_MOST:
+            _CACHE.pop(next(iter(_CACHE)))
+
+
+def _cached(key: str, value: str) -> dict | None:
+    with _CACHE_LOCK:
+        held = _CACHE.get(_cache_key(key, value))
+        if held is None or time.monotonic() - held[0] > CACHE_SECONDS:
+            return None
+        return copy.deepcopy(held[1])
+
+
+def identify(text: str) -> tuple[str, str]:
+    key, value = guess(text)
+    get(key)
+    return key, value
+
+
 def resolve(text: str, kind: str | None = None) -> dict:
     if kind:
         module = get(kind)
@@ -59,7 +91,10 @@ def resolve(text: str, kind: str | None = None) -> dict:
     else:
         key, value = guess(text)
         module = get(key)
-    record = module.fetch(value)
+    record = _cached(key, value)
+    if record is None:
+        record = module.fetch(value)
+        remember(key, value, record)
     return {
         "record": record,
         "source": {"kind": key, "value": value, "services": list(getattr(module, "SERVICES", ()))},

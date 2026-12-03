@@ -1,3 +1,5 @@
+import threading
+
 from app import lookup
 from app.services import duplicates, fulltext
 from app.services.library import detail, session
@@ -5,6 +7,7 @@ from app.store import batches, db, items
 from app.store.errors import Invalid
 
 ON_DUPLICATE = ("skip", "add")
+_ADDING = threading.Lock()
 
 
 def _brief(conn, item_ids: list[str]) -> list[dict]:
@@ -25,12 +28,12 @@ def preview(text: str, kind: str | None = None) -> dict:
         return {**found, "duplicates": _brief(conn, matches)}
 
 
-def add(text: str, *, on_duplicate: str = "skip", kind: str | None = None) -> dict:
+def add(text: str, *, on_duplicate: str = "skip", kind: str | None = None, fetch_pdf: bool = True) -> dict:
     if on_duplicate not in ON_DUPLICATE:
         raise Invalid(f"on_duplicate must be one of {', '.join(ON_DUPLICATE)}")
     found = lookup.resolve(text, kind)
     source = found["source"]
-    with session() as (_, conn):
+    with _ADDING, session() as (_, conn):
         if on_duplicate == "skip":
             matches = duplicates.find_for(conn, found["record"])
             if matches:
@@ -39,7 +42,7 @@ def add(text: str, *, on_duplicate: str = "skip", kind: str | None = None) -> di
         with db.tx(conn):
             batch = batches.create(conn, source["kind"], source["value"])
             made = items.create(conn, found["record"], batch_id=batch["id"])
-    pdf = fulltext.try_fetch_pdf(made["id"]) if source["kind"] == "arxiv" else None
+    pdf = fulltext.try_fetch_pdf(made["id"]) if source["kind"] == "arxiv" and fetch_pdf else None
     with session() as (_, conn):
         return {"added": True, "duplicate_of": None, "batch_id": batch["id"],
                 "item": detail(conn, made["id"]), "source": source, "pdf": pdf}
