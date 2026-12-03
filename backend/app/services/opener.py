@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from app.store.errors import Invalid, NotFound
 FORMPDF_ENV = "FORMCITE_FORMPDF_APP"
 FORMPDF_BUNDLES = (Path("/Applications/FormPDF.app"), Path.home() / "Applications" / "FormPDF.app")
 HANDOFF_WAIT = 2.0
+WEB_URL = re.compile(r"^(?:https?://[^/\s]+|mailto:[^\s]+)", re.IGNORECASE)
 NOT_PDF = "only a PDF is handed to FormPDF, so FormCite opened the file in the system viewer."
 NOT_STORED = "a linked file lives outside the library, so FormCite does not hand it to another app and opened it in the system viewer."
 NOT_FOUND = "FormPDF was not found on this computer, so FormCite opened the file in the system viewer."
@@ -34,6 +36,30 @@ def stored_path(attachment_id: str) -> Path:
     if not path.is_file():
         raise NotFound(f"the file of attachment {attachment_id} is not on this computer")
     return path
+
+
+def stored_pdf(attachment_id: str) -> Path:
+    with session() as (_, conn):
+        found = attachments.get(conn, attachment_id)
+    path = stored_path(attachment_id)
+    if found.get("mime") != "application/pdf" and path.suffix.lower() != ".pdf":
+        raise Invalid(f"attachment {attachment_id} is not a PDF")
+    return path
+
+
+def open_url(url: str) -> dict:
+    url = url.strip()
+    if not WEB_URL.match(url) or any(ch in url for ch in "\r\n\t "):
+        raise Invalid("only an http, https or mailto address is opened")
+    argv = None if sys.platform.startswith("win") else (["open", url] if sys.platform == "darwin" else ["xdg-open", url])
+    try:
+        if argv is None:
+            os.startfile(url)
+        else:
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except (OSError, AttributeError) as exc:
+        raise Invalid(f"the web browser could not be started: {exc}") from exc
+    return {"url": url}
 
 
 def system_argv(path: Path) -> list[str] | None:
