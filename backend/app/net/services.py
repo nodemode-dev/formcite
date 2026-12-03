@@ -11,19 +11,24 @@ class Service:
     purpose: str
     docs: str
     interval: float = 1.0
+    group: str = ""
+
+    @property
+    def pace_key(self) -> str:
+        return self.group or self.name
 
 
 _LOCK = threading.Lock()
 _SERVICES: dict[str, Service] = {}
 
 
-def register(name: str, host: str, purpose: str, docs: str, *, interval: float = 1.0) -> None:
+def register(name: str, host: str, purpose: str, docs: str, *, interval: float = 1.0, group: str = "") -> None:
     name = name.strip()
     host = host.strip().lower()
     if not name or not host or "/" in host or ":" in host:
         raise Invalid(f"A service needs a name and a bare host name, not {host!r}.")
     with _LOCK:
-        _SERVICES[name] = Service(name, host, purpose.strip(), docs.strip(), max(0.0, float(interval)))
+        _SERVICES[name] = Service(name, host, purpose.strip(), docs.strip(), max(0.0, float(interval)), group.strip())
 
 
 def get(name: str) -> Service:

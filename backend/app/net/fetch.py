@@ -18,6 +18,16 @@ MAX_BYTES = 5 * 1024 * 1024
 CHUNK = 1024 * 1024
 MAX_REDIRECTS = 3
 REDIRECTS = (301, 302, 303, 307, 308)
+RETRIES = 2
+RETRY_STATUS = (429, 503)
+BACKOFF_SECONDS = 4.0
+MOST_WAIT_SECONDS = 20.0
+
+
+def _backoff(exc: Exception, attempt: int) -> float:
+    said = str(getattr(exc, "retry_after", "") or "").strip()
+    wait = float(said) if said.isdigit() else BACKOFF_SECONDS * (2 ** attempt)
+    return min(wait, MOST_WAIT_SECONDS)
 
 
 def user_agent() -> str:
@@ -118,17 +128,21 @@ def _request(
     url = _with_params(url, params)
     _check_url(service, url)
     switches.check(service.name)
-    pace.wait_turn(service.name, service.interval)
     sent = {"User-Agent": user_agent(), "Accept": accept, "Accept-Encoding": "gzip" if read is None else "identity"}
     sent.update(headers or {})
-    started = time.monotonic()
     status: int | None = None
-    hops: list[str] = [url]
-    try:
-        body, charset, status = _call(service, url, sent, timeout, read or _read, hosts, hops)
-    except (Invalid, NotFound) as exc:
-        calllog.record(service.name, hops[-1], status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
-        raise
+    for attempt in range(RETRIES + 1):
+        pace.wait_turn(service.pace_key, service.interval)
+        started = time.monotonic()
+        hops: list[str] = [url]
+        try:
+            body, charset, status = _call(service, url, sent, timeout, read or _read, hosts, hops)
+            break
+        except (Invalid, NotFound) as exc:
+            calllog.record(service.name, hops[-1], status=status or getattr(exc, "status", None), error=str(exc), ms=(time.monotonic() - started) * 1000)
+            if attempt >= RETRIES or getattr(exc, "status", None) not in RETRY_STATUS:
+                raise
+            pace.hold(service.pace_key, _backoff(exc, attempt))
     calllog.record(service.name, hops[-1], status=status, error=None, ms=(time.monotonic() - started) * 1000)
     return body, charset
 
@@ -172,7 +186,9 @@ def _call(
 def _from_status(service: services.Service, exc: urllib.error.HTTPError) -> Exception:
     if exc.code == 404:
         return _with_status(RemoteNotFound(f"{service.name} has no record at that address (404)."), 404)
-    return _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code)
+    failed = _with_status(NetworkError(f"{service.name} answered with status {exc.code} {exc.reason}."), exc.code)
+    failed.retry_after = exc.headers.get("Retry-After") if exc.headers else None
+    return failed
 
 
 def _once(service: services.Service, url: str, sent: dict, timeout: float, read: Callable[[Any], Any]) -> tuple[Any, str, int]:
