@@ -14,6 +14,21 @@ export const ICONS: Record<string, string> = {
   sliders: `<svg ${S}><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`,
   info: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`,
+  paper: `<svg ${S}><path d="M7 3.5h7l4 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h4"/></svg>`,
+  back: `<svg ${S}><path d="M19 12H5M11 6l-6 6 6 6"/></svg>`,
+  panelLeft: `<svg ${S}><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M9.5 5v14"/></svg>`,
+  zoomIn: `<svg ${S}><path d="M12 5.5v13M5.5 12h13"/></svg>`,
+  zoomOut: `<svg ${S}><path d="M5.5 12h13"/></svg>`,
+  search: `<svg ${S}><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>`,
+  chevronUp: `<svg ${S}><path d="M6.5 14.5l5.5-5.5 5.5 5.5"/></svg>`,
+  chevronDown: `<svg ${S}><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>`,
+  moon: `<svg ${S}><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg>`,
+  download: `<svg ${S}><path d="M12 4.5v11M7 11l5 5 5-5M5 19.5h14"/></svg>`,
+  print: `<svg ${S}><path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="7.5" rx="1.5"/><path d="M7.5 14h9v5.5h-9z"/></svg>`,
+  external: `<svg ${S}><path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 13.5v5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/></svg>`,
+  fitWidth: `<svg ${S}><path d="M4 5v14M20 5v14M8 12h8M10.5 9.5L8 12l2.5 2.5M13.5 9.5L16 12l-2.5 2.5"/></svg>`,
+  fitPage: `<svg ${S}><rect x="6" y="3.5" width="12" height="17" rx="1.5"/><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3"/></svg>`,
+  more: `<svg ${S}><circle cx="6" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="12" r="1" fill="currentColor"/></svg>`,
 };
 
 export function icon(name: string, size = 16): string {
