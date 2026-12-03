@@ -14,7 +14,14 @@ SERVER_INFO = {
 INSTRUCTIONS = (
     "FormCite holds the person's reference library. Find items with search or list_items, "
     "then format them with cite or bibliography using the item ids. Write tools appear only "
-    "when the person allowed writing: --allow-write over stdio, or a token that may write over HTTP."
+    "when the person allowed writing: --allow-write over stdio, or a token that may write over HTTP. "
+    "Collections: make one with create_collection, fill it with add_to_collection (or pass collection to add_by_identifiers), "
+    "and check it with list_collections and list_items with collection. "
+    "Lookups by identifier are queued and rate limited (arXiv allows about one request every 3 seconds): "
+    "to add several papers send them in one add_by_identifiers call, never many parallel add_by_identifier or lookup_preview calls. "
+    "A lookup that is not finished answers a job_id; poll lookup_status and do not resend the identifiers. "
+    "Results are compact by default; ask for fields such as abstract, or full, only when needed. "
+    "When any part of the person's request could not be done, say so in the first line of the reply, before what was done."
 )
 
 PARSE_ERROR = -32700
