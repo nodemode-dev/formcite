@@ -309,6 +309,9 @@ def _network_status(args: dict) -> tuple[str, dict]:
 
 def _window_commands(args: dict) -> tuple[str, dict]:
     out = window_bridge.catalog(args.get("group"))
+    words = str(args.get("query") or "").lower().split()
+    if words:
+        out["commands"] = [c for c in out["commands"] if all(w in f"{c['id']} {c['title']}".lower() for w in words)]
     if not out["window_open"]:
         return window_bridge.NO_WINDOW, out
     lines = []
@@ -425,7 +428,8 @@ PARITY_TOOLS: list[dict] = [
     _tool("network_status", "Network switches and recent calls", "Whether lookups may reach the network, which services are off, and the latest calls, as Preferences, Network shows. Read-only: the switches are the person's.",
           _network_status, {"limit": {**LIMIT, "description": "Recent calls to answer (default 10)."}}, read_only=True),
     _tool("window_commands", "List window commands", "The commands the open FormCite window offers, with typed arguments: views, selection, search, sort, scope, the reader, dialogs, appearance and the rest of what a person does with menus and buttons.",
-          _window_commands, {"group": {"type": "string", "description": "Only one group, such as view, item, list, reader, prefs."}}, read_only=True),
+          _window_commands, {"group": {"type": "string", "description": "Only one group, such as view, item, list, reader, prefs, collection."},
+                             "query": {"type": "string", "description": "Only commands whose id or title holds these words, such as collection or theme."}}, read_only=True),
     _tool("window_command_run", "Run a window command", "Run one command of window_commands in the open window, where the person sees it. Answers when it finished, or a run id to ask window_command_result about.",
           _window_command_run, {"command": {"type": "string", "description": "A command id from window_commands."}, "args": {"type": "object", "description": "Its arguments."},
                                 "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20, "description": "How long to wait for it (default 8)."}}, ("command",)),
