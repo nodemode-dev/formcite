@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core import config, look_store
 from app.core.local_guard import LocalGuard
+from app.core.origin import OriginStamp
 from app.core.window_key import WindowKeyGuard
 from app.routers import registry
 
@@ -48,6 +49,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title=config.APP_TITLE, version=config.VERSION, lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(OriginStamp)
 app.add_middleware(WindowKeyGuard)
 app.add_middleware(LocalGuard, origins=config.cors_origins())
 registry.mount(app)
