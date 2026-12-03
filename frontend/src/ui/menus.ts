@@ -4,6 +4,7 @@ import { chooseTheme, currentAppearance } from '../engine/preferences';
 import { detailApi } from '../io/detail';
 import { VERSION } from '../version';
 import { isMac } from './dom';
+import { openPaper } from './reader';
 import { anyDialogOpen, MenuBar, PopupMenu, type MenuDef, type MenuItem, type MenuSource } from './menu';
 import { inTauri, isMacShell, menusInWindow, NativeMenus, wantsNativeMenus } from './native-menu';
 import { toast } from './toast';
@@ -32,7 +33,8 @@ const ENTRIES: Record<string, Entry> = {
   'view.connections': { label: 'Connections', keys: 'Mod+4' },
   'view.dock': { label: 'Agent Dock', keys: 'Mod+J' },
   'view.menus-in-window': { label: 'Menus in Window' },
-  'item.open': { label: 'Open Attachment', keys: 'Mod+O' },
+  'item.view': { label: 'View Paper', keys: 'Mod+O' },
+  'item.open': { label: 'Open in System Viewer', keys: 'Mod+Shift+O' },
   'item.copy-citation': { label: 'Copy Citation', keys: 'Mod+Shift+C' },
   'item.copy-bibliography': { label: 'Copy Bibliography Entry', keys: 'Mod+Alt+C' },
   'item.trash': { label: 'Move to Trash', keys: 'Mod+Backspace' },
@@ -53,7 +55,7 @@ export const MENUS: MenuDef[] = [
   { label: 'File', items: ['library.add', 'library.import', 'library.export', '-', 'collection.new', '-', 'app.home'] },
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-all', '-', 'edit.find'] },
   { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, '-', 'view.dock', 'view.menus-in-window'] },
-  { label: 'Library', items: ['item.open', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash', '-', 'connections.refresh'] },
+  { label: 'Library', items: ['item.view', 'item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash', '-', 'connections.refresh'] },
   { label: 'Window', items: ['window.minimize', 'window.zoom', 'window.fullscreen', '-', 'window.close'] },
   { label: 'Help', items: ['help.about'] },
 ];
@@ -200,10 +202,11 @@ async function trashItem(engine: Engine, id: string): Promise<void> {
   }
 }
 
-export const ITEM_COMMANDS = ['item.open', 'item.copy-citation', 'item.copy-bibliography', 'item.trash'] as const;
+export const ITEM_COMMANDS = ['item.view', 'item.open', 'item.copy-citation', 'item.copy-bibliography', 'item.trash'] as const;
 
 export function itemAction(engine: Engine, cmd: string, id: string): void {
-  if (cmd === 'item.open') void openFirstAttachment(id);
+  if (cmd === 'item.view') openPaper(id);
+  else if (cmd === 'item.open') void openFirstAttachment(id);
   else if (cmd === 'item.copy-citation') void copyFormatted(id, 'cite');
   else if (cmd === 'item.copy-bibliography') void copyFormatted(id, 'bibliography');
   else if (cmd === 'item.trash') void trashItem(engine, id);
@@ -219,7 +222,7 @@ export function registerItemCommands(engine: Engine): void {
   }
 }
 
-const ROW_ITEMS: MenuItem[] = ['item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash'];
+const ROW_ITEMS: MenuItem[] = ['item.view', 'item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash'];
 let rowMenu: PopupMenu | null = null;
 let rowId = '';
 
