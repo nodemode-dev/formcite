@@ -99,6 +99,18 @@ export function mountParity(engine: Engine): void {
       if (a.then === 'preview' || a.then === 'add') sec?.querySelector<HTMLElement>(`[data-act="${a.then}"]`)?.click();
     }],
     ['add.close', 'Close the Add dialog', () => press('.fc-add.is-open [data-close]')],
+    ['reader.page', 'Go to a page of the open paper', (a) => {
+      const box = document.querySelector<HTMLInputElement>('.fc-rd-page');
+      if (!box) return;
+      box.value = String(a.page);
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }],
+    ['reader.find', 'Find in the open paper', (a) => {
+      const bar = document.querySelector<HTMLElement>('.fc-rd-find');
+      if (bar?.hidden) press('.fc-rd-bar [data-act="find"]');
+      type(document.querySelector<HTMLInputElement>('.fc-rd-find-q'), str(a.text));
+    }],
+    ['reader.close', 'Close the paper', () => press('.fc-rd-back')],
     ['window.minimize', 'Minimize', () => windowCall('minimize')],
     ['window.zoom', 'Zoom', () => windowCall('toggleMaximize')],
   ];
@@ -135,8 +147,11 @@ export function mountParity(engine: Engine): void {
   describeCommand('collection.new', { args: { name: { type: 'string' }, parent: { type: 'string' } }, group: 'collection', write: true });
   describeCommand('collection.add-selection', { args: { collection: { type: 'string', required: true } }, group: 'collection', write: true });
   describeCommand('collection.show', { args: { collection: { type: 'string', required: true } }, group: 'collection', settle: 600 });
-  describeCommand('reader.page', { args: { page: { type: 'integer', required: true } }, group: 'reader' });
-  describeCommand('reader.find', { args: { text: { type: 'string', required: true } }, group: 'reader', settle: 800 });
+  const shown = (sel: string): string => document.querySelector<HTMLElement>(sel)?.textContent?.trim() ?? '';
+  describeCommand('reader.page', { args: { page: { type: 'integer', required: true } }, group: 'reader', settle: 600,
+    said: () => `The paper shows page ${document.querySelector<HTMLInputElement>('.fc-rd-page')?.value ?? '?'} ${shown('.fc-rd-of')}.` });
+  describeCommand('reader.find', { args: { text: { type: 'string', required: true } }, group: 'reader', settle: 1500,
+    said: (a) => `Find "${str(a.text)}": ${shown('.fc-rd-find-n') || 'searching'}.` });
   describeCommand('reader.close', { group: 'reader' });
   describeCommand('window.minimize', { group: 'window' });
   describeCommand('window.zoom', { group: 'window' });

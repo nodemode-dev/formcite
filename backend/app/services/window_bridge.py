@@ -11,8 +11,9 @@ KEEP_RUNS = 200
 MAX_WAIT = 25.0
 REFUSED_PREFIXES = ("connections.", "engine.", "edit.", "network.", "service.", "window.close")
 ARG_TYPES = {"string": str, "number": (int, float), "integer": int, "boolean": bool}
-NO_WINDOW = ("The FormCite window is not open, so window commands cannot run. "
-             "Ask the person to open FormCite, or use the headless tools, which change the library without a window.")
+NO_WINDOW = ("No FormCite window is connected, so window commands cannot run: the window is closed, or this MCP server "
+             "runs apart from the engine (./formcite mcp on stdio), while window commands need the engine's /mcp, as the dock's agent tabs have. "
+             "The headless tools change the library without a window, and an open window shows those changes live.")
 
 _cond = threading.Condition()
 _state: dict = {"commands": {}, "seen": 0.0, "published": 0.0}
