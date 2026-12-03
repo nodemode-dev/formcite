@@ -1,5 +1,6 @@
 import asyncio
 import json
+import signal
 import time
 
 from fastapi import APIRouter, Depends, Request
@@ -22,6 +23,11 @@ def _frame(message: dict) -> str:
     return f"data: {json.dumps(message, separators=(',', ':'))}\n\n"
 
 
+def _exiting() -> bool:
+    server = getattr(signal.getsignal(signal.SIGINT), "__self__", None)
+    return bool(getattr(server, "should_exit", False))
+
+
 def _compact(found: list[tuple]) -> list[list]:
     return [[seq, kind, item_id, ref_id, origin or ""] for seq, kind, item_id, ref_id, origin in found if origin != WINDOW]
 
@@ -39,7 +45,7 @@ async def _feed(request: Request, since: int | None, lib_name: str):
         started = pinged = checked = time.monotonic()
         while not await request.is_disconnected():
             now = time.monotonic()
-            if now - started > LIFETIME_S:
+            if now - started > LIFETIME_S or _exiting():
                 return
             if now - checked > LIBRARY_CHECK_S:
                 checked = now
