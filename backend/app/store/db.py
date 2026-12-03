@@ -1,4 +1,5 @@
 import base64
+import contextvars
 import re
 import secrets
 import sqlite3
@@ -80,12 +81,27 @@ def tx(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
         conn.execute(f"RELEASE {name}")
         return
     conn.execute("BEGIN IMMEDIATE")
+    origin = ORIGIN.get()
+    stamped = origin is not None and _stamp(conn, origin)
     try:
         yield conn
+        if stamped:
+            _stamp(conn, None)
     except BaseException:
         conn.execute("ROLLBACK")
         raise
     conn.execute("COMMIT")
+
+
+ORIGIN: contextvars.ContextVar[str | None] = contextvars.ContextVar("formcite_change_origin", default=None)
+
+
+def _stamp(conn: sqlite3.Connection, origin: str | None) -> bool:
+    try:
+        conn.execute("UPDATE change_origin SET origin = ? WHERE id = 1", (origin,))
+    except sqlite3.OperationalError:
+        return False
+    return True
 
 
 def rows(cursor: sqlite3.Cursor) -> list[dict]:
