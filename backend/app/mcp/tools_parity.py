@@ -276,6 +276,7 @@ def _create_library(args: dict) -> tuple[str, dict]:
 
 def _use_library(args: dict) -> tuple[str, dict]:
     out = library.library_use(args["name"])
+    window_bridge.notify("library.use", {"name": out["name"]})
     return f"Switched to the library {out['name']}; the open window follows.", {"name": out["name"]}
 
 
