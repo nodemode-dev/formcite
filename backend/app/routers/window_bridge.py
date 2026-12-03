@@ -41,8 +41,8 @@ def listing() -> dict:
 
 
 @router.get("/next")
-def next_run(wait: float = Query(20.0, ge=0, le=window_bridge.MAX_WAIT)) -> dict:
-    return {"run": window_bridge.next_run(wait)}
+def next_run(wait: float = Query(20.0, ge=0, le=window_bridge.MAX_WAIT), session: str = Query("", max_length=64)) -> dict:
+    return {"run": window_bridge.next_run(wait, session)}
 
 
 @router.post("/runs/{run_id}")

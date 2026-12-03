@@ -7,6 +7,7 @@ from app.store.errors import Invalid, NotFound
 
 SEEN_SECONDS = 45.0
 RUN_SECONDS = 60.0
+SENT_SECONDS = 30.0
 KEEP_RUNS = 200
 MAX_WAIT = 25.0
 REFUSED_PREFIXES = ("connections.", "engine.", "edit.", "network.", "service.", "window.close")
@@ -16,7 +17,7 @@ NO_WINDOW = ("No FormCite window is connected, so window commands cannot run: th
              "The headless tools change the library without a window, and an open window shows those changes live.")
 
 _cond = threading.Condition()
-_state: dict = {"commands": {}, "seen": 0.0, "published": 0.0}
+_state: dict = {"commands": {}, "seen": 0.0, "published": 0.0, "session": ""}
 _queue: deque[str] = deque()
 _runs: dict[str, dict] = {}
 
@@ -91,6 +92,8 @@ def _prune(now: float) -> None:
     for run in _runs.values():
         if run["state"] == "queued" and now - run["at"] > RUN_SECONDS:
             run["state"], run["error"] = "expired", "The window did not pick the command up in time."
+        elif run["state"] == "sent" and now - run.get("sent_at", now) > SENT_SECONDS:
+            run["state"], run["error"] = "expired", "The window took the command but did not answer; it may have been reloaded or closed. Run it again."
     if len(_runs) > KEEP_RUNS:
         for rid in sorted(_runs, key=lambda r: _runs[r]["at"])[: len(_runs) - KEEP_RUNS]:
             if _runs[rid]["state"] not in ("queued", "sent"):
@@ -126,15 +129,30 @@ def notify(command_id: str, args: dict | None = None) -> dict | None:
     return _enqueue(command_id, args or {}, "engine")
 
 
-def next_run(wait: float) -> dict | None:
+def _adopt(session: str) -> None:
+    if not session or session == _state["session"]:
+        return
+    _state["session"] = session
+    for run in sorted(_runs.values(), key=lambda r: r["at"], reverse=True):
+        if run["state"] == "sent" and run.get("session") != session:
+            run["state"] = "queued"
+            run.pop("sent_at", None)
+            _queue.appendleft(run["id"])
+    _cond.notify_all()
+
+
+def next_run(wait: float, session: str = "") -> dict | None:
     deadline = time.time() + max(0.0, min(wait, MAX_WAIT))
     with _cond:
         _state["seen"] = time.time()
+        _adopt(session)
         while True:
+            if session and _state["session"] != session:
+                return None
             while _queue:
                 run = _runs.get(_queue.popleft())
                 if run and run["state"] == "queued":
-                    run["state"] = "sent"
+                    run["state"], run["sent_at"], run["session"] = "sent", time.time(), session
                     return {"id": run["id"], "command": run["command"], "args": run["args"]}
             left = deadline - time.time()
             if left <= 0:
