@@ -1,5 +1,6 @@
 import { ALL, type Library } from './library';
 import { readFeed, type Change, type FeedMessage } from '../io/changes';
+import { loadWindowKey } from '../io/window-key';
 
 const SETTLE_MS = 120;
 const MAX_WAIT_MS = 600;
@@ -36,6 +37,7 @@ export class LiveFeed {
   }
 
   private async run(): Promise<void> {
+    if (!(await loadWindowKey())) return;
     let failures = 0;
     while (!this.stop.signal.aborted) {
       try {
