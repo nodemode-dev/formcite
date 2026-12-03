@@ -21,6 +21,8 @@ INSTRUCTIONS = (
     "to add several papers send them in one add_by_identifiers call, never many parallel add_by_identifier or lookup_preview calls. "
     "A lookup that is not finished answers a job_id; poll lookup_status and do not resend the identifiers. "
     "Results are compact by default; ask for fields such as abstract, or full, only when needed. "
+    "Everything else a person does has a tool too (edit_item, notes, trash, attachments, saved searches, duplicates, export, libraries); "
+    "to show the person something in the open window, list window_commands and run one with window_command_run. "
     "When any part of the person's request could not be done, say so in the first line of the reply, before what was done."
 )
 

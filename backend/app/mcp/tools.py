@@ -3,6 +3,7 @@ import sys
 from typing import Any, Callable
 
 from app.mcp import compact, http
+from app.mcp.tools_parity import PARITY_TOOLS
 from app.services import formatting, library, lookup_jobs, transfer
 from app.store import collections, files, libraries
 from app.store.errors import Invalid, NotFound
@@ -566,6 +567,7 @@ TOOLS: list[dict] = [
     *FORMAT_TOOLS,
     *NET_TOOLS,
     *WRITE_TOOLS,
+    *PARITY_TOOLS,
 ]
 
 
