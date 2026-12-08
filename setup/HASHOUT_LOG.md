@@ -476,3 +476,10 @@ The engine venv was made with the first of `python3.14 python3.13 python3.12 pyt
 - logged: v0.15.0 · 2026-12-01 14:50 EST
 
 With the fixes above, `desktop build` passed: the style regression set 12 of 12 against `formcite_style-*-cp310-abi3-manylinux_2_34_x86_64.whl`; the frozen engine's `--selfcheck` `"app": "ok"`; the frozen engine answered `/api/health`, formatted an APA citation through `/api/format/preview`, created a library at schema version 2, and echoed a command through a dock terminal over `/api/terminal/<id>/stream`; `tauri build` gave the `.deb`, `.rpm` and `.AppImage` with `usr/bin/formcite-engine` beside the shell. The AppImage, run with `--appimage-extract-and-run` under `xvfb-run`, started the engine, the window loaded and claimed its key, and the engine stopped when the app closed. The registry entry now lists the Tauri bundles as artifacts, the apt packages (Tauri's list, `file`, and the GStreamer base and good plugins that `bundleMediaFramework` needs on a clean runner) and the minimum systems: `glibc 2.35` (formcompiler's ubuntu-22.04 runner; this host's build asks for `GLIBC_2.39` because the host has it), `macOS 10.13` from `tauri.conf.json`, `Windows 10`.
+
+### backend/requirements(_macos).txt, setup/freeze_backend(.bat) · the engine carries its own trusted roots
+- refers-to: backend/requirements.txt :: `certifi==2026.11.20`; backend/requirements_macos.txt :: `certifi`; setup/freeze_backend(.bat) :: `--hidden-import certifi --collect-data certifi`
+- kind: fix (issue #21)
+- logged: v0.16.1 · 2026-12-08 02:55 EST
+
+The frozen engine's OpenSSL looks for trusted roots in `/usr/lib/ssl`, the folder of the Ubuntu runner that built it, which other Linux systems do not have. `app/net/tls.py` now adds the system bundles that exist and certifi's `cacert.pem` (see the backend log, `#app-tls-roots`). `tls.py` imports `certifi` inside a function and reads the `.pem` as a file, so the freeze names both the module and its data rather than trusting PyInstaller's own certifi hook. The frozen engine's `--selfcheck` now reports `ca_bundle` and fails when the `.pem` is missing, so a freeze that dropped it stops here.

@@ -3,7 +3,7 @@
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
 Current build version: v0.16.0
-Last updated: 2026-11-27 (US Eastern) · the lean rows route for the window's list and opening an attachment
+Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
 
@@ -34,6 +34,7 @@ backend/
     ├── main.py                FastAPI app, middleware, discovery file, registry mount
     ├── core/
     │   ├── __init__.py        package marker
+    │   ├── child_env.py       environment for system programs the engine starts: the user's LD_LIBRARY_PATH, not the bundle's
     │   ├── config.py          names, ports, env, data folder, CORS origins
     │   ├── local_guard.py     loopback host + allowed origin gate
     │   ├── runtime.py         log files, engine lock claim and release
@@ -76,7 +77,8 @@ backend/
     │   ├── overview.py        list services with switches, flip switches, read the log
     │   ├── pace.py            polite minimum gap between calls to one service
     │   ├── services.py        registry of services: name, host, purpose, docs, interval
-    │   └── switches.py        network.json: network and per-service switches, FORMCITE_OFFLINE
+    │   ├── switches.py        network.json: network and per-service switches, FORMCITE_OFFLINE
+    │   └── tls.py             the one SSL context: platform defaults, system CA bundles, certifi
     ├── record/
     │   ├── __init__.py        package marker
     │   ├── fields.py          CSL field table, kinds, item types
@@ -1841,3 +1843,25 @@ The in-app reader needs the bytes of a PDF attachment. `GET /api/library/attachm
 `POST /api/library/open-url` exists because the desktop webview does not open a new window for a link with `target=_blank`, so a link clicked inside a paper would do nothing there. It opens only `http`, `https` or `mailto` addresses with a host or address after the scheme, refuses whitespace and control characters, and starts the browser the way `open_arxiv` does. It is window-only too.
 
 **Checked** with the reader's Playwright runs (see the frontend entry `#ui-paper-reader`): the route served the 15-, 27-, 75- and 100-page papers. Without the window key it answers 403, which is what made a second browser session fail until the engine was restarted (the key is claimed once per engine).
+
+## app/net/tls.py, app/net/fetch.py, formcite_engine.py, setup/freeze_backend · https trusts a shipped CA bundle and the system's own {#app-tls-roots}
+
+Issue #21. The frozen engine carries the OpenSSL of the build runner (3.0.2 on Ubuntu 22.04), and its compiled-in certificate folder is `/usr/lib/ssl`. Only Debian and Ubuntu have that folder, so on NixOS, Fedora, Arch and openSUSE the engine started every https call with no trusted roots and failed with `CERTIFICATE_VERIFY_FAILED`, a DOI lookup included. The engine did not ship `certifi`, so there was no fallback.
+
+`tls.context()` is built once (`functools.cache`) and handed to `fetch.py`'s opener through `HTTPSHandler`, so every call goes through it. It starts from `ssl.create_default_context()`, which still loads the platform's own store and honours `SSL_CERT_FILE` and `SSL_CERT_DIR`, then adds each system bundle in `SYSTEM_BUNDLES` that exists (Debian and NixOS, Fedora and RHEL in two places, openSUSE, the BSDs and macOS), then certifi's `cacert.pem`. Adding rather than replacing keeps a root a company installs in the system store trusted, and the Mozilla list is there when the system has none. A bundle that cannot be read is skipped.
+
+A certificate that fails to verify is reported in `_once` with the host and OpenSSL's own reason. When the context holds no root at all, the message says so and names `SSL_CERT_FILE`; the engine logs the same line at start-up. There is no start-up call to doi.org: the network switches decide whether FormCite calls anything, and a check that reaches out on start would ignore them. `--selfcheck` reports `ca_bundle` and `tls_roots` instead, and fails when `cacert.pem` did not make it into the frozen engine, which stops the freeze. Both freeze scripts pass `--hidden-import certifi --collect-data certifi`.
+
+**Checked** with `SSL_CERT_FILE` and `SSL_CERT_DIR` pointed at an empty folder: a stock context had 0 roots and failed on `https://doi.org/10.1016/j.cam.2013.04.047` with the error of the issue; through `tls.context()` (116 roots) `fetch_json("doi-org", ...)` returned the record. Not run: a frozen engine on NixOS.
+
+## app/core/child_env.py, app/services/terminal.py, app/services/opener.py, app/core/startup.py · system programs get the user's library path {#app-child-env}
+
+Issue #20. PyInstaller's one-file bootloader sets `LD_LIBRARY_PATH` to its unpack folder (`/tmp/_MEI...`) and keeps the user's value in `LD_LIBRARY_PATH_ORIG` (only when there was one). A child process that is not part of the bundle inherited the bundle's path and loaded the engine's own copies of shared libraries. On NixOS the dock's `/bin/sh` (bash 5.3, readline 8.3) found the bundle's older `libreadline.so.8` and stopped with `undefined symbol: rl_completion_rewrite_hook`, which also broke Claude Code's hooks inside the dock.
+
+`child_env.for_system(base=None)` copies the environment, puts `LD_LIBRARY_PATH_ORIG` back as `LD_LIBRARY_PATH`, and in a frozen engine with no original removes the variable. Out of a frozen engine and with no `_ORIG`, nothing changes, so `./formcite` from source behaves as before. macOS one-folder engines set no `DYLD_*` variable, and Windows uses `SetDllDirectoryW`, which `open_app` already resets, so only `LD_LIBRARY_PATH` is listed.
+
+`terminal.base_env` starts from it, which covers every dock terminal, the agent programs and `agent_programs._run`'s install checks. `opener` passes it to `xdg-open` and `open` (xdg-open is a shell script and fails the same way), and to the FormPDF hand-off. `startup.open_app` had the same rule written inline since 0.15.0; it now calls `for_system`, so the rule lives in one place.
+
+The bundle's `libreadline` is left in: removing it from the freeze is a second guard, not the fix, and other bundled libraries (`libtinfo`, `libz`, `libssl`) would hit a system program the same way.
+
+**Checked** with a stub `libtinfo.so.6` first on `LD_LIBRARY_PATH`, which reproduces the symbol lookup error for this computer's `/bin/bash`: 0.16.0's environment gave exit 127; with `sys.frozen` set, `base_env` gave exit 0 with the variable unset, kept `/opt/userlib` when `LD_LIBRARY_PATH_ORIG` held it, and `terminal.open_session` ran a shell to its end. Not run: a frozen engine on NixOS, and the opener launches on a desktop.
