@@ -1,6 +1,7 @@
 import http.client
 import json
 import socket
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -9,7 +10,7 @@ import zlib
 from typing import Any, Callable
 
 from app.core.config import APP_TITLE, VERSION
-from app.net import calllog, pace, services, switches
+from app.net import calllog, pace, services, switches, tls
 from app.net.errors import NetworkError, NetworkOff, RemoteNotFound
 from app.store.errors import Invalid, NotFound
 
@@ -42,7 +43,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_OPENER = urllib.request.build_opener(_NoRedirect)
+_OPENER = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=tls.context()))
 
 
 def _check_url(service: services.Service, url: str) -> urllib.parse.SplitResult:
@@ -207,6 +208,11 @@ def _once(service: services.Service, url: str, sent: dict, timeout: float, read:
             raise NetworkError(f"FormCite could not reach {service.name}: the host name {service.host} could not be found. Check the connection.") from None
         if isinstance(exc.reason, (socket.timeout, TimeoutError)):
             raise NetworkError(f"{service.name} did not answer within {timeout:g} seconds.") from None
+        if isinstance(exc.reason, ssl.SSLCertVerificationError):
+            if not tls.roots():
+                raise NetworkError(f"FormCite could not reach {service.name}: {tls.no_roots_message(service.host)}") from None
+            said = getattr(exc.reason, "verify_message", "") or str(exc.reason)
+            raise NetworkError(f"FormCite could not reach {service.name}: the certificate of {service.host} could not be verified ({said}).") from None
         if "Tunnel connection failed" in str(exc.reason):
             raise NetworkError(f"FormCite could not reach {service.name}: the proxy could not connect to {service.host}, which may not exist or may be down.") from None
         raise NetworkError(f"FormCite could not reach {service.name} at {service.host}: {exc.reason}.") from None

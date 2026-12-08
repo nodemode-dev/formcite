@@ -35,6 +35,7 @@ PYTHONPATH="$FORMCITE_ROOT/backend${PYTHONPATH:+:$PYTHONPATH}" pyinstaller --noc
   --add-data "$FORMCITE_ROOT/frontend/dist${sep}frontend_dist" \
   --collect-submodules app --collect-data app --collect-submodules uvicorn \
   --hidden-import formcite_style --collect-data tzdata \
+  --hidden-import certifi --collect-data certifi \
   --hidden-import ptyprocess --collect-submodules websockets \
   --hidden-import uvicorn.protocols.websockets.websockets_impl \
   --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl \

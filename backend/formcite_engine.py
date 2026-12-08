@@ -31,6 +31,10 @@ def selfcheck() -> int:
         import app.main  # noqa: F401
 
         info["app"] = "ok"
+        from app.net import tls
+
+        info["ca_bundle"] = tls.bundled() or "missing: certifi's cacert.pem is not in the engine"
+        info["tls_roots"] = tls.roots()
     except Exception as exc:
         info["app"] = f"failed: {exc!r}"
         print(json.dumps(info))
@@ -101,7 +105,10 @@ def serve() -> int:
     import uvicorn
 
     from app.main import app
+    from app.net import tls
 
+    if not tls.roots():
+        log.warning("%s", tls.no_roots_message("any https service"))
     port = config.port()
     if len(sys.argv) > 1 and sys.argv[1].isdigit():
         port = int(sys.argv[1])
