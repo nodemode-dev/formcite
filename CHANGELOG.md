@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.1
+
+A fix release for Linux outside Debian and Ubuntu: lookups reach their services, and the agent dock's terminals run system programs.
+
+### Fixed
+- **Adding a paper by DOI failed on NixOS, Fedora, Arch and openSUSE** with "certificate verify failed: unable to get local issuer certificate", and so did every other online lookup. The engine looked for trusted certificates only where Debian and Ubuntu keep them. It now uses the certificates of the system it runs on, wherever that system keeps them, together with a copy of Mozilla's list that it carries itself. If it still finds none, it says so and names `SSL_CERT_FILE`. (#21)
+- **Programs started in the agent dock's terminal could stop with "symbol lookup error"**, for example `/bin/sh: undefined symbol: rl_completion_rewrite_hook` on NixOS, which also broke Claude Code's hooks there. They loaded the engine's own older copies of system libraries. Terminals, the browser, the system viewer and FormPDF are now started with your own library path. (#20)
+
 ## 0.16.0
 
 Read a paper inside FormCite, see agents' changes in the open window as they happen, and let Claude Code and the other agents do everything you can do in the app, collections included.
