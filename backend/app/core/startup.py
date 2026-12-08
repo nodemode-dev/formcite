@@ -7,6 +7,8 @@ import threading
 import time
 from pathlib import Path
 
+from app.core import child_env
+
 APP = "formcite"
 NAMES = ("formcite", "FormCite")
 SHELL_ENV = "FORMCITE_SHELL_PID"
@@ -305,11 +307,7 @@ def app_beside(engine: Path) -> Path | None:
 
 
 def open_app(app: Path) -> bool:
-    env = dict(os.environ)
-    if "LD_LIBRARY_PATH_ORIG" in env:
-        env["LD_LIBRARY_PATH"] = env.pop("LD_LIBRARY_PATH_ORIG")
-    elif getattr(sys, "frozen", False):
-        env.pop("LD_LIBRARY_PATH", None)
+    env = child_env.for_system()
     try:
         if WINDOWS:
             _kernel().SetDllDirectoryW(None)

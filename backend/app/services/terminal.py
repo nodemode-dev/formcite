@@ -7,7 +7,7 @@ import time
 import uuid
 from collections import deque
 
-from app.core import config
+from app.core import child_env, config
 
 if os.name == "nt":
     from winpty import PtyProcess
@@ -97,7 +97,7 @@ def home_folder() -> str:
 
 
 def base_env(extra: dict | None = None) -> dict:
-    env = {k: v for k, v in os.environ.items() if k not in SECRET_ENV}
+    env = {k: v for k, v in child_env.for_system().items() if k not in SECRET_ENV}
     env["TERM"] = "xterm-256color"
     env["COLORTERM"] = "truecolor"
     env["FORMCITE_TERMINAL"] = "1"

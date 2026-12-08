@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from app.core import child_env
 from app.services.library import detail as library_detail
 from app.services.library import session
 from app.store import attachments, files
@@ -56,7 +57,7 @@ def open_url(url: str) -> dict:
         if argv is None:
             os.startfile(url)
         else:
-            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=child_env.for_system())
     except (OSError, AttributeError) as exc:
         raise Invalid(f"the web browser could not be started: {exc}") from exc
     return {"url": url}
@@ -76,7 +77,7 @@ def open_system(path: Path) -> None:
         if argv is None:
             os.startfile(str(path))
             return
-        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=child_env.for_system())
     except (OSError, AttributeError) as exc:
         raise Invalid(f"the system viewer could not be started: {exc}") from exc
 
@@ -100,7 +101,7 @@ def open_arxiv(item_id: str) -> dict:
         if argv is None:
             os.startfile(url)
         else:
-            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=child_env.for_system())
     except (OSError, AttributeError) as exc:
         raise Invalid(f"the web browser could not be started: {exc}") from exc
     return {"id": item_id, "url": url}
@@ -109,7 +110,8 @@ def open_arxiv(item_id: str) -> dict:
 def hand_to_formpdf(install: str, path: Path) -> str | None:
     try:
         proc = subprocess.Popen(
-            formpdf_argv(install, path), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True
+            formpdf_argv(install, path), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            env=child_env.for_system(),
         )
     except (OSError, ValueError) as exc:
         return str(exc)
