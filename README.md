@@ -217,7 +217,7 @@ A few commands to try, once the install is done:
 ./formcite cli identify paper.pdf
 ```
 
-`./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can change anything.
+`./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can read or change anything under `/api`. `./formcite serve` in a terminal prints its own address with a code; started with no terminal, it hands its key to no window. Agents get a fresh key at each start, and every change they ask for is asked about in the window first ([`docs/MCP.md`](docs/MCP.md)).
 
 | Port | What listens | Change it with |
 | --- | --- | --- |

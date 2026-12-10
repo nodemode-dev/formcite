@@ -12,7 +12,7 @@ A local-first personal research library: a Python 3.12 and FastAPI engine, a van
 
 ## Agents using FormCite
 
-An agent reaches FormCite two ways: the MCP server on stdio, `./formcite mcp` (read-only unless started with `--allow-write`), and the command line, `./formcite cli ...` (`./formcite cli --help`). `./formcite agents install [--dry-run]` registers the server for the person's own agent clients and `./formcite agents check` reports what is registered; `docs/AGENTS_INSTALL.md` lists every file it writes. The repository carries no `.mcp.json`.
+An agent reaches FormCite two ways: the MCP server on stdio, `./formcite mcp` (read-only unless started with `--allow-write`; each change goes to the running engine, which asks the person in its window), and the command line, `./formcite cli ...` (`./formcite cli --help`). `./formcite agents install [--dry-run]` registers the server for the person's own agent clients and `./formcite agents check` reports what is registered; `docs/AGENTS_INSTALL.md` lists every file it writes. The repository carries no `.mcp.json`.
 
 ## Rules in brief
 

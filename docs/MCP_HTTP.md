@@ -22,9 +22,9 @@ No token, no answer. Every request, a GET included, needs a FormCite service tok
 Authorization: Bearer fc_...
 ```
 
-A person at the terminal makes one with `./formcite cli service issue HOST` (read only) or `./formcite cli service issue HOST --write`. The token is printed once. Other apps ask for one through pairing and a person approves it.
+A person at the terminal makes a read token with `./formcite cli service issue HOST`. The token is printed once. A token that may write is approved only in the window's Connections view, after an app asks through pairing. Since 0.17.0 the engine also writes a fresh agent key at each start to `agent-key` in its data folder, readable only by you, and keeps only its digest; it reaches `/mcp` and nothing else, and `./formcite mcp --allow-write` reads it to send changes to the engine.
 
-A read token lists and calls the read-only tools. A write token also lists and calls the tools that change the library. Each tool in `tools/list` carries `annotations.readOnlyHint`: `true` for a tool that only reads, `false` for one that writes.
+A read token lists and calls the read-only tools. A write token, or the agent key, also lists the tools that change the library, and each call to one is asked about in the window first (see `docs/MCP.md`). Each tool in `tools/list` carries `annotations.readOnlyHint`: `true` for a tool that only reads, `false` for one that writes.
 
 A missing, unknown or revoked token answers 403 with a plain sentence in `{"detail": ...}`. FormCite answers 403 and not 401 bc 401 in the MCP authorisation guidance comes with a challenge that sends a client to look for an OAuth authorisation server, and FormCite has none: its tokens come from a person's approval on this computer.
 
