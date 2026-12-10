@@ -35,8 +35,8 @@ def _revoked_say(result: dict, args) -> str:
     return f"Revoked {result['id']} for {result['host']} ({result['name']}). It no longer answers."
 
 
-def _scope(args) -> str | None:
-    return "write" if args.write else "read" if args.read else None
+def _scope(args) -> str:
+    return "read"
 
 
 def register(sub) -> None:
@@ -47,8 +47,7 @@ def register(sub) -> None:
     approve = verbs.add_parser("approve", help="approve a pairing request")
     approve.add_argument("id")
     which = approve.add_mutually_exclusive_group()
-    which.add_argument("--write", action="store_true", help="let the token read and write")
-    which.add_argument("--read", action="store_true", help="let the token only read")
+    which.add_argument("--read", action="store_true", help="let the token only read (the command line grants reading only; a token that may write is approved in the window's Connections view)")
     approve.set_defaults(run=lambda a: pairing.approve(a.id, _scope(a)), say=_decided_say)
     deny = verbs.add_parser("deny", help="deny a pairing request")
     deny.add_argument("id")
@@ -61,8 +60,7 @@ def register(sub) -> None:
     issue = verbs.add_parser("issue", help="make a token directly for an app or agent you run yourself")
     issue.add_argument("host")
     issue.add_argument("--name", default=None, metavar="N")
-    issue.add_argument("--write", action="store_true", help="let the token read and write")
-    issue.set_defaults(run=lambda a: store.issue(a.host, a.name, "write" if a.write else "read"), say=_issued_say)
+    issue.set_defaults(run=lambda a: store.issue(a.host, a.name, "read"), say=_issued_say)
     log = verbs.add_parser("log", help="show the most recent writes made by apps and agents holding a token")
     log.add_argument("--limit", type=int, default=20, metavar="N")
     log.set_defaults(run=lambda a: writelog.recent(a.limit), say=_log_say)

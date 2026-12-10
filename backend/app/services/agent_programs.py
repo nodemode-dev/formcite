@@ -137,6 +137,10 @@ def _tab_token(kind: str) -> tuple[str, str]:
     return rec["id"], rec["token"]
 
 
+def live_tabs() -> frozenset[str]:
+    return frozenset(_live)
+
+
 def _forget(token_id: str) -> None:
     _live.discard(token_id)
     try:

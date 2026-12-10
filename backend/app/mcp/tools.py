@@ -2,13 +2,14 @@ import json
 import sys
 from typing import Any, Callable
 
-from app.mcp import compact, http
+from app.mcp import agent_paths, compact, consent, http
 from app.mcp.tools_parity import PARITY_TOOLS
 from app.services import formatting, library, lookup_jobs, transfer
 from app.store import collections, files, libraries
 from app.store.errors import Invalid, NotFound
 
 TYPES = {"string": str, "integer": int, "array": list, "object": dict, "boolean": bool}
+PATH_TOOLS = frozenset({"attach_file", "add_pdf", "import_file"})
 
 
 class UnknownTool(LookupError):
@@ -571,15 +572,13 @@ TOOLS: list[dict] = [
 ]
 
 
-def _find(name: str) -> dict | None:
+def find(name: str) -> dict | None:
     return next((tool for tool in TOOLS if tool["name"] == name), None)
 
 
 def _describe(tool: dict) -> dict:
-    annotations = {"title": tool["title"], "readOnlyHint": tool["read_only"], "openWorldHint": tool.get("open_world", False)}
-    if not tool["read_only"]:
-        annotations["destructiveHint"] = tool.get("destructive", False)
-        annotations["idempotentHint"] = tool.get("idempotent", False)
+    annotations = {"title": tool["title"], "readOnlyHint": bool(tool["read_only"]), "destructiveHint": bool(tool.get("destructive", False)),
+                   "idempotentHint": bool(tool.get("idempotent", tool["read_only"])), "openWorldHint": bool(tool.get("open_world", False))}
     return {"name": tool["name"], "title": tool["title"], "description": tool["description"],
             "inputSchema": tool["input_schema"], "annotations": annotations}
 
@@ -603,7 +602,7 @@ def _result(text: str, data: dict | None = None, error: bool = False) -> dict:
 
 
 def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
-    tool = _find(name)
+    tool = find(name)
     if tool is None:
         raise UnknownTool(name)
     if not tool["read_only"] and not allow_write:
@@ -612,8 +611,20 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
                        "over HTTP by approving a token that may write.", error=True)
     run: Callable[[dict], tuple[str, dict]] = tool["run"]
     args = arguments or {}
+    copied = None
     try:
         _check(tool["input_schema"], args)
+        planned = agent_paths.plan(args["path"]) if name in PATH_TOOLS else None
+        if not tool["read_only"]:
+            refused = consent.refusal(name, args, [planned.real] if planned and planned.outside else None)
+            if refused:
+                return _result(refused, error=True)
+        if planned is not None:
+            if (args.get("mode") or "copy") == "link":
+                args = {**args, "path": str(planned.real)}
+            else:
+                copied, kept = agent_paths.snapshot(planned)
+                args = {**args, "path": str(kept)}
         text, data = run(args)
     except (NotFound, libraries.UnknownLibrary) as exc:
         return _result(_sentence(f"Not found: {exc}"), error=True)
@@ -622,4 +633,6 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
     except Exception as exc:
         print(f"[formcite mcp] {name} failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         return _result(f"The tool {name} failed inside FormCite ({type(exc).__name__}).", error=True)
+    finally:
+        agent_paths.drop(copied)
     return _result(text, data)

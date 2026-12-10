@@ -37,9 +37,6 @@ async function claim(): Promise<boolean> {
     if (got) key = got;
     return key !== '';
   }
-  if (launched) return key !== '';
-  const got = await exchange();
-  if (got) key = got;
   return key !== '';
 }
 

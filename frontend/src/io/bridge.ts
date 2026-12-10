@@ -1,6 +1,7 @@
 import type { Engine } from '../engine';
 import { offered, runBridged, type BridgeRun } from '../engine/bridge';
 import { api } from './api';
+import { askPerson, CONSENT_COMMAND } from './consent';
 import { loadWindowKey } from './window-key';
 
 const WAIT_S = 20;
@@ -29,6 +30,7 @@ export function startBridge(engine: Engine): void {
           if (Date.now() - asked < 1000) await new Promise((r) => { window.setTimeout(r, 1000); });
           continue;
         }
+        if (run.command === CONSENT_COMMAND) { askPerson(run); continue; }
         const out = await runBridged(engine, run);
         await api.post(`/window/commands/runs/${encodeURIComponent(run.id)}`, out);
       } catch {

@@ -1,6 +1,7 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
 import { EngineError } from './io/api';
+import { outsideAgents } from './io/consent';
 import { keyHeaders } from './io/window-key';
 import { isMac } from './ui/dom';
 import './styles/dock-tokens.css';
@@ -84,7 +85,9 @@ export function formciteDock(): DockAdapter<OwnKind> {
       empty: 'No terminal is open. Start a shell with the plus button or Claude Code with the agent button.',
       tourPanelBody: 'This panel runs a terminal, or an agent such as Claude Code, beside your {noun}. It stays out of the way until you open it.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and works in {app}.',
+      consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
     },
+    consent: { subscribe: (onAdd, onWithdraw) => outsideAgents.subscribe(onAdd, onWithdraw), answer: (id, choice) => outsideAgents.answer(id, choice) },
     placement: {
       mode: 'own',
       storage: { key: DOCK_KEY },

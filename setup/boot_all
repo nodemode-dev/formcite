@@ -5,13 +5,14 @@ cd "$FORMCITE_ROOT"
 ui_port="${FORMCITE_UI_PORT:-5330}"
 engine_port="${FORMCITE_ENGINE_PORT:-8330}"
 address="http://localhost:${ui_port}"
+launch_code=""
 if [ -z "${FORMCITE_DESKTOP:-}" ]; then
-  FORMCITE_LAUNCH_CODE="$(fc_launch_code)"
-  export FORMCITE_LAUNCH_CODE
-  address="${address}/#launch=${FORMCITE_LAUNCH_CODE}"
+  launch_code="$(fc_launch_code)"
+  address="${address}/#launch=${launch_code}"
 fi
+unset FORMCITE_LAUNCH_CODE
 pids=()
-( cd backend && exec ./boot_backend ) &
+( cd backend && FORMCITE_LAUNCH_CODE="${launch_code}" exec ./boot_backend ) &
 pids+=($!)
 ( cd frontend && exec ./boot_frontend ) &
 pids+=($!)

@@ -7,11 +7,15 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 
-from app.mcp import http, protocol
+from app.core import agent_key
+from app.mcp import consent, http, protocol
 from app.service import auth
 
 GROUP = "mcp"
 PATH = "/mcp"
+AGENT_HOST = "outside agent"
+AGENT_NAME = "agent"
+AGENT_SCOPE = "agent"
 router = APIRouter(tags=[GROUP])
 _POOL = ThreadPoolExecutor(max_workers=http.WORKERS, thread_name_prefix="formcite-mcp")
 
@@ -27,10 +31,19 @@ def _rpc_error(exc: http.Refused) -> JSONResponse:
 def _caller(request: Request) -> auth.Caller | JSONResponse:
     if not http.origin_ok(request.headers.get("origin")):
         return _refusal(http.FORBIDDEN, http.FOREIGN_ORIGIN)
+    token = auth.bearer(request)
+    if agent_key.valid(token):
+        return auth.Caller(host=AGENT_HOST, name=AGENT_NAME, scope=AGENT_SCOPE, token_id="")
     try:
-        return auth.check(auth.bearer(request), "read")
+        return auth.check(token, "read")
     except auth.Forbidden as exc:
         return _refusal(http.FORBIDDEN, str(exc))
+
+
+def _who(caller: auth.Caller, request: Request) -> consent.Who:
+    from app.services import agent_programs
+    inapp = caller.host == agent_programs.TAB_HOST and caller.token_id in agent_programs.live_tabs()
+    return consent.Who(name=caller.name, inapp=inapp, may_write=caller.scope in ("write", AGENT_SCOPE))
 
 
 async def _body(request: Request) -> bytes:
@@ -62,10 +75,12 @@ async def mcp_post(request: Request) -> Response:
     if "method" not in message:
         return Response(status_code=http.ACCEPTED)
     http.ARRIVED.set(arrived)
+    who = _who(caller, request)
+    consent.CALLER.set(who)
     context = contextvars.copy_context()
-    work = functools.partial(context.run, protocol.handle, message, allow_write=caller.scope == "write")
+    work = functools.partial(context.run, protocol.handle, message, allow_write=who.may_write)
     try:
-        left = max(0.1, http.CALL_SECONDS - (time.monotonic() - arrived))
+        left = max(0.1, http.CALL_SECONDS + consent.CONSENT_WAIT - (time.monotonic() - arrived))
         answer = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, work), left)
     except asyncio.TimeoutError:
         answer = http.error(message.get("id"), http.INTERNAL_ERROR, http.too_slow(http.CALL_SECONDS)) if http.is_request(message) else None

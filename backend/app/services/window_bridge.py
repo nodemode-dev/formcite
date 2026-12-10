@@ -10,7 +10,7 @@ RUN_SECONDS = 60.0
 SENT_SECONDS = 30.0
 KEEP_RUNS = 200
 MAX_WAIT = 25.0
-REFUSED_PREFIXES = ("connections.", "engine.", "edit.", "network.", "service.", "window.close")
+REFUSED_PREFIXES = ("connections.", "consent.", "engine.", "edit.", "network.", "service.", "window.close")
 ARG_TYPES = {"string": str, "number": (int, float), "integer": int, "boolean": bool}
 NO_WINDOW = ("No FormCite window is connected, so window commands cannot run: the window is closed, or this MCP server "
              "runs apart from the engine (./formcite mcp on stdio), while window commands need the engine's /mcp, as the dock's agent tabs have. "
@@ -121,6 +121,20 @@ def submit(command_id: str, args: dict | None = None, by: str = "agent") -> dict
     if spec is None:
         raise NotFound(f"window command {command_id}; window_commands lists the ones the open window offers")
     return _enqueue(command_id, _check_args(spec, args or {}), by)
+
+
+def ask(command_id: str, question: dict) -> dict:
+    if not window_open():
+        raise Invalid(NO_WINDOW)
+    return _enqueue(command_id, question, "engine")
+
+
+def withdraw(run_id: str) -> None:
+    with _cond:
+        run = _runs.get(run_id)
+        if run is not None and run["state"] in ("queued", "sent"):
+            run["state"], run["error"] = "expired", "Nobody answered in time."
+            _cond.notify_all()
 
 
 def notify(command_id: str, args: dict | None = None) -> dict | None:

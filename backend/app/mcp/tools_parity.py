@@ -432,7 +432,7 @@ PARITY_TOOLS: list[dict] = [
                              "query": {"type": "string", "description": "Only commands whose id or title holds these words, such as collection or theme."}}, read_only=True),
     _tool("window_command_run", "Run a window command", "Run one command of window_commands in the open window, where the person sees it. Answers when it finished, or a run id to ask window_command_result about.",
           _window_command_run, {"command": {"type": "string", "description": "A command id from window_commands."}, "args": {"type": "object", "description": "Its arguments."},
-                                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20, "description": "How long to wait for it (default 8)."}}, ("command",)),
+                                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20, "description": "How long to wait for it (default 8)."}}, ("command",), destructive=True),
     _tool("window_command_result", "Get a window command's result", "The state and result of a window command run.", _window_command_result,
           {"run_id": {"type": "string"}, "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20}}, ("run_id",), read_only=True),
 ]

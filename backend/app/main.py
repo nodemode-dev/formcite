@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core import config, look_store
+from app.core import agent_key, config, look_store, window_key
 from app.core.local_guard import LocalGuard
 from app.core.origin import OriginStamp
 from app.core.window_key import WindowKeyGuard
@@ -43,7 +43,10 @@ def _clear_discovery() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     _write_discovery()
+    agent_key.issue()
+    window_key.announce(f"http://127.0.0.1:{config.port()}")
     yield
+    agent_key.withdraw()
     _clear_discovery()
 
 
