@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-eef0f4?style=flat-square">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-2f7bf5?style=flat-square">
@@ -217,7 +217,7 @@ A few commands to try, once the install is done:
 ./formcite cli identify paper.pdf
 ```
 
-`./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can change anything.
+`./formcite` prints the window's address with a one-time launch code on the end. Open that address: the window trades the code for its key, and only that window can read or change anything under `/api`. `./formcite serve` in a terminal prints its own address with a code; started with no terminal, it hands its key to no window. Agents get a fresh key at each start, and every change they ask for is asked about in the window first ([`docs/MCP.md`](docs/MCP.md)).
 
 | Port | What listens | Change it with |
 | --- | --- | --- |

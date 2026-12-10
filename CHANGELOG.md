@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.17.0
+
+Agents change your library only when you say yes. The window asks about each change, tool by tool, the engine answers only the window it opened, and files an agent hands FormCite stay in the folder you set aside for them.
+
+### Changed
+- **Every change an agent asks for is asked about in the FormCite window:** Deny, Allow once, or Always for that one tool until FormCite restarts. Deleting for good, emptying the Trash, switching or making a library and running a window command never offer Always. With no window open, the change is refused. Before, a token that may write changed the library with no question.
+- **Only the window FormCite opened can read the library through the engine.** Reading needed no key before. `./formcite serve` in a terminal prints its own address with a one-time code; with no terminal it hands its key to no window. A reload keeps working.
+- **Agents get a fresh key each time FormCite starts**, kept in `agent-key` in the data folder and readable only by you. `./formcite mcp --allow-write` now sends each change to the running FormCite, which asks you, instead of writing the library itself.
+- **Files for `attach_file`, `add_pdf` and `import_file` belong in the `Agent` folder** of the FormCite data folder. Any other file is asked about every time, with the file named.
+- **The command line makes read tokens only.** A token that may write is approved in the window's Connections view.
+
+### Fixed
+- Every agent tool now states all four hints, and the tools that overwrite or run window commands are marked as such.
+
 ## 0.16.1
 
 A fix release for Linux outside Debian and Ubuntu: lookups reach their services, and the agent dock's terminals run system programs.

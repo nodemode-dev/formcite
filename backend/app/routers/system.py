@@ -8,6 +8,7 @@ router = APIRouter()
 
 REFUSALS = {
     window_key.WRONG_CODE: "That launch code is not this engine's; open FormCite again",
+    window_key.CLOSED: "This engine hands its window key only to the window it opened: open the address FormCite printed in its terminal, or the app",
     window_key.TAKEN: "Another window already holds this engine's window key; use that window, or restart FormCite",
 }
 

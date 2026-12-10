@@ -371,7 +371,7 @@ def _tool(name: str, title: str, description: str, run, props: dict | None = Non
 
 PARITY_TOOLS: list[dict] = [
     _tool("edit_item", "Edit an item", "Change any field of an item: fields such as title, author (\"Family, Given\" or a list), editor, year, issued, container, volume, issue, page, publisher, doi, isbn, url, type, abstract, language; or a whole csl record that replaces the old one.",
-          _edit_item, {"id": ID, "fields": {"type": "object", "description": "Fields to change; others are kept."}, "csl": {"type": "object", "description": "A whole CSL-JSON record."}}, ("id",), idempotent=True),
+          _edit_item, {"id": ID, "fields": {"type": "object", "description": "Fields to change; others are kept."}, "csl": {"type": "object", "description": "A whole CSL-JSON record."}}, ("id",), idempotent=True, destructive=True),
     _tool("trash_items", "Move items to the Trash", "Move items to the Trash, as the window's Move to Trash does. restore_items brings them back.",
           _trash_items, {"ids": IDS}, ("ids",), idempotent=True),
     _tool("restore_items", "Restore items from the Trash", "Bring items back from the Trash.", _restore_items, {"ids": IDS}, ("ids",), idempotent=True),
@@ -382,10 +382,10 @@ PARITY_TOOLS: list[dict] = [
           _empty_trash, {"confirm": CONFIRM}, ("confirm",), destructive=True),
     _tool("list_notes", "List an item's notes", "The notes of one item with their ids.", _notes, {"id": ID}, ("id",), read_only=True),
     _tool("add_note", "Add a note", "Add a note (plain text or Markdown) to an item.", _add_note, {"id": ID, "body": {"type": "string", "description": "The note text."}}, ("id", "body")),
-    _tool("edit_note", "Edit a note", "Replace the text of a note.", _edit_note, {"note_id": NOTE, "body": {"type": "string", "description": "The new text."}}, ("note_id", "body"), idempotent=True),
+    _tool("edit_note", "Edit a note", "Replace the text of a note.", _edit_note, {"note_id": NOTE, "body": {"type": "string", "description": "The new text."}}, ("note_id", "body"), idempotent=True, destructive=True),
     _tool("delete_note", "Delete a note", "Delete a note for good.", _delete_note, {"note_id": NOTE}, ("note_id",), destructive=True),
     _tool("untag_item", "Take tags off an item", "Remove one or more tags from an item.", _untag,
-          {"id": ID, "tags": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Tag names."}}, ("id", "tags"), idempotent=True),
+          {"id": ID, "tags": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Tag names."}}, ("id", "tags"), idempotent=True, destructive=True),
     _tool("rename_tag", "Rename a tag", "Rename a tag on every item that carries it.", _rename_tag, {"tag": TAG, "name": {"type": "string", "description": "The new name."}}, ("tag", "name"), idempotent=True),
     _tool("delete_tag", "Delete a tag", "Delete a tag and take it off every item.", _delete_tag, {"tag": TAG}, ("tag",), destructive=True),
     _tool("list_attachments", "List an item's attachments", "Attachments of an item with their file paths, so an agent can read the PDF.", _attachments, {"id": ID}, ("id",), read_only=True),
@@ -432,7 +432,7 @@ PARITY_TOOLS: list[dict] = [
                              "query": {"type": "string", "description": "Only commands whose id or title holds these words, such as collection or theme."}}, read_only=True),
     _tool("window_command_run", "Run a window command", "Run one command of window_commands in the open window, where the person sees it. Answers when it finished, or a run id to ask window_command_result about.",
           _window_command_run, {"command": {"type": "string", "description": "A command id from window_commands."}, "args": {"type": "object", "description": "Its arguments."},
-                                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20, "description": "How long to wait for it (default 8)."}}, ("command",)),
+                                "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20, "description": "How long to wait for it (default 8)."}}, ("command",), destructive=True),
     _tool("window_command_result", "Get a window command's result", "The state and result of a window command run.", _window_command_result,
           {"run_id": {"type": "string"}, "wait_seconds": {"type": "integer", "minimum": 0, "maximum": 20}}, ("run_id",), read_only=True),
 ]

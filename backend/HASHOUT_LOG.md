@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.16.1
+Current build version: v0.17.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
@@ -1865,3 +1865,26 @@ Issue #20. PyInstaller's one-file bootloader sets `LD_LIBRARY_PATH` to its unpac
 The bundle's `libreadline` is left in: removing it from the freeze is a second guard, not the fix, and other bundled libraries (`libtinfo`, `libz`, `libssl`) would hit a system program the same way.
 
 **Checked** with a stub `libtinfo.so.6` first on `LD_LIBRARY_PATH`, which reproduces the symbol lookup error for this computer's `/bin/bash`: 0.16.0's environment gave exit 127; with `sys.frozen` set, `base_env` gave exit 0 with the variable unset, kept `/opt/userlib` when `LD_LIBRARY_PATH_ORIG` held it, and `terminal.open_session` ran a shell to its end. Not run: a frozen engine on NixOS, and the opener launches on a desktop.
+
+### app/core/window_key.py, app/core/agent_key.py · the window claims its key, agents get their own
+- refers-to: app/core/window_key.py :: _CLAIM, announce, claim, normal, WindowKeyGuard; app/core/agent_key.py; app/routers/mcp_http.py :: _caller, _who; app/main.py :: lifespan
+- kind: security
+- logged: v0.17.0 · 2026-12-09
+
+The launch code is popped from the environment at import and kept only as a digest. With no code the engine used to hand its key to the first page that asked; now `announce` makes a code and prints the address with it only when stderr is a terminal, and with no code the claim route answers 404, so an engine started with no terminal is never claimed. The guard is deny by default for every method under `/api` and for `/mcp`: GET and HEAD no longer pass, a path that normalises differently from what was sent (`//`, `.`, `..`, a backslash) is refused, and only `/api/health`, `/api/window/key`, OPTIONS and the token-checked paths pass without the window key. WebSockets pass to the terminal route, which spends its own ticket. The agent key is a fresh random token per run in `agent-key` (0600), digest only in memory, withdrawn at shutdown; it is good for `/mcp` only.
+
+### app/mcp/consent.py, app/mcp/agent_paths.py, app/mcp/tools.py :: call · consent per call and per tool, files by path
+- refers-to: app/mcp/consent.py :: refusal, _ask, label, asked, NO_ALWAYS, ALWAYS_TOOLS; app/mcp/agent_paths.py :: plan, snapshot, drop; app/mcp/tools.py :: call, _describe, PATH_TOOLS; app/services/window_bridge.py :: ask, withdraw; app/mcp/stdio.py :: _changes, _through_engine; app/net/engine_link.py; app/cli_service.py
+- kind: security
+- logged: v0.17.0 · 2026-12-09
+
+A token that may write used to unlock every write tool with no question, and the command line could mint one. Now every write tool is asked about in the window through the command bridge: the engine queues a `consent.ask` run (agents cannot submit `consent.` commands), the window shows it in the dock's question and posts the choice back as the run's result, and the engine waits up to 90 seconds with at most 4 waiting. Always covers one tool until restart and is never offered for permanent deletes, window commands, library switches or a call with a secret-named argument. In-app dock tabs are recognised by the token id the engine itself made for them, never by a name. The command line now grants read tokens only. `./formcite mcp --allow-write` no longer writes the library itself: write calls go to the running engine's `/mcp` with the agent key, through `app/net/engine_link.py` (loopback only, no proxy), so they meet the same question. Path tools take an exact absolute path; a file in `<data>/Agent` (0700) that is not a link and has one hard link is read without a file question, anything else is asked every time with Deny and Allow once. Copies and imports read through a private copy opened with O_NOFOLLOW; link mode records the resolved path. Every tool now lists all four hints, and `window_command_run` is marked destructive.
+
+### app/mcp/agent_paths.py, app/service/auth.py, app/services/window_bridge.py · review fixes to the gate
+- refers-to: app/mcp/agent_paths.py :: Planned, plan, verified, snapshot, fd_path; app/service/auth.py :: check for_mcp, TAB_HOST; app/mcp/consent.py :: secret_name, refusal; app/services/window_bridge.py :: _prune, finish, ask; app/mcp/tools.py :: call; app/mcp/tools_parity.py
+- kind: security
+- logged: v0.17.0 · 2026-12-09
+
+The plan keeps the file's device and inode. A copy, and a link-mode attach, open the resolved path once with no link followed anywhere in it where the system allows (O_NOFOLLOW_ANY on macOS; O_NOFOLLOW and an O_NOFOLLOW together are refused there, so only one is set), and the descriptor must be the planned file with one hard link; a file inside the Agent folder must still be there by the descriptor's own path, so a folder swapped above it after the check is refused (tested on macOS and in Linux under Docker). Hard links and `.` or `..` parts are refused outright. A dock tab's token reaches `/mcp` only, never the cite service or the collection routes, and tabs are asked every time for the tools that never offer Always. A secret name is also found inside a word (`accesstoken`, `clientSecret`, `sessionid`), though `auth` alone is not, so `author` stays shown. A question run lasts its own 95 seconds instead of the 30 a window command gets, and an answer to a run that already ended is refused. Edits that overwrite (`edit_item`, `edit_note`, `untag_item`, `remove_from_collection`) are marked destructive. A tool failure logs its error type only, not its text.
+
+An agent's `mode: link` is stored as a copy taken through the checked descriptor. A link would keep the agent's path, and the store opens it again by name later (open, consolidate, full text), so the checked file and the one read could differ. A person linking from the window is unchanged.

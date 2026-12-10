@@ -791,3 +791,10 @@ fc-verify V2: once collections arrived live, an agent making one shifted the lay
 - **Collections made elsewhere join the end of the tree.** They get the next `position`, and `flattenTree` sorts by it, so no existing row is pushed down.
 
 Measured with seven collections created through a write token at 4x CPU throttling: no layout-shift entries. Before, quoted: `collMsg.before(fixed, tree, newRow);`.
+
+### src/io/consent.ts, src/io/bridge.ts, src/io/window-key.ts · the window answers the engine's questions
+- refers-to: src/io/consent.ts :: askPerson, outsideAgents; src/io/bridge.ts :: startBridge loop; src/dock-adapter.ts :: consent, consentAlwaysAll; src/io/window-key.ts :: claim
+- kind: security
+- logged: v0.17.0 · 2026-12-09
+
+A `consent.ask` run from the command bridge is not a window command: the loop hands it to `askPerson` and goes on polling, so a waiting question never holds up other runs. The dock's question shows it (Always reads "for any outside agent, until FormCite restarts", since it covers one tool for everyone); the choice is posted back as the run's result, an offer the engine did not make is sent as deny, and the question is withdrawn when it expires. The window no longer asks for its key with no launch code: that path is gone from the engine too. Since reads under `/api` need the key, the window keeps it in its own `sessionStorage` (this tab only, gone when the tab closes) and checks it with `GET /api/window/look` after a reload, so a reload keeps working while the same engine runs.

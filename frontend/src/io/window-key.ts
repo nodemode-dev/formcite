@@ -1,4 +1,5 @@
 const HEADER = 'x-formcite-window-key';
+const KEPT = 'formcite.windowKey';
 
 let key = '';
 let launched = false;
@@ -29,17 +30,37 @@ async function exchange(body?: { code: string }): Promise<string> {
 
 let pending: Promise<boolean> | null = null;
 
+function kept(): string {
+  try { return sessionStorage.getItem(KEPT) ?? ''; } catch { return ''; }
+}
+
+function keep(value: string): void {
+  try { if (value) sessionStorage.setItem(KEPT, value); else sessionStorage.removeItem(KEPT); } catch { void 0; }
+}
+
+async function keptWorks(value: string): Promise<boolean> {
+  try {
+    return (await fetch('/api/window/look', { headers: { [HEADER]: value } })).ok;
+  } catch {
+    return false;
+  }
+}
+
 async function claim(): Promise<boolean> {
   const code = takeLaunchCode();
   if (code) {
     launched = true;
     const got = await exchange({ code });
-    if (got) key = got;
-    return key !== '';
+    if (got) { key = got; keep(got); }
+    if (key) return true;
   }
-  if (launched) return key !== '';
-  const got = await exchange();
-  if (got) key = got;
+  const held = kept();
+  if (held && await keptWorks(held)) {
+    launched = true;
+    key = held;
+  } else if (held) {
+    keep('');
+  }
   return key !== '';
 }
 

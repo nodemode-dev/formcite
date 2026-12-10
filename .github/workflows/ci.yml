@@ -45,7 +45,10 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install
-        run: pip install -r backend/requirements.txt
+        run: pip install -r backend/requirements.txt pytest==9.0.2 httpx==0.28.1
+      - name: The MCP standard checks
+        working-directory: backend
+        run: python -m pytest -q tests -p no:cacheprovider
       - name: Start the engine and wait for its health answer
         run: |
           python backend/formcite_engine.py &

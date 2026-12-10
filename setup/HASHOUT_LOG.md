@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.16.1
+Current build version: v0.17.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -483,3 +483,10 @@ With the fixes above, `desktop build` passed: the style regression set 12 of 12 
 - logged: v0.16.1 · 2026-12-08 02:55 EST
 
 The frozen engine's OpenSSL looks for trusted roots in `/usr/lib/ssl`, the folder of the Ubuntu runner that built it, which other Linux systems do not have. `app/net/tls.py` now adds the system bundles that exist and certifi's `cacert.pem` (see the backend log, `#app-tls-roots`). `tls.py` imports `certifi` inside a function and reads the `.pem` as a file, so the freeze names both the module and its data rather than trusting PyInstaller's own certifi hook. The frozen engine's `--selfcheck` now reports `ca_bundle` and fails when the `.pem` is missing, so a freeze that dropped it stops here.
+
+### setup/boot_all · the launch code reaches the engine only
+- refers-to: setup/boot_all :: launch_code
+- kind: security
+- logged: v0.17.0 · 2026-12-09
+
+The code was exported, so the window's dev server and everything it started held it in their environment. It is now a plain shell variable given only to the engine's subshell, and a `FORMCITE_LAUNCH_CODE` inherited from the person's shell is dropped. `setup/boot_all.bat` still sets it for both windows and makes it with `Get-Random`, which is not a secure generator (left for the owner). A code is made only when stdout and stderr are a terminal, so a run logging to a file prints no address that could be claimed. `boot_backend` runs uvicorn with `--reload`: the reloader keeps the code in its environment and each reload starts a worker that may be claimed again (left for the owner).

@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from app.core import config
-from app.service import store
+from app.service import auth, store
 from app.services import terminal
 
 CONTRACT = "2.2.1"
@@ -16,7 +16,7 @@ CACHE_SECONDS = 30
 CHECK_WAIT = 6
 TOKEN_VAR = "FORMCITE_MCP_TOKEN"
 URL_VAR = "FORMCITE_MCP_URL"
-TAB_HOST = "FormCite dock"
+TAB_HOST = auth.TAB_HOST
 TAB_ENTRY = "formcite_tab"
 WINDOWS = os.name == "nt"
 PROGRAMS = {
@@ -135,6 +135,10 @@ def _tab_token(kind: str) -> tuple[str, str]:
     rec = store.issue(TAB_HOST, f"{PROGRAMS[kind]['title']} tab", "write")
     _live.add(rec["id"])
     return rec["id"], rec["token"]
+
+
+def live_tabs() -> frozenset[str]:
+    return frozenset(_live)
 
 
 def _forget(token_id: str) -> None:

@@ -29,6 +29,8 @@ Each component gets a row here with its license and its use before it is added.
 | --- | --- | --- |
 | fastapi 0.141.1, with starlette and pydantic | MIT | engine |
 | uvicorn 0.53.0 | BSD-3-Clause | engine |
+| pytest 9.0.2, installed by CI only, never shipped | MIT | the engine's MCP standard checks, since 0.17.0 |
+| httpx 0.28.1, installed by CI only, never shipped | BSD-3-Clause | the test client behind those checks, since 0.17.0 |
 | pypdf 7.2.0, pinned exactly; it pulls in no other package | BSD-3-Clause, read from the installed package's metadata and license file (Copyright (c) 2006-2008, Mathieu Fenniak, and later contributors) | reading a PDF's metadata and the text of its first pages to find an identifier |
 | ptyprocess 0.7.0, pinned exactly, on macOS and Linux; it pulls in no other package | ISC, read from the wheel's license file (Copyright (c) 2013-2014, Pexpect development team; Copyright (c) 2012, Noah Spurrier) | the terminals of the agent dock, since 0.15.0 |
 | pywinpty 3.0.5, pinned exactly, on Windows only; its wheel carries `winpty.dll` (winpty, MIT) and `conpty.dll` (Microsoft, MIT) | MIT, read from the wheel's metadata and license file | the terminals of the agent dock on Windows, since 0.15.0 |

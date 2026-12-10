@@ -81,7 +81,7 @@ At the terminal, without the engine:
 ./formcite cli service deny req_c6c22b7cebfd
 ./formcite cli service tokens
 ./formcite cli service revoke tok_fdaa5d4e7582
-./formcite cli service issue mybot --name "My agent" --write
+./formcite cli service issue mybot --name "My agent"
 ```
 
 `issue` makes a token directly for a person at the terminal, who is their own consent; the token is printed once on stdout.
