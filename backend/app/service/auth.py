@@ -5,6 +5,7 @@ from fastapi import HTTPException, Request
 from app.service import store
 
 SCOPES = store.SCOPES
+TAB_HOST = "FormCite dock"
 
 
 class Forbidden(Exception):
@@ -19,7 +20,7 @@ class Caller:
     token_id: str
 
 
-def check(token: str | None, scope: str = "read") -> Caller:
+def check(token: str | None, scope: str = "read", for_mcp: bool = False) -> Caller:
     if scope not in SCOPES:
         raise ValueError(f"unknown scope {scope!r}")
     if not token:
@@ -29,6 +30,8 @@ def check(token: str | None, scope: str = "read") -> Caller:
         raise Forbidden("This service token is not known to FormCite.")
     if rec.get("revoked"):
         raise Forbidden("This service token was revoked by the person who uses FormCite.")
+    if rec["host"] == TAB_HOST and not for_mcp:
+        raise Forbidden("A dock tab's token reaches FormCite's MCP server only.")
     if scope == "write" and rec["scope"] != "write":
         raise Forbidden("This service token may only read, and this asks to write.")
     return Caller(host=rec["host"], name=rec["name"], scope=rec["scope"], token_id=rec["id"])

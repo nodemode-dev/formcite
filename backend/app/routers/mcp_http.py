@@ -35,7 +35,7 @@ def _caller(request: Request) -> auth.Caller | JSONResponse:
     if agent_key.valid(token):
         return auth.Caller(host=AGENT_HOST, name=AGENT_NAME, scope=AGENT_SCOPE, token_id="")
     try:
-        return auth.check(token, "read")
+        return auth.check(token, "read", for_mcp=True)
     except auth.Forbidden as exc:
         return _refusal(http.FORBIDDEN, str(exc))
 

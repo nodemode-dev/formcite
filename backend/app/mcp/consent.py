@@ -20,6 +20,7 @@ ASK_COMMAND = "consent.ask"
 HIDDEN = frozenset({"Cc", "Cf", "Zl", "Zp", "Co", "Cs", "Cn"})
 SECRET_WORDS = frozenset({"token", "secret", "password", "passwd", "credential", "credentials", "auth", "bearer", "cookie", "apikey"})
 SECRET_PAIRS = frozenset({"api", "access", "secret", "private", "signing"})
+SECRET_FLAT = (SECRET_WORDS - {"auth"}) | {"accesskey", "privatekey", "secretkey", "signingkey", "session", "authorization"}
 NO_ALWAYS = frozenset({"window_command_run", "delete_items_forever", "empty_trash", "use_library", "create_library"})
 
 
@@ -48,7 +49,9 @@ def shown_path(path) -> str:
 
 def secret_name(name: object) -> bool:
     words = [w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", re.sub(r"[_\-]", " ", str(name)))]
-    return any(w in SECRET_WORDS for w in words) or any(a in SECRET_PAIRS and b == "key" for a, b in zip(words, words[1:]))
+    flat = re.sub(r"[^a-z0-9]", "", str(name).lower())
+    return (any(w in SECRET_WORDS for w in words) or any(a in SECRET_PAIRS and b == "key" for a, b in zip(words, words[1:]))
+            or any(w in flat for w in SECRET_FLAT))
 
 
 def carries_secret(args: object) -> bool:
@@ -110,7 +113,7 @@ def refusal(tool: str, args: dict, paths: list | None = None) -> str | None:
     if who is None:
         return (f"{tool} changes the library, and this connection reaches it directly. Changes go through the running FormCite engine, "
                 "which asks the person in its window: start FormCite, then retry.")
-    if who.inapp and not paths:
+    if who.inapp and not paths and tool not in NO_ALWAYS:
         return None
     always_ok = not paths and tool not in NO_ALWAYS and not carries_secret(args)
     if always_ok and tool in ALWAYS_TOOLS:

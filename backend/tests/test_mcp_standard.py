@@ -213,7 +213,10 @@ def test_a_link_out_of_the_agent_folder_counts_as_outside(tmp_path):
     if hard.exists():
         hard.unlink()
     os.link(target, hard)
-    assert agent_paths.plan(str(hard)).outside
+    with pytest.raises(agent_paths.Invalid):
+        agent_paths.plan(str(hard))
+    with pytest.raises(agent_paths.Invalid):
+        agent_paths.plan(str(agent_paths.granted() / ".." / "Agent" / "link.bib"))
 
 
 def test_the_agent_folder_is_private():
@@ -243,9 +246,9 @@ def test_the_command_line_cannot_mint_a_write_token():
             cli.parser().parse_args(["service", "approve", "id", "--write"])
 
 
-def _swap_parent(tmp_path, keep_inode: bool):
+def _swap_parent(tmp_path, keep_inode: bool, tag: str = "copy"):
     import shutil
-    sub = agent_paths.granted() / ("swap-same" if keep_inode else "swap-other")
+    sub = agent_paths.granted() / (f"swap-same-{tag}" if keep_inode else f"swap-other-{tag}")
     if sub.is_symlink():
         sub.unlink()
     elif sub.exists():
@@ -273,3 +276,53 @@ def test_a_parent_swapped_after_the_check_is_refused(tmp_path, keep_inode):
     planned = _swap_parent(tmp_path, keep_inode)
     with pytest.raises(agent_paths.Invalid):
         agent_paths.snapshot(planned)
+
+
+def test_a_dock_tab_token_reaches_mcp_only(client):
+    from app.service import auth, store
+    rec = store.issue(auth.TAB_HOST, "Claude Code tab", "write")
+    try:
+        with pytest.raises(auth.Forbidden):
+            auth.check(rec["token"], "write")
+        assert auth.check(rec["token"], "read", for_mcp=True).host == auth.TAB_HOST
+        assert client.post("/api/cite/v1/items", json={}, headers={"Authorization": "Bearer " + rec["token"]}).status_code == 403
+    finally:
+        store.revoke(rec["id"])
+
+
+def test_dock_tabs_are_asked_for_deletes_and_window_commands(asked):
+    consent.CALLER.set(consent.Who(name="Claude Code tab", inapp=True, may_write=True))
+    asked.answer["choice"] = "deny"
+    assert consent.refusal("empty_trash", {"confirm": True})
+    assert asked and "always" not in asked[0]["offers"]
+
+
+@pytest.mark.parametrize("name", ["accesstoken", "clientSecret", "authorization", "sessionid", "X-Api-Key"])
+def test_secret_names_are_found_inside_words(name):
+    assert consent.secret_name(name)
+
+
+@pytest.mark.parametrize("name", ["author", "title", "keywords"])
+def test_ordinary_fields_are_not_secret(name):
+    assert not consent.secret_name(name)
+
+
+def test_a_question_lasts_the_full_wait(monkeypatch):
+    import time as clock
+    monkeypatch.setattr(window_bridge, "window_open", lambda: True)
+    run = window_bridge.ask("consent.ask", {"what": "x"})
+    later = clock.time() + window_bridge.SENT_SECONDS + 5
+    with window_bridge._cond:
+        window_bridge._runs[run["id"]]["state"] = "sent"
+        window_bridge._runs[run["id"]]["sent_at"] = clock.time()
+        window_bridge._prune(later)
+    assert window_bridge._runs[run["id"]]["state"] == "sent"
+    window_bridge.withdraw(run["id"])
+    with pytest.raises(window_bridge.Invalid):
+        window_bridge.finish(run["id"], True, {"choice": "always"}, None)
+
+
+def test_link_mode_checks_the_file_it_was_given(tmp_path):
+    planned = _swap_parent(tmp_path, False, "link")
+    with pytest.raises(agent_paths.Invalid):
+        agent_paths.verified(planned)

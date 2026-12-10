@@ -190,6 +190,7 @@ COLLECTION_TOOLS: list[dict] = [
         "input_schema": _schema({"collection": COLLECTION, "ids": ITEM_IDS}, ("collection", "ids")),
         "read_only": False,
         "idempotent": True,
+        "destructive": True,
         "run": _remove_from_collection,
     },
     {
@@ -621,7 +622,7 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
                 return _result(refused, error=True)
         if planned is not None:
             if (args.get("mode") or "copy") == "link":
-                args = {**args, "path": str(planned.real)}
+                args = {**args, "path": str(agent_paths.verified(planned))}
             else:
                 copied, kept = agent_paths.snapshot(planned)
                 args = {**args, "path": str(kept)}
@@ -631,7 +632,7 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
     except (Invalid, files.FileStoreError, libraries.LibraryError) as exc:
         return _result(_sentence(str(exc)), error=True)
     except Exception as exc:
-        print(f"[formcite mcp] {name} failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        print(f"[formcite mcp] {name} failed: {type(exc).__name__}", file=sys.stderr, flush=True)
         return _result(f"The tool {name} failed inside FormCite ({type(exc).__name__}).", error=True)
     finally:
         agent_paths.drop(copied)

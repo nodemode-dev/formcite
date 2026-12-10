@@ -9,6 +9,7 @@ SEEN_SECONDS = 45.0
 RUN_SECONDS = 60.0
 SENT_SECONDS = 30.0
 KEEP_RUNS = 200
+ASK_SECONDS = 95.0
 MAX_WAIT = 25.0
 REFUSED_PREFIXES = ("connections.", "consent.", "engine.", "edit.", "network.", "service.", "window.close")
 ARG_TYPES = {"string": str, "number": (int, float), "integer": int, "boolean": bool}
@@ -90,6 +91,10 @@ def _check_args(spec: dict, args: dict) -> dict:
 
 def _prune(now: float) -> None:
     for run in _runs.values():
+        if run.get("asks"):
+            if run["state"] in ("queued", "sent") and now - run["at"] > ASK_SECONDS:
+                run["state"], run["error"] = "expired", "Nobody answered in time."
+            continue
         if run["state"] == "queued" and now - run["at"] > RUN_SECONDS:
             run["state"], run["error"] = "expired", "The window did not pick the command up in time."
         elif run["state"] == "sent" and now - run.get("sent_at", now) > SENT_SECONDS:
@@ -126,7 +131,10 @@ def submit(command_id: str, args: dict | None = None, by: str = "agent") -> dict
 def ask(command_id: str, question: dict) -> dict:
     if not window_open():
         raise Invalid(NO_WINDOW)
-    return _enqueue(command_id, question, "engine")
+    run = _enqueue(command_id, question, "engine")
+    with _cond:
+        run["asks"] = True
+    return run
 
 
 def withdraw(run_id: str) -> None:
@@ -180,6 +188,8 @@ def finish(run_id: str, ok: bool, result: dict | None, error: str | None) -> dic
         run = _runs.get(run_id)
         if run is None:
             raise NotFound(f"run {run_id}")
+        if run["state"] not in ("queued", "sent"):
+            raise Invalid(f"run {run_id} is already {run['state']}")
         run["state"] = "done" if ok else "failed"
         run["result"] = result if isinstance(result, dict) else None
         run["error"] = None if ok else (str(error or "The window could not run the command."))[:400]

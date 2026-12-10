@@ -38,6 +38,8 @@ def _shaped(raw) -> str:
         raise Invalid("path has spaces at its ends or a line break; give the absolute path exactly")
     if not os.path.isabs(raw):
         raise Invalid("path must be an absolute path")
+    if any(part in (".", "..") for part in Path(raw).parts) or "/./" in raw or raw.endswith("/."):
+        raise Invalid("path has . or .. in it; give the absolute path exactly")
     return raw
 
 
@@ -50,7 +52,9 @@ def plan(raw) -> Planned:
         raise Invalid(f"no file at {given}") from exc
     if not stat.S_ISREG(info.st_mode):
         raise Invalid(f"{given} is not a file")
-    inside = real.is_relative_to(granted()) and info.st_nlink == 1 and not os.path.islink(given)
+    if info.st_nlink != 1:
+        raise Invalid(f"{given} has more than one hard link; FormCite does not take such a file from an agent. Copy it to a plain file first.")
+    inside = real.is_relative_to(granted()) and not os.path.islink(given)
     return Planned(given=given, real=real, outside=not inside, dev=info.st_dev, ino=info.st_ino)
 
 
@@ -72,23 +76,36 @@ def fd_path(fd: int) -> Path | None:
 
 def _checked(planned: Planned, fd: int) -> None:
     info = os.fstat(fd)
-    if not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino) != (planned.dev, planned.ino):
+    if not stat.S_ISREG(info.st_mode) or (info.st_dev, info.st_ino) != (planned.dev, planned.ino) or info.st_nlink != 1:
         raise Invalid(CHANGED.format(planned.given))
     if planned.outside:
         return
     held = fd_path(fd)
-    if info.st_nlink != 1 or held is None or not Path(os.path.realpath(held)).is_relative_to(granted()):
+    if held is None or not Path(os.path.realpath(held)).is_relative_to(granted()):
         raise Invalid(CHANGED.format(planned.given))
 
 
-def snapshot(planned: Planned) -> tuple[Path, Path]:
+def _open(planned: Planned) -> int:
     flags = os.O_RDONLY | (getattr(os, "O_NOFOLLOW_ANY", 0) or getattr(os, "O_NOFOLLOW", 0)) | getattr(os, "O_CLOEXEC", 0)
+    try:
+        return os.open(planned.real, flags)
+    except OSError as exc:
+        raise Invalid(f"could not open {planned.given}: it changed or is a link") from exc
+
+
+def verified(planned: Planned) -> Path:
+    fd = _open(planned)
+    try:
+        _checked(planned, fd)
+    finally:
+        os.close(fd)
+    return planned.real
+
+
+def snapshot(planned: Planned) -> tuple[Path, Path]:
     folder = Path(tempfile.mkdtemp(prefix=COPY_PREFIX))
     try:
-        try:
-            fd = os.open(planned.real, flags)
-        except OSError as exc:
-            raise Invalid(f"could not open {planned.given}: it changed or is a link") from exc
+        fd = _open(planned)
         with os.fdopen(fd, "rb") as source:
             _checked(planned, source.fileno())
             target = folder / planned.real.name
