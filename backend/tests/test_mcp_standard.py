@@ -241,3 +241,35 @@ def test_the_command_line_cannot_mint_a_write_token():
     with pytest.raises(SystemExit):
         with redirect_stdout(io.StringIO()):
             cli.parser().parse_args(["service", "approve", "id", "--write"])
+
+
+def _swap_parent(tmp_path, keep_inode: bool):
+    import shutil
+    sub = agent_paths.granted() / ("swap-same" if keep_inode else "swap-other")
+    if sub.is_symlink():
+        sub.unlink()
+    elif sub.exists():
+        shutil.rmtree(sub)
+    sub.mkdir()
+    (sub / "refs.bib").write_text(BIB)
+    planned = agent_paths.plan(str(sub / "refs.bib"))
+    assert not planned.outside
+    away = tmp_path / "away"
+    if keep_inode:
+        try:
+            os.rename(sub, away)
+        except OSError:
+            pytest.skip("the data folder and the scratch folder are on different file systems")
+    else:
+        away.mkdir()
+        (away / "refs.bib").write_text("@article{secret, title={not yours}}\n")
+        sub.rename(sub.with_name(sub.name + "-old"))
+    sub.symlink_to(away, target_is_directory=True)
+    return planned
+
+
+@pytest.mark.parametrize("keep_inode", [False, True])
+def test_a_parent_swapped_after_the_check_is_refused(tmp_path, keep_inode):
+    planned = _swap_parent(tmp_path, keep_inode)
+    with pytest.raises(agent_paths.Invalid):
+        agent_paths.snapshot(planned)
