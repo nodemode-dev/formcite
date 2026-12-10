@@ -93,15 +93,6 @@ def _open(planned: Planned) -> int:
         raise Invalid(f"could not open {planned.given}: it changed or is a link") from exc
 
 
-def verified(planned: Planned) -> Path:
-    fd = _open(planned)
-    try:
-        _checked(planned, fd)
-    finally:
-        os.close(fd)
-    return planned.real
-
-
 def snapshot(planned: Planned) -> tuple[Path, Path]:
     folder = Path(tempfile.mkdtemp(prefix=COPY_PREFIX))
     try:

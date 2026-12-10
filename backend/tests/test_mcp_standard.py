@@ -322,7 +322,14 @@ def test_a_question_lasts_the_full_wait(monkeypatch):
         window_bridge.finish(run["id"], True, {"choice": "always"}, None)
 
 
-def test_link_mode_checks_the_file_it_was_given(tmp_path):
-    planned = _swap_parent(tmp_path, False, "link")
-    with pytest.raises(agent_paths.Invalid):
-        agent_paths.verified(planned)
+def test_an_agent_link_attachment_stores_no_outside_path(mcp, asked, tmp_path):
+    outside = tmp_path / "paper.pdf"
+    outside.write_bytes(b"%PDF-1.4\n%%EOF\n")
+    made = mcp("add_item", {"fields": {"title": "Linked", "year": "2021"}})
+    assert not made["isError"], _text(made)
+    item = made["structuredContent"]["id"]
+    result = mcp("attach_file", {"id": item, "path": str(outside), "mode": "link"})
+    assert not result["isError"], _text(result)
+    stored = mcp("list_attachments", {"id": item})["structuredContent"]["attachments"]
+    assert stored and all(a["mode"] == "copy" for a in stored)
+    assert all(str(tmp_path) not in str(a["path"]) for a in stored)

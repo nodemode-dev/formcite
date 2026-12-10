@@ -621,11 +621,8 @@ def call(name: str, arguments: dict, *, allow_write: bool) -> dict:
             if refused:
                 return _result(refused, error=True)
         if planned is not None:
-            if (args.get("mode") or "copy") == "link":
-                args = {**args, "path": str(agent_paths.verified(planned))}
-            else:
-                copied, kept = agent_paths.snapshot(planned)
-                args = {**args, "path": str(kept)}
+            copied, kept = agent_paths.snapshot(planned)
+            args = {**args, "path": str(kept), **({"mode": "copy"} if "mode" in args else {})}
         text, data = run(args)
     except (NotFound, libraries.UnknownLibrary) as exc:
         return _result(_sentence(f"Not found: {exc}"), error=True)
