@@ -1,7 +1,7 @@
 .fc-panes[data-view="reader"] > .fc-view[data-pane="reader"] { display: grid; }
 .fc-panes[data-view="reader"] .fc-tb-title > [data-v="reader"] { display: inline; }
 .fc-rd-host { overflow: hidden; }
-.fc-dt-btn.fc-dt-pdf { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); font-weight: var(--weight-medium); }
+.fc-dt-btn.fc-dt-pdf { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-contrast); font-weight: var(--weight-medium); }
 .fc-dt-btn.fc-dt-pdf:hover:not(:disabled) { background: var(--accent-color-hover); }
 .fc-dt-btn.fc-dt-sys { width: 28px; padding: 0; justify-content: center; color: var(--text-secondary); }
 

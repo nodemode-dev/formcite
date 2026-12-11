@@ -14,18 +14,22 @@
   </style>
   <script>
 (function () {
-  var d = document.documentElement, mode = 'system', accent = '', t, look = { dark: 'default', light: 'default' };
-  var DARK = ['default', 'studio', 'night', 'graphite', 'midnight', 'forest', 'ember', 'violet', 'slate', 'mono', 'ocean', 'rose', 'terminal', 'amoled', 'contrast'];
-  var LIGHT = ['default', 'paper', 'sand', 'sage', 'mist', 'contrast'];
+  var d = document.documentElement, mode = 'dark', accent = '#ff7f66', t, look = { dark: 'form-dark', light: 'default' };
+  var DARK = ['form-dark', 'default', 'studio', 'night', 'graphite', 'midnight', 'forest', 'ember', 'violet', 'slate', 'mono', 'ocean', 'rose', 'terminal', 'amoled', 'contrast', 'dusk', 'fjord', 'aurora'];
+  var LIGHT = ['default', 'paper', 'sand', 'sage', 'mist', 'blossom', 'contrast'];
   var OLD = { studio: ['dark', 'studio'], 'nodemode-dark': ['dark', 'night'], midnight: ['dark', 'midnight'], mono: ['dark', 'mono'], contrast: ['dark', 'contrast'], amoled: ['dark', 'amoled'], 'soft-light': ['light', 'mist'] };
   try {
     var l = JSON.parse(localStorage.getItem('formcite.look') || 'null');
     if (l && typeof l === 'object') {
+      look = { dark: 'default', light: 'default' };
       if (DARK.indexOf(l.dark) >= 0) look.dark = l.dark;
       if (LIGHT.indexOf(l.light) >= 0) look.light = l.light;
     }
     var s = JSON.parse(localStorage.getItem('formcite.theme') || 'null');
     if (s && typeof s === 'object') {
+      mode = 'system';
+      accent = '';
+      if (!l || typeof l !== 'object') look = { dark: 'default', light: 'default' };
       if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'system') mode = s.theme;
       else if (typeof s.theme === 'string') {
         var m = OLD[s.theme] || ['dark', 'default'];
@@ -63,8 +67,13 @@
   d.setAttribute('data-theme-pref', mode);
   d.setAttribute('data-dark-theme', look.dark);
   d.setAttribute('data-light-theme', look.light);
-  if (look.dark === 'amoled') d.setAttribute('data-oled', '');
-  if (accent) d.style.setProperty('--accent', accent);
+  if (look.dark === 'amoled' || look.dark === 'form-dark') d.setAttribute('data-oled', '');
+  if (accent) {
+    var n = parseInt(accent.slice(1), 16), lin = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    var lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+    d.style.setProperty('--accent', accent);
+    d.style.setProperty('--accent-contrast', (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff');
+  }
   var inWindow = true;
   try { inWindow = !('__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform)) || localStorage.getItem('formcite.menusInWindow') === '1'; } catch (e) { inWindow = true; }
   d.setAttribute('data-fc-menubar', inWindow ? 'window' : 'native');

@@ -1923,3 +1923,10 @@ A shell tab on Windows starts the person's own shell, `COMSPEC` when it names a 
 - logged: v0.18.0 · 2026-12-10
 
 `POST /api/agents/install {kind, cols, rows}` (window key only) opens a shell tab titled "Install <Program>" that runs the maker's own install line for this system from the finder's table, as `agent_lookup.install_argv` gives it: PowerShell with the PowerShell line on Windows, the login shell with `-l -c` elsewhere, so the line is never read by cmd.exe. A kind outside the five is refused, and a kind with no line for this system is answered 400 with a sentence (not 404, which the adapter reads as an old engine). A second click while that install tab runs returns the same tab. When the tab ends, the finder's and the status route's caches are dropped, so the dock's next status call finds the new program and the module opens it.
+
+### app/core/look_store.py :: settle, NEW_USER · new people get FORM-DARK and FormCite's accent, everyone else keeps theirs
+- refers-to: app/core/look_store.py :: DARK, LIGHT, NEW_USER, settle; app/main.py :: lifespan
+- kind: rationale
+- logged: v0.18.0 · 2026-12-10
+
+The window's look lives in `window-look.json` because the desktop window's origin changes port every launch and its storage does not last. Before this release a missing file meant "System, Default, the default accent", and the page fell back to the same. `settle` runs first at engine start and writes the file once when it is missing: with the old defaults when the data folder already has a library registry (`libraries.json`, made the first time any library is opened, by the window, the command line or an agent), so a person who used FormCite before and never changed the look keeps exactly what they had; with FORM-DARK, dark mode and `#ff7f66` when it has none, which is a new person. From then on the file is the saved choice and nothing overwrites it. The theme lists here match the window's 26.

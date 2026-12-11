@@ -15,6 +15,7 @@
   --accent: #9a8cff;
   --accent-wash: color-mix(in srgb, var(--accent) 14%, transparent);
   --on-accent: #0c0b14;
+  --accent-contrast: var(--on-accent);
   --focus: color-mix(in srgb, var(--accent) 60%, transparent);
   --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
   --shadow-sheet: 0 10px 30px rgba(0, 0, 0, 0.35);
