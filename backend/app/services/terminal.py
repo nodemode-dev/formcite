@@ -19,7 +19,7 @@ MIN_COLS, MAX_COLS = 10, 500
 MIN_ROWS, MAX_ROWS = 4, 200
 QUEUE_LIMIT = 4000
 TICKET_SECONDS = 60
-KINDS = ("shell", "claude", "codex", "cursor", "antigravity")
+KINDS = ("shell", "claude", "codex", "cursor", "antigravity", "grok")
 SECRET_ENV = ("FORMCITE_LAUNCH_CODE", "FORMCITE_MCP_TOKEN")
 
 

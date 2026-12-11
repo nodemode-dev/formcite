@@ -47,7 +47,7 @@
     <td width="25%" valign="top"><h3>Yours</h3>Your references, files and notes stay on your own computer, in a library you can copy or move as a folder.</td>
     <td width="25%" valign="top"><h3>Quick to fill</h3>Add from a DOI, an arXiv id, an ISBN or a PubMed ID, drop a PDF on the window, or import BibTeX, RIS and CSL-JSON.</td>
     <td width="25%" valign="top"><h3>Cites anywhere</h3>Citations and bibliographies in the styles the engine bundles, or in your own style file, from the window, the command line or another app.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>A cite service and an MCP server, both closed until you approve a token, for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>A cite service and an MCP server, both closed until you approve a token, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -134,7 +134,7 @@ The details of each part are in [`docs/`](docs/README.md).
   <tr>
     <td width="33%" valign="top"><h4>Window (from 0.15.0)</h4>Menu bar (File · Edit · View · Library · Help) · Home with Add by identifier, Import a file and Choose a PDF · Library counts and recent collections · Preferences in sections · Right-click menu on the item list · Form glass look in dark and light</td>
     <td width="33%" valign="top"><h4>Apps and agents</h4>Cite service · MCP server over stdio and local HTTP · Service tokens you approve and revoke · Write log · <code>./formcite agents install</code></td>
-    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Shell tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed · Codex, Cursor and Antigravity tabs when those are installed · Opens from View, or with Ctrl+J (Cmd+J on a Mac)</td>
+    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Shell tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed · Codex, Cursor, Antigravity and Grok tabs when those are installed · Opens from View, or with Ctrl+J (Cmd+J on a Mac)</td>
   </tr>
 </table>
 
@@ -152,7 +152,7 @@ The window, the command line, the cite service and the MCP server all work on th
 - With a token, an app searches, reads and formats citations through the cite service at `/api/cite/v1` ([`docs/CITE_SERVICE.md`](docs/CITE_SERVICE.md)). Without one it gets no answer.
 - Agents use the MCP server: `./formcite mcp` (read-only unless you start it with `--allow-write`), or `POST /mcp` on the running engine with a token ([`docs/MCP.md`](docs/MCP.md)). `./formcite agents install` registers it with the agent clients it knows; `--dry-run` shows what it would write.
 - `./formcite cli service log` shows everything a token holder added.
-- From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor or Antigravity when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
+- From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor, Antigravity or Grok when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
 - From 0.16.0 an agent can do what you can: edit any field, notes, tags, attachments and PDFs, the Trash, duplicates, saved searches, import and export, libraries, and run the window's own commands (views, selection, search, sort, the paper reader, Preferences, appearance) with `window_commands` and `window_command_run`, so you watch it happen in the window. Deleting for good asks first. Approving connections and the network switches stay yours.
 
 See [`AGENTS.md`](AGENTS.md).

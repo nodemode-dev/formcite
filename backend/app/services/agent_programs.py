@@ -18,10 +18,11 @@ TOKEN_VAR = "FORMCITE_MCP_TOKEN"
 URL_VAR = "FORMCITE_MCP_URL"
 TAB_HOST = auth.TAB_HOST
 TAB_ENTRY = "formcite_tab"
-KINDS = ("claude", "codex", "cursor", "antigravity")
+KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
 OVERRIDES = {kind: (f"FORMCITE_{kind.upper()}_BIN",) for kind in KINDS}
 TITLES = {kind: agent_lookup.PROGRAMS[kind]["title"] for kind in KINDS}
-TABS = ("codex", "cursor", "antigravity")
+TABS = ("codex", "cursor", "antigravity", "grok")
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
 TAB_NOTE = ("You are running inside FormCite's terminal dock. FormCite's MCP server is connected as formcite; "
             "use its tools to read and change the person's citation library.")
 _cache: dict = {"at": 0.0, "value": None}
@@ -139,19 +140,25 @@ def _servers(path: Path) -> dict:
     return data
 
 
-def _entry_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def _entry_file(kind: str, folder: Path) -> Path:
+    return folder.joinpath(*TAB_FILES[kind])
 
 
-def write_tab_entry(folder: Path, port: int, token: str) -> None:
-    path = _entry_file(folder)
+def tab_entry(kind: str, port: int, token: str) -> dict:
+    if kind == "grok":
+        return {"type": "http", "url": mcp_url(port), "headers": {"Authorization": f"Bearer {token}"}}
+    return {"serverUrl": mcp_url(port), "headers": {"Authorization": f"Bearer {token}"}}
+
+
+def write_tab_entry(kind: str, folder: Path, port: int, token: str) -> None:
+    path = _entry_file(kind, folder)
     data = _servers(path)
-    data.setdefault("mcpServers", {})[TAB_ENTRY] = {"serverUrl": mcp_url(port), "headers": {"Authorization": f"Bearer {token}"}}
+    data.setdefault("mcpServers", {})[TAB_ENTRY] = tab_entry(kind, port, token)
     _write_private(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
-    path = _entry_file(folder)
+def remove_tab_entry(kind: str, folder: Path, token: str) -> None:
+    path = _entry_file(kind, folder)
     try:
         data = _servers(path)
         entry = data.get("mcpServers", {}).get(TAB_ENTRY)
@@ -172,16 +179,16 @@ def _launch(kind: str, port: int, cols: int, rows: int, argv: list[str], folder:
     env = child_env(argv[0], {TOKEN_VAR: token, URL_VAR: mcp_url(port)})
     try:
         if own is not None:
-            write_tab_entry(own, port, token)
+            write_tab_entry(kind, own, port, token)
         session = terminal.open_session(folder, cols, rows, title, agent_lookup.start_argv(argv, env), env, kind)
     except Exception:
         _forget(token_id)
         if own is not None:
-            remove_tab_entry(own, token)
+            remove_tab_entry(kind, own, token)
         raise
     session.on_close.append(lambda: _forget(token_id))
     if own is not None:
-        session.on_close.append(lambda: remove_tab_entry(own, token))
+        session.on_close.append(lambda: remove_tab_entry(kind, own, token))
     return session.describe()
 
 
@@ -210,7 +217,7 @@ def open_program(kind: str, port: int, cols: int, rows: int) -> dict:
     found = usable(kind)
     if found.state != "runs" or not found.path:
         raise LookupError(said(found))
-    own = tab_folder(kind) if kind == "antigravity" else None
+    own = tab_folder(kind) if kind in TAB_FILES else None
     folder = str(own) if own is not None else terminal.home_folder()
     return _launch(kind, port, cols, rows, [found.path], folder, TITLES[kind], own)
 

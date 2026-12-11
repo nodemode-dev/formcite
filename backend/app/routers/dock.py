@@ -29,7 +29,7 @@ class ClaudeBody(OpenBody):
 
 
 class AgentBody(OpenBody):
-    kind: Literal["codex", "cursor", "antigravity"]
+    kind: Literal["codex", "cursor", "antigravity", "grok"]
 
 
 class ResultBody(BaseModel):
