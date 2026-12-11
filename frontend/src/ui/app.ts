@@ -23,6 +23,8 @@ import { mountMenus, registerItemCommands } from './menus';
 import { mountDock } from '../dock-adapter';
 import { toast } from './toast';
 import { announceEntry } from './desktop-entry';
+import { bindScaleKeys } from './interface-size';
+import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { watchTrafficLights } from './traffic-lights';
 
 const SHELL = `
@@ -144,6 +146,9 @@ export function mountApp(engine: Engine): void {
     ['view.duplicates', 'Duplicates', () => openView('duplicates')],
     ['view.trash', 'Trash', () => openView('trash')],
     ['view.connections', 'Connections', () => openView('connections')],
+    ['view.zoom-in', 'Zoom In', () => { void zoomIn(); }],
+    ['view.zoom-out', 'Zoom Out', () => { void zoomOut(); }],
+    ['view.actual-size', 'Actual Size', () => { void zoomReset(); }],
   ];
   for (const [id, title, run] of app) engine.commands.register({ id, title, run });
   registerItemCommands(engine);
@@ -165,6 +170,7 @@ export function mountApp(engine: Engine): void {
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
   mountReader(engine, at('reader'));
+  bindScaleKeys();
   mountPreferences(engine);
   engine.events.on('theme:changed', (theme) => setMode(theme));
   watchTrafficLights();

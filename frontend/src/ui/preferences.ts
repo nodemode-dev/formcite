@@ -9,6 +9,7 @@ import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
 import { entryStatus, setEntry, type EntryStatus } from './desktop-entry';
+import { mountInterfaceSize, SCALE_ROWS } from './interface-size';
 import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
@@ -59,6 +60,7 @@ function shell(withMenus: boolean): string {
       ${themeGrid('light', 'Light theme', LIGHT_THEMES)}
       ${themeList()}
       <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pr-accent">Accent color</label><input class="fc-pr-color" id="fc-pr-accent" type="color"></div>`)
+      + group('Interface size', SCALE_ROWS)
       + group('Details pane', '<div class="fc-pref-slot" data-slot="detail"></div>') },
     { id: 'network', label: 'Network', body: group('Lookups', `
       <p class="fc-pr-note">FormCite connects to nothing unless you or an agent asks for a lookup. Every call is listed below.</p>
@@ -306,6 +308,7 @@ export function mountPreferences(engine: Engine): void {
     void loadLibraries();
   });
   mountShellSwitches(root);
+  mountInterfaceSize(root);
   mountDetailPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="detail"]'), engine);
   const theme = q<HTMLSelectElement>(root, '#fc-pr-theme');
   const accent = q<HTMLInputElement>(root, '#fc-pr-accent');

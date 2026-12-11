@@ -826,3 +826,10 @@ At start, once the window key is in, the window asks the shell `desktop_entry_st
 - logged: v0.18.0 · 2026-12-10
 
 `ui-scale.ts` is the family's file, copied as it is. `boot-scale.ts` is the entry's first import, so `bootScale()` runs before anything else of the window; in a browser tab it applies the saved size as CSS zoom, and in the desktop app it leaves the size to the shell, which has already set the page zoom while the page loaded. FormCite had no interface scale of its own, so there is nothing to carry over.
+
+### src/ui/interface-size.ts, src/ui/preferences.ts, src/ui/app.ts, src/ui/menus.ts · Interface size in Preferences, the View menu and the keys
+- refers-to: src/ui/interface-size.ts :: SCALE_ROWS, mountInterfaceSize, bindScaleKeys; src/ui/preferences.ts :: shell Appearance, mountPreferences; src/ui/app.ts :: view.zoom-in, view.zoom-out, view.actual-size, bindScaleKeys; src/ui/menus.ts :: ENTRIES, MENUS View
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Preferences, Appearance has an Interface size group: a list with 75, 90, 100, 110, 125 and 150% and Custom, and a custom value from 50 to 200% that is always shown (it holds the current size), so choosing Custom makes nothing appear. Both follow `formai:ui-scale`, so a change from the menu or the keys shows at once. View has Zoom In, Zoom Out and Actual Size, as commands in the window's menus and the native menu bar. Ctrl or Cmd with + - 0 go through `scaleChord` from a window listener added after the paper reader's: the reader already uses those keys to zoom the open PDF and marks them handled, so inside the reader they keep zooming the page and everywhere else they change the interface size. For that reason the menu items carry no accelerator: a native one would take the keys before the reader could. The window is English only, so there is no language table to extend.
