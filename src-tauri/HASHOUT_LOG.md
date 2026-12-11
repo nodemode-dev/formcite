@@ -294,3 +294,12 @@ The splash is on the app's own origin and cannot read the engine's saved look, s
 - logged: v0.15.0 · 2026-12-01 15:20 EST
 
 The shell learned the engine's port only from uvicorn's "running on http://127.0.0.1:<port>" line on the engine's stdout or stderr. On Windows the engine is frozen `--noconsole`, and a windowed PyInstaller program can start with `sys.stderr` set to None; `formcite_engine.py` then points it at `os.devnull`, so the line would never reach the shell, and the window would wait out `ADDRESS_WAIT` and report that the engine never said its address. The shell now asks the system for a free loopback port (`free_port`, bind `127.0.0.1:0` and let go), passes it as `FORMCITE_ENGINE_PORT` where it passed `"0"`, and a small thread (`announce_when_listening`) tries a TCP connect to it every 100 ms until `Wait::Address.limit()`; when the engine accepts, it puts the same address line into the event channel the engine's output already feeds, so the rest of the start (the launch code, the window, the failure dialog with the engine's last lines) is unchanged. Whichever comes first, the printed line or the connect, gives the same port. If no free port can be found the shell passes `0` as before and relies on the printed line. A port taken by another program between the shell's check and the engine's bind makes the engine stop with its bind error, which the existing "stopped before the window could open" dialog shows. Asked for by the lead; FormVis still reads the printed line only.
+
+## windows/hooks.nsh, tauri.conf.json · the Windows installer stops the engine first {#installer-engine-stop}
+
+### windows/hooks.nsh · NSIS_HOOK_PREINSTALL, NSIS_HOOK_PREUNINSTALL
+- refers-to: windows/hooks.nsh; tauri.conf.json :: bundle.windows.nsis.installerHooks, bundle.externalBin
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+FormCite ships its engine as a separate program (`formcite-engine.exe`, the `externalBin` sidecar, or `engine/formcite-engine.exe` in a folder build, the same name either way), which keeps running while the window is open and can outlive it for a moment. An installer that replaces or removes its files while it runs stops with a "file in use" error. `windows/hooks.nsh` gives NSIS a pre-install and a pre-uninstall step that run `"$SYSDIR\taskkill.exe" /F /T /IM formcite-engine.exe` (the system's own copy, by full path), drop its exit code (none running is fine) and wait 800 ms for the files to be let go, as formpdf does; `bundle.windows.nsis.installerHooks` names the file. Not run: no Windows installer is built here.
