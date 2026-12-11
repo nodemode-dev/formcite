@@ -19,6 +19,8 @@ body { font-size: var(--fs-12); line-height: 1.35; }
 :root[data-fc-lights="inset"][data-fc-menubar="window"] .fc-menubar-host { padding-inline-start: var(--fc-traffic-w); }
 .fc-sb-icon { display: block; width: 20px; height: 20px; border-radius: var(--radius-xs, 4px); }
 .fc-brand-name { color: var(--text); font-size: var(--text-md); font-weight: var(--weight-semibold); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-brand-text { display: grid; min-width: 0; line-height: 1.2; }
+.fc-brand-by { color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .fc-panes { display: grid; grid-template-columns: var(--sidebar-w) minmax(var(--size-pane-min), 1fr) var(--fc-detail-w); grid-template-rows: var(--topbar-h) minmax(0, 1fr); min-height: 0; min-width: 0; padding: 0 var(--space-2) 0 0; }
 .fc-pane { display: grid; grid-template-rows: minmax(0, 1fr); grid-row: 2; min-width: 0; min-height: 0; background: var(--sheet); border: 1px solid var(--border); }

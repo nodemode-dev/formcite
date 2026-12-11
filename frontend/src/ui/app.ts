@@ -32,7 +32,7 @@ const SHELL = `
   <div class="fc-menubar-host" data-mount="menubar"></div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
-      <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
+      <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-text" data-tauri-drag-region><span class="fc-brand-name">FormCite</span><span class="fc-brand-by" translate="no">by nodemode.ai</span></span></div>
       <div class="fc-pane-body">
         ${navItems()}
         <div class="fc-side-body" data-mount="side">
