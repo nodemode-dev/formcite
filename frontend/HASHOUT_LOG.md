@@ -849,3 +849,10 @@ New people get FORM-DARK in dark mode and the accent #ff7f66, FormCite's hue in 
 - logged: v0.18.0 · 2026-12-10
 
 The side panel's header, the one Home opens beside, carries the family's header after FormDeck's `fd-home-brand`: the FormCite icon, the name and "by nodemode.ai" (marked `translate="no"`). The two words stack in the header's existing middle column, so the version and engine dot keep their column and the header keeps its height; on a Mac with the traffic lights inset there is still room for both lines. About already shows `FormCite <version>` from `version.ts`.
+
+### src/ui/interface-size.ts :: SCALE_ROWS · the Interface size note wraps
+- refers-to: src/ui/interface-size.ts :: SCALE_ROWS
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+The note under Interface size used `fc-pr-hint`, which is one line with an ellipsis, so at 150% and at 75% its second half was cut off (seen in Chrome at 1440 by 900). It is now an `fc-pr-note`, the paragraph style Preferences uses for longer notes, which keeps two lines of room, and it names Cmd on a Mac and Ctrl elsewhere.
