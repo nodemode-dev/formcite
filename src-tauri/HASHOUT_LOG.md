@@ -303,3 +303,12 @@ The shell learned the engine's port only from uvicorn's "running on http://127.0
 - logged: v0.18.0 · 2026-12-10
 
 FormCite ships its engine as a separate program (`formcite-engine.exe`, the `externalBin` sidecar, or `engine/formcite-engine.exe` in a folder build, the same name either way), which keeps running while the window is open and can outlive it for a moment. An installer that replaces or removes its files while it runs stops with a "file in use" error. `windows/hooks.nsh` gives NSIS a pre-install and a pre-uninstall step that run `"$SYSDIR\taskkill.exe" /F /T /IM formcite-engine.exe` (the system's own copy, by full path), drop its exit code (none running is fine) and wait 800 ms for the files to be let go, as formpdf does; `bundle.windows.nsis.installerHooks` names the file. Not run: no Windows installer is built here.
+
+## src/system_wayland.rs, src/main.rs · the AppImage uses the system's Wayland libraries {#system-wayland}
+
+### src/system_wayland.rs · use_system_wayland
+- refers-to: src/system_wayland.rs (whole file); src/main.rs :: main, `mod system_wayland`
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference (FormVis 2.10.1), with `FORMCITE_BUNDLED_WAYLAND` and the `formcite:` message. The AppImage carries the build machine's libwayland copies; on a newer desktop the system's Mesa EGL driver needs the newer one, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER`. Inside an AppImage the shell starts itself once more with the system's copies in `LD_PRELOAD` when they are there, so the web view's processes inherit them; `FORMCITE_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is the first call in `main()` on Linux, before anything else starts. deb, rpm and Flatpak builds are not inside an AppImage and are not affected. Not run here: a real Wayland desktop.
