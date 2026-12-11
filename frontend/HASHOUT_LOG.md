@@ -812,3 +812,10 @@ A `consent.ask` run from the command bridge is not a window command: the loop ha
 - logged: v0.18.0 · 2026-12-10
 
 The adapter gives the dock module's `install(kind, {cols, rows})`, which posts to `/api/agents/install` and returns the tab record, so the module shows an Install button in the More agents menu for a program that is missing and in Claude Code's not-installed note. One click runs the install line in a new dock tab. The same five installs are commands (`agents.install.<kind>`, "Install Claude Code" and so on) in View, Install Agent Program, in the window's menus and the native menu bar alike; each calls the module's own `install`, which opens the dock first.
+
+### src/ui/desktop-entry.ts, src/ui/preferences.ts :: mountShellSwitches · the applications menu notice and switch
+- refers-to: src/ui/desktop-entry.ts :: entryStatus, setEntry, announceEntry; src/ui/app.ts :: start; src/ui/preferences.ts :: shell General, mountShellSwitches menu-entry row
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+At start, once the window key is in, the window asks the shell `desktop_entry_status` (nothing outside the desktop app). When the AppImage has just added its entry (`added`), one notice says so in the app's own toast, held until dismissed, with a Remove button placed the way the titles notice places its button, which calls `desktop_entry_set(false)` and says whether that worked. Preferences, General has "Add to the applications menu (AppImage)", hidden unless the shell says it runs as an AppImage; the answer arrives while the dialog is still closed, so the row never appears under the person's eyes.

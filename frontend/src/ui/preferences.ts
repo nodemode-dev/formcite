@@ -8,6 +8,7 @@ import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setChecked, setC
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
+import { entryStatus, setEntry, type EntryStatus } from './desktop-entry';
 import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
@@ -50,7 +51,8 @@ function shell(withMenus: boolean): string {
   const sections: PrSection[] = [
     { id: 'general', label: 'General', body: group('Startup', `
       <div class="fc-pr-row" data-row="home"><div class="fc-pr-text"><span class="fc-pr-label">Show Home at launch</span><span class="fc-pr-hint">Off opens FormCite on Items.</span></div>${SWITCH}</div>
-      <p class="fc-pr-note">Home holds the ways to add references and the library at a glance. Open it at any time from the side panel or with the Home command.</p>`) },
+      <p class="fc-pr-note">Home holds the ways to add references and the library at a glance. Open it at any time from the side panel or with the Home command.</p>
+      <div class="fc-pr-row" data-row="menu-entry" hidden><div class="fc-pr-text"><span class="fc-pr-label">Add to the applications menu (AppImage)</span><span class="fc-pr-hint">Off removes FormCite's entry and keeps it out.</span></div>${SWITCH}</div>`) },
     { id: 'appearance', label: 'Appearance', body: group('Theme', `
       <div class="fc-pr-row" data-row="mode"><label class="fc-pr-label" for="fc-pr-theme">Theme</label><select class="fc-pr-input" id="fc-pr-theme">${themes}</select><span class="fc-pr-hint" data-role="mode-hint"></span></div>
       ${themeGrid('dark', 'Dark theme', DARK_THEMES)}
@@ -281,6 +283,16 @@ function mountShellSwitches(root: HTMLElement): void {
     boxes.set(pref, box);
   }
   onShellPref((pref, on) => { const box = boxes.get(pref); if (box) setChecked(box, on); });
+  const entryRow = root.querySelector<HTMLElement>('[data-row="menu-entry"]');
+  const entryBox = entryRow?.querySelector<HTMLInputElement>('input');
+  if (!entryRow || !entryBox) return;
+  entryBox.setAttribute('aria-label', q(entryRow, '.fc-pr-label').textContent ?? '');
+  const showEntry = (s: EntryStatus | null): void => {
+    setHidden(entryRow, !s?.appimage);
+    if (s) setChecked(entryBox, s.enabled);
+  };
+  void entryStatus().then(showEntry);
+  entryBox.addEventListener('change', () => { void setEntry(entryBox.checked).then(() => entryStatus()).then(showEntry); });
 }
 
 export function mountPreferences(engine: Engine): void {

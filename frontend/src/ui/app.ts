@@ -22,6 +22,7 @@ import { HOME_ICON, mountHome } from './home';
 import { mountMenus, registerItemCommands } from './menus';
 import { mountDock } from '../dock-adapter';
 import { toast } from './toast';
+import { announceEntry } from './desktop-entry';
 import { watchTrafficLights } from './traffic-lights';
 
 const SHELL = `
@@ -176,4 +177,5 @@ async function start(engine: Engine): Promise<void> {
   if (!ok && wasLaunched()) toast('The engine did not accept this window. Relaunch FormCite.', 'error', { ms: 0 });
   watchEngine(engine);
   watchConnections(engine);
+  announceEntry();
 }

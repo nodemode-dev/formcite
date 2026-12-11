@@ -312,3 +312,12 @@ FormCite ships its engine as a separate program (`formcite-engine.exe`, the `ext
 - logged: v0.18.0 · 2026-12-10
 
 Copied from the family reference (FormVis 2.10.1), with `FORMCITE_BUNDLED_WAYLAND` and the `formcite:` message. The AppImage carries the build machine's libwayland copies; on a newer desktop the system's Mesa EGL driver needs the newer one, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER`. Inside an AppImage the shell starts itself once more with the system's copies in `LD_PRELOAD` when they are there, so the web view's processes inherit them; `FORMCITE_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is the first call in `main()` on Linux, before anything else starts. deb, rpm and Flatpak builds are not inside an AppImage and are not affected. Not run here: a real Wayland desktop.
+
+## src/desktop_entry.rs, src/main.rs · the AppImage adds itself to the applications menu {#desktop-entry}
+
+### src/desktop_entry.rs · sync, status, set_enabled; src/main.rs · DESKTOP, desktop_entry_status, desktop_entry_set
+- refers-to: src/desktop_entry.rs (whole file); src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, setup, invoke_handler; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-desktop-entry-status, allow-desktop-entry-set
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference. Run as an AppImage, the shell writes `~/.local/share/applications/ai.nodemode.formcite.desktop` (or under `XDG_DATA_HOME`) with the AppImage's path, copies its icons into the person's hicolor theme and keeps the entry pointing at the AppImage when the file moves; `desktop-entry-off` in the config folder turns it off. `sync` runs first in `setup`, after `system_wayland` has restarted the process if it had to, so it writes once. deb and rpm install their own entry and are not inside an AppImage, so nothing happens there. The two commands are registered on every system and allowed in the capability; off Linux they answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`, so the window needs no platform test. Categories `Office;Education;Science;`, the comment is the catalogue summary. Not run here: a real desktop session.
