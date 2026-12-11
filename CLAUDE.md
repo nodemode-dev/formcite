@@ -1,6 +1,6 @@
 # FormCite
 
-A local-first personal research library: a Python 3.12 and FastAPI engine, a vanilla TypeScript and Vite window, and a Tauri 2 shell. GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc. Repository `nodemode-dev/formcite`. Status: scaffold; the version is `__version__` in `backend/app/__init__.py`.
+A local-first personal research library: a Python 3.12 and FastAPI engine, a vanilla TypeScript and Vite window, and a Tauri 2 shell. GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc. Repository `nodemode-dev/formcite`. Status: live, built and released for macOS, Windows and Linux; the version is `__version__` in `backend/app/__init__.py`.
 
 ## Repo layout notes
 
