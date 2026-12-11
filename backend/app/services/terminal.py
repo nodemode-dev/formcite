@@ -87,7 +87,10 @@ def spend(value: str | None) -> bool:
 
 def login_shell() -> list[str]:
     if os.name == "nt":
-        return [os.environ.get("COMSPEC", "cmd.exe")]
+        chosen = os.environ.get("COMSPEC", "").strip().strip('"')
+        if chosen and os.path.isfile(chosen):
+            return [chosen]
+        return [shutil.which("powershell.exe") or shutil.which("pwsh.exe") or "cmd.exe"]
     shell = os.environ.get("SHELL") or shutil.which("bash") or "/bin/sh"
     return [shell, "-l"]
 

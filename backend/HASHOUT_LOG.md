@@ -1909,3 +1909,10 @@ Grok Build (`grok`) is found, reported and started like Codex, Cursor and Antigr
 - logged: v0.18.0 · 2026-12-10
 
 Claude Code's connection settings were inline JSON on its command line (`--mcp-config {...}`), which finder 1.2.0 refuses through cmd.exe because of its quote marks. They now go in a private file (0600, under `<data>/agent-tabs/files`) whose path is passed; the token stays in the tab's environment as `${FORMCITE_MCP_TOKEN}`, never in the file. The order of routes follows formpdf: the note as `--append-system-prompt`; when the words would be refused on Windows, the note in a second private file with `--append-system-prompt-file`; when even those paths are refused (a data folder with a space on a volume without short names), both files copied into `.formcite-tab` beside the tab's working folder and named by relative paths. A first message that would be refused is held back and typed into the tab once its output has been still for 0.8 seconds (within 30), as a bracketed paste so a message with several lines arrives whole; a message for a Claude Code tab that is already running is typed the same way. A restart runs the words without the first message. Every file is removed when the tab closes or fails to start. The other programs start with no words of the app's, through `start_argv` too, so a spaced path falls back to its short name. `setup/agents.py` runs `claude mcp get` and `claude mcp add` through `start_argv` on Windows as well.
+
+### app/services/terminal.py :: login_shell · the Windows shell tab
+- refers-to: app/services/terminal.py :: login_shell, _spawn, open_session
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+A shell tab on Windows starts the person's own shell, `COMSPEC` when it names a file that is there (quotes around it are taken off), PowerShell when it does not, and `cmd.exe` last, with no words of the app's on its command line. The working folder is given to the process as its folder (`cwd`), never as a `cd` word, so a folder with a space, `&` or `%` in its path reaches the shell unchanged. The program tabs go through `agent_lookup.start_argv` instead.
