@@ -10,6 +10,9 @@ import time
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "backend"))
+from app.services import agent_lookup  # noqa: E402
+
 SOURCE = os.path.join(ROOT, ".claude", "skills")
 SKIP_DIRS = {"__pycache__", "node_modules", ".git"}
 SKIP_FILES = {".DS_Store"}
@@ -81,6 +84,11 @@ def claude_bin():
     return os.environ.get("FORMCITE_CLAUDE_BIN") or shutil.which("claude")
 
 
+def run_claude(words, env, capture=False):
+    argv = agent_lookup.start_argv(words, env) if agent_lookup.windows() else words
+    return subprocess.run(argv, env=env, capture_output=capture, text=True, timeout=60)
+
+
 def install_claude(home, dry, write, said):
     said.append("Claude Code:")
     args = server_args(write)
@@ -88,7 +96,7 @@ def install_claude(home, dry, write, said):
     claude = claude_bin()
     if claude:
         env = dict(os.environ, HOME=str(home))
-        have = subprocess.run([claude, "mcp", "get", LAUNCHER], env=env, capture_output=True, text=True, timeout=60)
+        have = run_claude([claude, "mcp", "get", LAUNCHER], env, capture=True)
         if have.returncode == 0 and LAUNCH in have.stdout:
             said.append(f"  MCP server {LAUNCHER} already set (user scope)")
         elif have.returncode == 0:
@@ -96,7 +104,7 @@ def install_claude(home, dry, write, said):
         else:
             said.append(f"  claude mcp add --scope user {LAUNCHER} -- {line}")
             if not dry:
-                subprocess.run([claude, "mcp", "add", "--scope", "user", LAUNCHER, "--", LAUNCH, *args], env=env, timeout=60).check_returncode()
+                run_claude([claude, "mcp", "add", "--scope", "user", LAUNCHER, "--", LAUNCH, *args], env).check_returncode()
     else:
         said.append(f"  the claude command was not found; once it runs: claude mcp add --scope user {LAUNCHER} -- {line}")
     copy_skills(home / ".claude" / "skills", dry, said)
@@ -205,7 +213,7 @@ def check():
     lines = []
     claude = claude_bin()
     if claude:
-        have = subprocess.run([claude, "mcp", "get", LAUNCHER], env=dict(os.environ, HOME=str(home)), capture_output=True, text=True, timeout=60)
+        have = run_claude([claude, "mcp", "get", LAUNCHER], dict(os.environ, HOME=str(home)), capture=True)
         lines.append(f"Claude Code: {'registered' if have.returncode == 0 else 'not registered'} (claude mcp get {LAUNCHER})")
     else:
         lines.append("Claude Code: the claude command was not found, so its list cannot be read")
