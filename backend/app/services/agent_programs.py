@@ -1,7 +1,6 @@
 import atexit
 import json
 import os
-import shutil
 import subprocess
 import threading
 import time
@@ -9,104 +8,65 @@ from pathlib import Path
 
 from app.core import config
 from app.service import auth, store
-from app.services import terminal
+from app.services import agent_lookup, terminal
 
 CONTRACT = "2.2.1"
 CACHE_SECONDS = 30
-CHECK_WAIT = 6
+CHECK_WAIT = 15.0
+SHELL_WAIT = 10.0
 TOKEN_VAR = "FORMCITE_MCP_TOKEN"
 URL_VAR = "FORMCITE_MCP_URL"
 TAB_HOST = auth.TAB_HOST
 TAB_ENTRY = "formcite_tab"
-WINDOWS = os.name == "nt"
-PROGRAMS = {
-    "claude": {"title": "Claude Code", "names": ("claude",), "home": (".claude/local", ".claude/bin", ".local/bin"),
-               "install": "curl -fsSL https://claude.ai/install.sh | bash", "install_windows": "irm https://claude.ai/install.ps1 | iex"},
-    "codex": {"title": "Codex", "names": ("codex",), "home": (".local/bin", ".npm-global/bin"),
-              "install": "npm install -g @openai/codex", "install_windows": "npm install -g @openai/codex"},
-    "cursor": {"title": "Cursor", "names": ("cursor-agent",), "home": (".local/bin",),
-               "install": "curl https://cursor.com/install -fsS | bash", "install_windows": ""},
-    "antigravity": {"title": "Antigravity", "names": ("agy",), "home": (".local/bin",),
-                    "install": "curl -fsSL https://antigravity.google/cli/install.sh | bash", "install_windows": "irm https://antigravity.google/cli/install.ps1 | iex"},
-}
+KINDS = ("claude", "codex", "cursor", "antigravity")
+OVERRIDES = {kind: (f"FORMCITE_{kind.upper()}_BIN",) for kind in KINDS}
+TITLES = {kind: agent_lookup.PROGRAMS[kind]["title"] for kind in KINDS}
 TABS = ("codex", "cursor", "antigravity")
 TAB_NOTE = ("You are running inside FormCite's terminal dock. FormCite's MCP server is connected as formcite; "
             "use its tools to read and change the person's citation library.")
 _cache: dict = {"at": 0.0, "value": None}
-_versions: dict[str, tuple[str, str | None]] = {}
 _lock = threading.Lock()
 _open_lock = threading.Lock()
 _live: set[str] = set()
 
 
-def _search_path() -> str:
-    home = Path.home()
-    extra = [str(home / sub) for p in PROGRAMS.values() for sub in p["home"]]
-    if not WINDOWS:
-        extra += ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/snap/bin", "/home/linuxbrew/.linuxbrew/bin"]
-    seen: list[str] = []
-    for part in os.environ.get("PATH", "").split(os.pathsep) + extra:
-        if part and part not in seen:
-            seen.append(part)
-    return os.pathsep.join(seen)
+def child_env(path: str | None = None, extra: dict | None = None) -> dict:
+    return agent_lookup.child_env(path, base=terminal.base_env(), extra=extra, shell_timeout=SHELL_WAIT)
 
 
-def find(kind: str) -> str | None:
-    where = _search_path()
-    for name in PROGRAMS[kind]["names"]:
-        path = shutil.which(name, path=where)
-        if path:
-            return path
-    return None
+def located(kind: str, fresh: bool = False) -> agent_lookup.Found:
+    found = agent_lookup.find(kind, setting=None, override_vars=OVERRIDES[kind], shell_timeout=SHELL_WAIT, fresh=fresh)
+    return agent_lookup.check(found, child_env(found.path), CHECK_WAIT, fresh)
 
 
-def install_line(kind: str) -> str:
-    p = PROGRAMS[kind]
-    return p["install_windows"] if WINDOWS else p["install"]
+def usable(kind: str) -> agent_lookup.Found:
+    found = located(kind)
+    return found if found.state == "runs" else located(kind, fresh=True)
 
 
-def _run(argv: list[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, capture_output=True, text=True, timeout=CHECK_WAIT, env=terminal.base_env({"PATH": _search_path()}),
-                          stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-
-
-def _version(path: str) -> str | None:
-    try:
-        stamp = str(os.stat(path).st_mtime)
-    except OSError:
-        return None
-    known = _versions.get(path)
-    if known and known[0] == stamp:
-        return known[1]
-    try:
-        out = _run([path, "--version"])
-        text = (out.stdout or out.stderr).strip().splitlines()
-        value = text[0].strip()[:60] if out.returncode == 0 and text else None
-    except (OSError, subprocess.SubprocessError):
-        value = None
-    _versions[path] = (stamp, value)
-    return value
+def said(found: agent_lookup.Found) -> str:
+    return agent_lookup.sentence(found, agent_lookup.install(found.program), "")
 
 
 def _signed_in(path: str) -> bool | None:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return True
     try:
-        data = json.loads(_run([path, "auth", "status"]).stdout)
+        data = json.loads(agent_lookup.run([path, "auth", "status"], child_env(path), CHECK_WAIT).stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return bool(data.get("loggedIn")) if isinstance(data, dict) and "loggedIn" in data else None
 
 
-def _one(kind: str) -> dict:
-    path = find(kind)
-    version = _version(path) if path else None
-    runs = path is not None and version is not None
-    out = {"installed": runs, "version": version, "install": "" if runs else install_line(kind), "signedIn": None, "label": PROGRAMS[kind]["title"]}
-    if path and not runs:
-        out["note"] = f"{PROGRAMS[kind]['title']} was found at {path} but does not start."
-    if kind == "claude" and runs:
-        out["signedIn"] = _signed_in(path)
+def _one(kind: str, fresh: bool) -> dict:
+    found = located(kind, fresh)
+    runs = found.state == "runs"
+    install = agent_lookup.install(kind)
+    out = agent_lookup.answer(found, install, "") | {"install": "" if runs else install, "signedIn": None, "label": TITLES[kind]}
+    if found.state == "broken":
+        out["note"] = out["said"]
+    if kind == "claude" and runs and found.path:
+        out["signedIn"] = _signed_in(found.path)
     return out
 
 
@@ -114,7 +74,7 @@ def status(fresh: bool = False) -> dict:
     with _lock:
         if not fresh and _cache["value"] is not None and time.time() - _cache["at"] < CACHE_SECONDS:
             return _cache["value"]
-        value = {kind: _one(kind) for kind in PROGRAMS} | {"contract": CONTRACT}
+        value = {kind: _one(kind, fresh) for kind in KINDS} | {"contract": CONTRACT}
         _cache["value"], _cache["at"] = value, time.time()
         _sweep()
         return value
@@ -132,7 +92,7 @@ def _sweep() -> None:
 
 def _tab_token(kind: str) -> tuple[str, str]:
     _sweep()
-    rec = store.issue(TAB_HOST, f"{PROGRAMS[kind]['title']} tab", "write")
+    rec = store.issue(TAB_HOST, f"{TITLES[kind]} tab", "write")
     _live.add(rec["id"])
     return rec["id"], rec["token"]
 
@@ -207,19 +167,13 @@ def claude_config(port: int) -> str:
     return json.dumps({"mcpServers": {"formcite": {"type": "http", "url": mcp_url(port), "headers": {"Authorization": "Bearer ${" + TOKEN_VAR + "}"}}}})
 
 
-def _start(argv: list[str]) -> list[str]:
-    if WINDOWS and argv[0].lower().endswith((".cmd", ".bat")):
-        return [os.environ.get("COMSPEC", "cmd.exe"), "/c", *argv]
-    return argv
-
-
 def _launch(kind: str, port: int, cols: int, rows: int, argv: list[str], folder: str, title: str, own: Path | None = None) -> dict:
     token_id, token = _tab_token(kind)
-    env = terminal.base_env({TOKEN_VAR: token, URL_VAR: mcp_url(port), "PATH": _search_path()})
+    env = child_env(argv[0], {TOKEN_VAR: token, URL_VAR: mcp_url(port)})
     try:
         if own is not None:
             write_tab_entry(own, port, token)
-        session = terminal.open_session(folder, cols, rows, title, _start(argv), env, kind)
+        session = terminal.open_session(folder, cols, rows, title, agent_lookup.start_argv(argv, env), env, kind)
     except Exception:
         _forget(token_id)
         if own is not None:
@@ -238,9 +192,10 @@ def open_claude(port: int, cols: int, rows: int, prompt: str | None = None, resu
             if prompt:
                 terminal.write(running.id, prompt.replace("\r\n", "\n").replace("\r", "\n") + "\r")
             return running.describe()
-        path = find("claude")
-        if path is None or _version(path) is None:
-            raise LookupError(f"Claude Code is not installed. Install it with: {install_line('claude')}")
+        found = usable("claude")
+        if found.state != "runs" or not found.path:
+            raise LookupError(said(found))
+        path = found.path
         argv = [path, "--mcp-config", claude_config(port), "--append-system-prompt", TAB_NOTE]
         if resume:
             argv += ["--resume", resume]
@@ -252,12 +207,12 @@ def open_claude(port: int, cols: int, rows: int, prompt: str | None = None, resu
 def open_program(kind: str, port: int, cols: int, rows: int) -> dict:
     if kind not in TABS:
         raise ValueError(f"No agent program called {kind}")
-    path = find(kind)
-    if path is None or _version(path) is None:
-        raise LookupError(f"{PROGRAMS[kind]['title']} is not installed. Install it with: {install_line(kind)}")
+    found = usable(kind)
+    if found.state != "runs" or not found.path:
+        raise LookupError(said(found))
     own = tab_folder(kind) if kind == "antigravity" else None
     folder = str(own) if own is not None else terminal.home_folder()
-    return _launch(kind, port, cols, rows, [path], folder, PROGRAMS[kind]["title"], own)
+    return _launch(kind, port, cols, rows, [found.path], folder, TITLES[kind], own)
 
 
 atexit.register(_leave)
