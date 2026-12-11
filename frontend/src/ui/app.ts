@@ -22,6 +22,9 @@ import { HOME_ICON, mountHome } from './home';
 import { mountMenus, registerItemCommands } from './menus';
 import { mountDock } from '../dock-adapter';
 import { toast } from './toast';
+import { announceEntry } from './desktop-entry';
+import { bindScaleKeys } from './interface-size';
+import { zoomIn, zoomOut, zoomReset } from './ui-scale';
 import { watchTrafficLights } from './traffic-lights';
 
 const SHELL = `
@@ -29,7 +32,7 @@ const SHELL = `
   <div class="fc-menubar-host" data-mount="menubar"></div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
-      <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-name">FormCite</span></div>
+      <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-text" data-tauri-drag-region><span class="fc-brand-name">FormCite</span><span class="fc-brand-by" translate="no">by nodemode.ai</span></span></div>
       <div class="fc-pane-body">
         ${navItems()}
         <div class="fc-side-body" data-mount="side">
@@ -122,6 +125,7 @@ export function mountApp(engine: Engine): void {
     home: () => openView('home'),
     preferences: () => openPreferences(),
     toggleDock: () => dock.toggle(),
+    install: (kind) => dock.install(kind),
     toggleMenusInWindow: () => {
       if (!desktopMac()) return;
       const next = !shellPref('menusInWindow');
@@ -142,6 +146,9 @@ export function mountApp(engine: Engine): void {
     ['view.duplicates', 'Duplicates', () => openView('duplicates')],
     ['view.trash', 'Trash', () => openView('trash')],
     ['view.connections', 'Connections', () => openView('connections')],
+    ['view.zoom-in', 'Zoom In', () => { void zoomIn(); }],
+    ['view.zoom-out', 'Zoom Out', () => { void zoomOut(); }],
+    ['view.actual-size', 'Actual Size', () => { void zoomReset(); }],
   ];
   for (const [id, title, run] of app) engine.commands.register({ id, title, run });
   registerItemCommands(engine);
@@ -163,6 +170,7 @@ export function mountApp(engine: Engine): void {
   mountTrash(engine, at('trash'));
   mountTitles(engine, at('titles'));
   mountReader(engine, at('reader'));
+  bindScaleKeys();
   mountPreferences(engine);
   engine.events.on('theme:changed', (theme) => setMode(theme));
   watchTrafficLights();
@@ -175,4 +183,5 @@ async function start(engine: Engine): Promise<void> {
   if (!ok && wasLaunched()) toast('The engine did not accept this window. Relaunch FormCite.', 'error', { ms: 0 });
   watchEngine(engine);
   watchConnections(engine);
+  announceEntry();
 }

@@ -58,8 +58,24 @@
   --border: #1a341a; --border-strong: #2b522b; --text: #d8f5d8; --text-muted: #5d925d; --text-faint: #3c5f3c;
 }
 :root[data-theme="dark"][data-dark-theme="amoled"], .fc-swatch[data-dark="amoled"] {
+  --ground: #000000; --sheet: #000000; --surface: #000000; --surface-2: #000000;
+  --border: #1f1f1f; --border-strong: #333333; --text: #f2f2f2; --text-muted: #a6a6a6; --text-faint: #7a7a7a;
+}
+:root[data-theme="dark"][data-dark-theme="form-dark"], .fc-swatch[data-dark="form-dark"] {
   --ground: #000000; --sheet: #000000; --surface: #141414; --surface-2: #1f1f1f;
   --border: #262626; --border-strong: #3a3a3a; --text: #ededed; --text-muted: #a6a6a6; --text-faint: #858585;
+}
+:root[data-theme="dark"][data-dark-theme="dusk"], .fc-swatch[data-dark="dusk"] {
+  --ground: #15121c; --sheet: #18151f; --surface: #1c1826; --surface-2: #272236;
+  --border: #352e4a; --border-strong: #443b5c; --text: #f0ecf7; --text-muted: #908aa4; --text-faint: #5f586f;
+}
+:root[data-theme="dark"][data-dark-theme="fjord"], .fc-swatch[data-dark="fjord"] {
+  --ground: #1b212b; --sheet: #1f2530; --surface: #222936; --surface-2: #2c3544;
+  --border: #384356; --border-strong: #465268; --text: #e9eef5; --text-muted: #8e9aae; --text-faint: #616d82;
+}
+:root[data-theme="dark"][data-dark-theme="aurora"], .fc-swatch[data-dark="aurora"] {
+  --ground: #0a1716; --sheet: #0d1b1a; --surface: #0f1f1e; --surface-2: #172d2b;
+  --border: #21403d; --border-strong: #2c524e; --text: #e7f5f3; --text-muted: #84a5a0; --text-faint: #56736e;
 }
 :root[data-theme="dark"][data-oled] { --hover: rgba(255, 255, 255, 0.1); --active: rgba(255, 255, 255, 0.16); }
 :root[data-theme="light"][data-oled] { --surface-1: var(--surface); --bg-hover: var(--hover); --border-soft: var(--border); --line-0: var(--border); }
@@ -89,6 +105,10 @@
   --ground: #f2f2f2; --sheet: #ffffff; --surface: #f7f7f7; --surface-2: #ebebeb;
   --border: #8a8a8a; --border-strong: #4d4d4d; --text: #000000; --text-muted: #2e2e2e; --text-faint: #555555;
   --hover: rgba(0, 0, 0, 0.07); --active: rgba(0, 0, 0, 0.12);
+}
+:root[data-theme="light"][data-light-theme="blossom"], .fc-swatch[data-light="blossom"] {
+  --ground: #f1e6e8; --sheet: #fbf4f5; --surface: #f7eef0; --surface-2: #e8dadd;
+  --border: #dbc6cb; --border-strong: #c9b0b6; --text: #2a1d21; --text-muted: #6f5c62; --text-faint: #a08c92;
 }
 
 :root[data-switching] *, :root[data-switching] *::before, :root[data-switching] *::after { transition: none !important; }

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for the desktop shell side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.17.0
+Current build version: v0.18.0
 Last updated: 2026-11-26 (US Eastern) · Tauri 2 shell ported from FormTxt, renamed, launch code added
 
 ---
@@ -294,3 +294,39 @@ The splash is on the app's own origin and cannot read the engine's saved look, s
 - logged: v0.15.0 · 2026-12-01 15:20 EST
 
 The shell learned the engine's port only from uvicorn's "running on http://127.0.0.1:<port>" line on the engine's stdout or stderr. On Windows the engine is frozen `--noconsole`, and a windowed PyInstaller program can start with `sys.stderr` set to None; `formcite_engine.py` then points it at `os.devnull`, so the line would never reach the shell, and the window would wait out `ADDRESS_WAIT` and report that the engine never said its address. The shell now asks the system for a free loopback port (`free_port`, bind `127.0.0.1:0` and let go), passes it as `FORMCITE_ENGINE_PORT` where it passed `"0"`, and a small thread (`announce_when_listening`) tries a TCP connect to it every 100 ms until `Wait::Address.limit()`; when the engine accepts, it puts the same address line into the event channel the engine's output already feeds, so the rest of the start (the launch code, the window, the failure dialog with the engine's last lines) is unchanged. Whichever comes first, the printed line or the connect, gives the same port. If no free port can be found the shell passes `0` as before and relies on the printed line. A port taken by another program between the shell's check and the engine's bind makes the engine stop with its bind error, which the existing "stopped before the window could open" dialog shows. Asked for by the lead; FormVis still reads the printed line only.
+
+## windows/hooks.nsh, tauri.conf.json · the Windows installer stops the engine first {#installer-engine-stop}
+
+### windows/hooks.nsh · NSIS_HOOK_PREINSTALL, NSIS_HOOK_PREUNINSTALL
+- refers-to: windows/hooks.nsh; tauri.conf.json :: bundle.windows.nsis.installerHooks, bundle.externalBin
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+FormCite ships its engine as a separate program (`formcite-engine.exe`, the `externalBin` sidecar, or `engine/formcite-engine.exe` in a folder build, the same name either way), which keeps running while the window is open and can outlive it for a moment. An installer that replaces or removes its files while it runs stops with a "file in use" error. `windows/hooks.nsh` gives NSIS a pre-install and a pre-uninstall step that run `"$SYSDIR\taskkill.exe" /F /T /IM formcite-engine.exe` (the system's own copy, by full path), drop its exit code (none running is fine) and wait 800 ms for the files to be let go, as formpdf does; `bundle.windows.nsis.installerHooks` names the file. Not run: no Windows installer is built here.
+
+## src/system_wayland.rs, src/main.rs · the AppImage uses the system's Wayland libraries {#system-wayland}
+
+### src/system_wayland.rs · use_system_wayland
+- refers-to: src/system_wayland.rs (whole file); src/main.rs :: main, `mod system_wayland`
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference (FormVis 2.10.1), with `FORMCITE_BUNDLED_WAYLAND` and the `formcite:` message. The AppImage carries the build machine's libwayland copies; on a newer desktop the system's Mesa EGL driver needs the newer one, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER`. Inside an AppImage the shell starts itself once more with the system's copies in `LD_PRELOAD` when they are there, so the web view's processes inherit them; `FORMCITE_BUNDLED_WAYLAND=1` keeps the AppImage's own. It is the first call in `main()` on Linux, before anything else starts. deb, rpm and Flatpak builds are not inside an AppImage and are not affected. Not run here: a real Wayland desktop.
+
+## src/desktop_entry.rs, src/main.rs · the AppImage adds itself to the applications menu {#desktop-entry}
+
+### src/desktop_entry.rs · sync, status, set_enabled; src/main.rs · DESKTOP, desktop_entry_status, desktop_entry_set
+- refers-to: src/desktop_entry.rs (whole file); src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, setup, invoke_handler; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-desktop-entry-status, allow-desktop-entry-set
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference. Run as an AppImage, the shell writes `~/.local/share/applications/ai.nodemode.formcite.desktop` (or under `XDG_DATA_HOME`) with the AppImage's path, copies its icons into the person's hicolor theme and keeps the entry pointing at the AppImage when the file moves; `desktop-entry-off` in the config folder turns it off. `sync` runs first in `setup`, after `system_wayland` has restarted the process if it had to, so it writes once. deb and rpm install their own entry and are not inside an AppImage, so nothing happens there. The two commands are registered on every system and allowed in the capability; off Linux they answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`, so the window needs no platform test. Categories `Office;Education;Science;`, the comment is the catalogue summary. Not run here: a real desktop session.
+
+## src/ui_scale.rs, src/main.rs · interface size as the window's page zoom {#ui-scale}
+
+### src/ui_scale.rs · apply, ui_scale_get, ui_scale_set
+- refers-to: src/ui_scale.rs (whole file); src/main.rs :: open_main on_page_load, invoke_handler; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-ui-scale-get, allow-ui-scale-set, core:webview:allow-set-webview-zoom
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference. The interface size is the web view's own page zoom, so text stays sharp and each monitor's system scaling still applies on top. It is kept in `ui-scale.json` in the config folder, not in the page's storage: the window's origin is `127.0.0.1` on a port that changes every launch, so its `localStorage` does not last. `apply` runs from the main window's `on_page_load` (before the traffic-light placement already there), so a launch or a reload never paints at the wrong size first. The two commands are allowed in the capability, with the core permission for `set_webview_zoom`.

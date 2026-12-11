@@ -21,7 +21,7 @@
 .fc-rv-btn { height: var(--rv-btn); padding: 0 var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text-primary); font: inherit; font-size: var(--fs-12); cursor: pointer; white-space: nowrap; }
 .fc-rv-btn:hover:not(:disabled) { background: var(--bg-hover); }
 .fc-rv-btn:disabled { opacity: 0.5; cursor: default; }
-.fc-rv-btn.is-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--text-on-accent); }
+.fc-rv-btn.is-primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-contrast); }
 .fc-rv-btn.is-danger { border-color: var(--danger); color: var(--danger-text); }
 .fc-rv-btn.is-danger-fill { border-color: var(--danger-fill); background: var(--danger-fill); color: var(--text-on-accent); }
 .fc-rv-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--rv-act); align-items: center; column-gap: var(--space-3); height: var(--rv-row); padding: 0 var(--space-4); border-bottom: 1px solid var(--line-0); }

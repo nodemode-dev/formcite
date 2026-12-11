@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.18.0
+
+FormCite joins the Form family's suite release: Grok in the agent dock, Install buttons for the agent programs, safer program starts on Windows, 26 themes, an interface size, and a menu entry for the Linux AppImage.
+
+### New
+- **Grok is the fifth agent program** in the dock, beside Claude Code, Codex, Cursor and Antigravity. Its tab reaches FormCite's tools through a `.mcp.json` in its own working folder that only you can read, with a token that ends when the tab closes.
+- **Install buttons.** A program that is not on this computer has an Install button in the dock's More agents menu, and Claude Code's not-installed note has one too. One click runs the maker's own installer in a dock tab, with the command shown; when it ends, FormCite looks for the program again and opens it. View, Install Agent Program has the same five commands.
+- **The dock opens on Claude Code** when no tab is open and Claude Code is installed.
+- **26 themes**, among them FORM-DARK, the family's own dark theme, Dusk, Fjord, Aurora and the light Blossom, with FormCite's own themes kept. **New people start in FORM-DARK with FormCite's coral accent (#ff7f66).** If you used FormCite before, your theme and accent stay exactly as they were, and you can switch in Preferences, Appearance at any time.
+- **Text on the accent colour stays readable:** buttons and badges filled with the accent use black or white text, whichever reads better on your colour.
+- **Interface size** in Preferences, Appearance: 75, 90, 100, 110, 125 or 150%, or any size from 50 to 200%. View has Zoom In, Zoom Out and Actual Size, and Ctrl+ and Ctrl- (Cmd on a Mac) and Ctrl+0 change it too, except in the paper reader, where those keys keep zooming the page. The desktop app applies it before the window first shows.
+- **Linux AppImage: FormCite adds itself to your applications menu** with its icon the first time it starts, and keeps the entry pointing at the AppImage if you move it. A notice says so and offers Remove; Preferences, General has "Add to the applications menu (AppImage)" to turn it off at any time. The deb and rpm packages have their own entry and are not affected.
+- The side panel header shows FormCite's icon, its name and "by nodemode.ai".
+
+### Changed
+- **Every agent program is found and started by the Form family's shared finder.** It looks where installers put each program (your settings, the engine's PATH, the usual install folders and your shell's PATH) and its message says where it looked when a program is missing or does not start.
+- On Windows, a shell tab starts your own shell (`COMSPEC`, or PowerShell) in its folder, with no words for the command interpreter to read.
+
+### Fixed
+- **Windows: agent programs installed as `.cmd` or `.bat` files were started through `cmd.exe` with no check of their words,** so a word holding `&`, `|`, `%` or a quote could be read as a command. npm and other shims now start their own program directly, and any other batch file is started through `cmd.exe` only when every word passes through unchanged; a path with a space falls back to its short name. Claude Code's connection settings and its note go in private files instead of on the command line, and a first message that cannot be passed safely is typed into the tab when it is ready. `./formcite agents install` starts `claude` the same way.
+- **The Windows installer stops a running FormCite engine** before it replaces or removes files, so an update no longer stops with a file-in-use error.
+- Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMCITE_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- AMOLED Black is now black on every surface.
+
 ## 0.17.0
 
 Agents change your library only when you say yes. The window asks about each change, tool by tool, the engine answers only the window it opened, and files an agent hands FormCite stay in the folder you set aside for them.

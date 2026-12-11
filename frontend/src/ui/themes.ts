@@ -3,17 +3,30 @@ import { saveLook } from '../io/look';
 export interface ThemeEntry { id: string; label: string }
 
 export const DARK_THEMES: ThemeEntry[] = [
-  { id: 'default', label: 'Default' }, { id: 'studio', label: 'Studio' }, { id: 'night', label: 'Night' },
+  { id: 'form-dark', label: 'FORM-DARK' }, { id: 'default', label: 'FormCite' }, { id: 'studio', label: 'Studio' }, { id: 'night', label: 'Night' },
   { id: 'graphite', label: 'Graphite' }, { id: 'midnight', label: 'Midnight' }, { id: 'forest', label: 'Forest' },
   { id: 'ember', label: 'Ember' }, { id: 'violet', label: 'Violet' }, { id: 'slate', label: 'Slate' },
   { id: 'mono', label: 'Mono' }, { id: 'ocean', label: 'Ocean' }, { id: 'rose', label: 'Rose' },
-  { id: 'terminal', label: 'Terminal' }, { id: 'amoled', label: 'AMOLED' }, { id: 'contrast', label: 'High contrast' },
+  { id: 'terminal', label: 'Terminal' }, { id: 'amoled', label: 'AMOLED Black' }, { id: 'contrast', label: 'High contrast' },
+  { id: 'dusk', label: 'Dusk' }, { id: 'fjord', label: 'Fjord' }, { id: 'aurora', label: 'Aurora' },
 ];
 
 export const LIGHT_THEMES: ThemeEntry[] = [
-  { id: 'default', label: 'Default' }, { id: 'paper', label: 'Paper' }, { id: 'sand', label: 'Sand' },
-  { id: 'sage', label: 'Sage' }, { id: 'mist', label: 'Mist' }, { id: 'contrast', label: 'High contrast' },
+  { id: 'default', label: 'FormCite' }, { id: 'paper', label: 'Paper' }, { id: 'sand', label: 'Sand' },
+  { id: 'sage', label: 'Sage' }, { id: 'mist', label: 'Mist' }, { id: 'blossom', label: 'Blossom' }, { id: 'contrast', label: 'High contrast' },
 ];
+
+export const NEW_LOOK = { mode: 'dark', dark: 'form-dark', light: 'default', accent: '#ff7f66' } as const;
+
+export function accentInk(hex: string): '#000000' | '#ffffff' {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6);
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n)) return '#ffffff';
+  const lin = (c: number): number => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? '#000000' : '#ffffff';
+}
 
 export type ThemeKind = 'dark' | 'light';
 export interface KindedTheme extends ThemeEntry { kind: ThemeKind; name: string }
@@ -35,7 +48,7 @@ export function shownTheme(mode: string): { kind: ThemeKind; id: string } {
 }
 
 export const LOOK_KEY = 'formcite.look';
-const OLED = ['amoled'];
+const OLED = ['amoled', 'form-dark'];
 
 export interface Look { dark: string; light: string }
 
@@ -48,7 +61,9 @@ export function readLook(): Look {
   } catch (e) {
     console.error('[theme] read failed:', e);
   }
-  return { dark: 'default', light: 'default' };
+  let before = false;
+  try { before = localStorage.getItem('formcite.theme') !== null; } catch { before = false; }
+  return before ? { dark: 'default', light: 'default' } : { dark: NEW_LOOK.dark, light: NEW_LOOK.light };
 }
 
 function attr(root: HTMLElement, name: string, value: string | null): void {

@@ -10,7 +10,7 @@ metadata:
 
 # formcite-harness
 
-FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It has a working library store and command line, import and export in four formats, duplicate detection, citation formatting and lookup by identifier over a declared, switchable network layer; the window does not show the library yet. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
+FormCite is a local-first personal research library, GPL-3.0-only, Copyright (C) 2026 NodeAgentc, Inc., in the repository `nodemode-dev/formcite`. It has a working library store and command line, import and export in four formats, duplicate detection, citation formatting and lookup by identifier over a declared, switchable network layer, and a window that shows and edits the library, with an agent dock. This skill is for an agent changing the repository's code, not for someone using the app. Read the current version from `__version__` in `backend/app/__init__.py`, never from this file. `CLAUDE.md` at the root is the authority: this skill restates it, and where they differ `CLAUDE.md` wins.
 
 FormCite has an MCP server (`./formcite mcp` on stdio, and `POST /mcp` on the engine), a cite service for other apps at `/api/cite/v1`, and service tokens a person approves. The skill for an agent USING FormCite is `.claude/skills/formcite`; this one is for changing the code. `./formcite cli` is the library's command line for a person or a script; it prints JSON and needs no engine.
 
@@ -94,7 +94,7 @@ These are the owner's and are binding. Each one has a reason, given so you can a
 - **Dependencies.** Check every dependency's license before use and give it a row in `NOTICE.md`. Never AGPL. Code ported from another Form repository is listed in `NOTICE.md` too.
 - **Planning documents** (`DEV_PLAN.md`, `BUILD_NOTES.md`) live in a planning sidecar outside the repository. Do not add them to the tree.
 - **Outside reference products** are never opened or copied. The plan lists the behaviors to match; build from that list.
-- **Version sites.** A version change touches every one, each by its own edit: `frontend/package.json`, its lock file (two fields), `frontend/src/version.ts` (the launcher reads it), `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, the app's own entry in `src-tauri/Cargo.lock`, and `backend/app/__init__.py`.
+- **Version sites.** A version change touches every one, each by its own edit: `frontend/package.json`, its lock file (two fields), `frontend/src/version.ts` (the launcher reads it), `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, the app's own entry in `src-tauri/Cargo.lock`, `backend/app/__init__.py`, and the README's two badges (`version-X.Y.Z` and the status badge `Live - vX.Y.Z`).
 
 ## Handing work back
 

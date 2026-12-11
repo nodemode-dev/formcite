@@ -29,7 +29,11 @@ class ClaudeBody(OpenBody):
 
 
 class AgentBody(OpenBody):
-    kind: Literal["codex", "cursor", "antigravity"]
+    kind: Literal["codex", "cursor", "antigravity", "grok"]
+
+
+class InstallBody(OpenBody):
+    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
 
 
 class ResultBody(BaseModel):
@@ -86,6 +90,16 @@ def open_agent(body: AgentBody, request: Request) -> dict:
         raise HTTPException(409, str(exc)) from None
     except OSError as exc:
         raise HTTPException(500, f"The program could not start: {exc}") from None
+
+
+@router.post("/agents/install")
+def install_agent(body: InstallBody) -> dict:
+    try:
+        return agent_programs.install_tab(body.kind, *terminal.clamp(body.cols, body.rows))
+    except LookupError as exc:
+        raise HTTPException(400, str(exc)) from None
+    except OSError as exc:
+        raise HTTPException(500, f"The installer could not start: {exc}") from None
 
 
 @router.post("/terminal/{sid}/restart")

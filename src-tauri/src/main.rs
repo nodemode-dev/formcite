@@ -21,11 +21,16 @@ fn system_fonts() -> Vec<String> {
     names
 }
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod packaged;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod text_edit;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 mod window_state;
@@ -59,6 +64,38 @@ fn engine_failed(handle: &tauri::AppHandle, failure: engine_start::Failure, tail
 const FALLBACK_SIZE: (f64, f64) = (1280.0, 820.0);
 const MIN_SIZE: (f64, f64) = (900.0, 600.0);
 const SCREEN_FRACTION: f64 = 0.9;
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formcite",
+    name: "FormCite",
+    comment: "Reference library and citation formatting: import, organize and cite in any CSL style.",
+    categories: "Office;Education;Science;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: tauri::AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: tauri::AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
 
 fn kill_backend(handle: &tauri::AppHandle) {
     let state = handle.state::<Backend>();
@@ -141,6 +178,7 @@ fn open_main(handle: &tauri::AppHandle, url: tauri::Url, key: Option<String>) ->
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let builder = builder.on_page_load(|window, payload| {
+        ui_scale::apply(window.as_ref());
         if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
             traffic_lights::place(&window.as_ref().window());
         }
@@ -157,8 +195,13 @@ fn open_main(handle: &tauri::AppHandle, url: tauri::Url, key: Option<String>) ->
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = builder.manage(desktop_entry::DesktopEntry::default());
+    let app = builder
         .manage(window_state::Memory::default())
         .on_window_event(|window, event| {
             window_state::track(window, event);
@@ -178,13 +221,19 @@ fn main() {
             traffic_lights::set_window_title,
             reveal::app_ready,
             text_edit::text_edit,
-            system_fonts
+            system_fonts,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .setup(|app| {
             let handle = app.handle().clone();
+            #[cfg(target_os = "linux")]
+            desktop_entry::sync(&handle, &DESKTOP);
             reveal::round_splash(&handle);
             if let Some(url) = dev_url(&handle) {
                 open_main(&handle, url, None);

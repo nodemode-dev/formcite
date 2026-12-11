@@ -4,7 +4,7 @@ import {
   type LibraryInfo, type NetLogEntry, type NetOverview,
 } from '../io/preferences';
 import { engineHasLook, saveLook } from '../io/look';
-import { readLook } from '../ui/themes';
+import { accentInk, NEW_LOOK, readLook } from '../ui/themes';
 
 export const LOG_ROWS = 12;
 
@@ -32,7 +32,7 @@ function readAppearance(): Appearance {
   } catch (e) {
     console.error('[appearance] read failed:', e);
   }
-  return { theme: 'system', accentColor: '' };
+  return { theme: NEW_LOOK.mode, accentColor: NEW_LOOK.accent };
 }
 
 function saveAppearance(a: Appearance): void {
@@ -55,8 +55,13 @@ export function applyAppearance(a: Appearance = readAppearance()): void {
   const resolved = mode === 'system' ? (lightQuery.matches ? 'light' : 'dark') : mode;
   if (root.dataset.theme !== resolved) root.dataset.theme = resolved;
   if (root.dataset.themePref !== mode) root.dataset.themePref = mode;
-  if (isHex(a.accentColor) && a.accentColor.toLowerCase() !== OLD_DEFAULT_ACCENT) root.style.setProperty('--accent', a.accentColor);
-  else root.style.removeProperty('--accent');
+  if (isHex(a.accentColor) && a.accentColor.toLowerCase() !== OLD_DEFAULT_ACCENT) {
+    root.style.setProperty('--accent', a.accentColor);
+    root.style.setProperty('--accent-contrast', accentInk(a.accentColor));
+  } else {
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-contrast');
+  }
 }
 
 export function setMode(mode: string): void {

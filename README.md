@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-eef0f4?style=flat-square">
+  <img alt="version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -47,7 +47,7 @@
     <td width="25%" valign="top"><h3>Yours</h3>Your references, files and notes stay on your own computer, in a library you can copy or move as a folder.</td>
     <td width="25%" valign="top"><h3>Quick to fill</h3>Add from a DOI, an arXiv id, an ISBN or a PubMed ID, drop a PDF on the window, or import BibTeX, RIS and CSL-JSON.</td>
     <td width="25%" valign="top"><h3>Cites anywhere</h3>Citations and bibliographies in the styles the engine bundles, or in your own style file, from the window, the command line or another app.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>A cite service and an MCP server, both closed until you approve a token, for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>A cite service and an MCP server, both closed until you approve a token, for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -77,13 +77,14 @@
     </td>
     <td width="33%" valign="top">
       <h3>A window</h3>
-      Items, Duplicates, Trash, Connections and Preferences views (<a href="docs/WINDOW.md"><code>docs/WINDOW.md</code></a>). It follows the system's light or dark theme. Stored PDFs open in FormPDF when it is installed, and other files in your system viewer.
+      Items, Duplicates, Trash, Connections and Preferences views (<a href="docs/WINDOW.md"><code>docs/WINDOW.md</code></a>). It opens in FORM-DARK and can follow the system's light or dark theme. Stored PDFs open in FormPDF when it is installed, and other files in your system viewer.
       <br><br>From 0.15.0: a menu bar in the window (on a Mac, the system menu bar, with Menus in Window to switch back), a right-click menu on the rows of the item list, a Home start screen with the ways to add references, Preferences in sections (General, Appearance, Network, Libraries and Agents) and the Form glass look.
+      <br><br>From 0.18.0: 26 themes with FORM-DARK and a true black AMOLED Black, an interface size from 50 to 200%, and on Linux the AppImage adds itself to the applications menu.
     </td>
     <td width="33%" valign="top">
       <h3>Other apps and agents</h3>
       A cite service and an MCP server, both closed until you approve a token. The command line needs no engine.
-      <br><br>From 0.15.0: an agent dock in the window, with terminal tabs and a Claude Code tab.
+      <br><br>From 0.15.0: an agent dock in the window, with terminal tabs and a Claude Code tab. From 0.18.0: Grok joins Claude Code, Codex, Cursor and Antigravity, and a program that is missing has an Install button that runs its maker's installer in a dock tab.
     </td>
   </tr>
 </table>
@@ -134,7 +135,7 @@ The details of each part are in [`docs/`](docs/README.md).
   <tr>
     <td width="33%" valign="top"><h4>Window (from 0.15.0)</h4>Menu bar (File · Edit · View · Library · Help) · Home with Add by identifier, Import a file and Choose a PDF · Library counts and recent collections · Preferences in sections · Right-click menu on the item list · Form glass look in dark and light</td>
     <td width="33%" valign="top"><h4>Apps and agents</h4>Cite service · MCP server over stdio and local HTTP · Service tokens you approve and revoke · Write log · <code>./formcite agents install</code></td>
-    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Shell tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed · Codex, Cursor and Antigravity tabs when those are installed · Opens from View, or with Ctrl+J (Cmd+J on a Mac)</td>
+    <td width="33%" valign="top"><h4>Agent dock (from 0.15.0)</h4>Shell tabs started by the engine · A Claude Code tab with FormCite's tools when Claude Code is installed · Codex, Cursor, Antigravity and Grok tabs when those are installed · Install buttons for the ones that are not · Opens from View, or with Ctrl+J (Cmd+J on a Mac)</td>
   </tr>
 </table>
 
@@ -152,7 +153,7 @@ The window, the command line, the cite service and the MCP server all work on th
 - With a token, an app searches, reads and formats citations through the cite service at `/api/cite/v1` ([`docs/CITE_SERVICE.md`](docs/CITE_SERVICE.md)). Without one it gets no answer.
 - Agents use the MCP server: `./formcite mcp` (read-only unless you start it with `--allow-write`), or `POST /mcp` on the running engine with a token ([`docs/MCP.md`](docs/MCP.md)). `./formcite agents install` registers it with the agent clients it knows; `--dry-run` shows what it would write.
 - `./formcite cli service log` shows everything a token holder added.
-- From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor or Antigravity when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
+- From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor, Antigravity or Grok when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
 - From 0.16.0 an agent can do what you can: edit any field, notes, tags, attachments and PDFs, the Trash, duplicates, saved searches, import and export, libraries, and run the window's own commands (views, selection, search, sort, the paper reader, Preferences, appearance) with `window_commands` and `window_command_run`, so you watch it happen in the window. Deleting for good asks first. Approving connections and the network switches stay yours.
 
 See [`AGENTS.md`](AGENTS.md).
@@ -180,7 +181,7 @@ From 0.15.0 FormCite is built for macOS, Windows and Linux by [FormCompiler](htt
 
 Other files on a release: `SHA256SUMS.txt` has the checksum of every file, to confirm that a download arrived whole; `form-app.json` is the app's description card, which FormPortal reads; `formcite-skills-vX.Y.Z.zip` is the optional skill pack that teaches an agent program to use FormCite. Builds for Windows on Arm and Linux on Arm are not released yet.
 
-Needs macOS 10.13 or newer (the version the build targets; it has not been read back from a built app yet), Windows 10 or newer, or a Linux with glibc 2.35 or newer, such as Ubuntu 22.04.
+Needs macOS 10.13 or newer, Windows 10 or newer, or a Linux with glibc 2.35 or newer, such as Ubuntu 22.04.
 All FormCite builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
 ## Run it from source
@@ -248,7 +249,7 @@ The data folder is `~/FormCite`; `FORMCITE_DATA_DIR` moves it.
 - **Templates** ([`templates/`](templates/README.md)): 41 citation styles to format with as your own style file (`format --style-file`), 40 of them unmodified from the Citation Style Language project under CC BY-SA 3.0 ([`templates/CREDITS.md`](templates/CREDITS.md)). Also 10 library starters with collections and tags already in place, for a thesis, a grant, a course, a systematic review and more.
 
 > [!IMPORTANT]
-> **Status:** early. The library, the command line, the cite service and the MCP server work, and the window runs in a browser and in the desktop shell. The downloadable desktop apps are new in 0.15.0; [`CHANGELOG.md`](CHANGELOG.md) says what was run on which system.
+> **Status:** live. FormCite is built and released for macOS, Windows and Linux: the library, the command line, the cite service, the MCP server, the window in a browser and the desktop app. [`CHANGELOG.md`](CHANGELOG.md) lists what each release adds and fixes.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md), [`AGENTS.md`](AGENTS.md) and [`docs/`](docs/README.md). Report security issues privately as [`SECURITY.md`](SECURITY.md) describes.
 

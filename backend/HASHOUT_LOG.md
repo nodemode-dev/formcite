@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.17.0
+Current build version: v0.18.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
@@ -1888,3 +1888,45 @@ A token that may write used to unlock every write tool with no question, and the
 The plan keeps the file's device and inode. A copy, and a link-mode attach, open the resolved path once with no link followed anywhere in it where the system allows (O_NOFOLLOW_ANY on macOS; O_NOFOLLOW and an O_NOFOLLOW together are refused there, so only one is set), and the descriptor must be the planned file with one hard link; a file inside the Agent folder must still be there by the descriptor's own path, so a folder swapped above it after the check is refused (tested on macOS and in Linux under Docker). Hard links and `.` or `..` parts are refused outright. A dock tab's token reaches `/mcp` only, never the cite service or the collection routes, and tabs are asked every time for the tools that never offer Always. A secret name is also found inside a word (`accesstoken`, `clientSecret`, `sessionid`), though `auth` alone is not, so `author` stays shown. A question run lasts its own 95 seconds instead of the 30 a window command gets, and an answer to a run that already ended is refused. Edits that overwrite (`edit_item`, `edit_note`, `untag_item`, `remove_from_collection`) are marked destructive. A tool failure logs its error type only, not its text.
 
 An agent's `mode: link` is stored as a copy taken through the checked descriptor. A link would keep the agent's path, and the store opens it again by name later (open, consolidate, full text), so the checked file and the one read could differ. A person linking from the window is unchanged.
+
+### app/services/agent_lookup.py, app/services/agent_programs.py · the family finder 1.2.0 finds and starts every agent program
+- refers-to: app/services/agent_lookup.py (whole file); app/services/agent_programs.py :: child_env, located, usable, said, _one, _launch, open_claude, open_program
+- kind: security
+- logged: v0.18.0 · 2026-12-10
+
+`agent_lookup.py` is the Form family's shared finder, version 1.2.0, copied byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`); a change to it is a change in the family first. FormCite carried no copy before and records no finder hashes, so there is no table to extend. The engine's own finder is gone: it searched a short list of folders, checked a program by running it with a six-second limit, and `_start` sent any `.cmd` or `.bat` through `cmd.exe /c` with no check of the words at all, so a word holding `&`, `|`, `%` or a quote was read by the command interpreter. Every start now goes through `agent_lookup.start_argv`: an npm, pnpm or bun shim starts the script or program it names directly, any other batch file passes through cmd.exe only when `cmd_safe` accepts every word, and a refusal is `CommandLineRefused`, an `OSError` the dock routes answer as a start failure. The finder looks in the family's order (the `FORMCITE_<KIND>_BIN` override, the engine's PATH, the known install folders, the person's shell PATH), runs `--version` as a tab would start it, and answers runs, broken or missing with the places it looked, which is the message the dock shows. Install lines come from the finder's table, so Cursor has its Windows line now.
+
+### app/services/agent_programs.py, app/services/terminal.py, app/routers/dock.py · Grok is the fifth agent program
+- refers-to: app/services/agent_programs.py :: KINDS, TABS, TAB_FILES, tab_entry, write_tab_entry, remove_tab_entry, open_program; app/services/terminal.py :: KINDS; app/routers/dock.py :: AgentBody
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Grok Build (`grok`) is found, reported and started like Codex, Cursor and Antigravity: the finder's table has its names, install lines and folders, `POST /api/terminal/agent` takes kind `grok`, and `agent/status` answers for it. Grok reads MCP servers from a project `.mcp.json` in Claude Code's format, so its tab works in `<data>/agent-tabs/grok`, where `.mcp.json` (0600) gets a `formcite_tab` entry of type `http` with the engine's `/mcp` address and the tab's own token as a bearer header, the way Antigravity's tab gets `.agents/mcp_config.json`. Other entries in the file are kept; the entry is taken out when the tab closes, and only when it still holds that tab's token. `./formcite agents install` stays with the four programs whose user-wide MCP files are documented.
+
+### app/services/agent_programs.py :: claude_argv, claude_words, type_when_ready · Claude Code starts on Windows without words cmd.exe would change
+- refers-to: app/services/agent_programs.py :: claude_config, private_file, beside, drop_files, claude_argv, claude_words, as_typed, type_when_ready, _launch, open_claude, open_program
+- kind: security
+- logged: v0.18.0 · 2026-12-10
+
+Claude Code's connection settings were inline JSON on its command line (`--mcp-config {...}`), which finder 1.2.0 refuses through cmd.exe because of its quote marks. They now go in a private file (0600, under `<data>/agent-tabs/files`) whose path is passed; the token stays in the tab's environment as `${FORMCITE_MCP_TOKEN}`, never in the file. The order of routes follows formpdf: the note as `--append-system-prompt`; when the words would be refused on Windows, the note in a second private file with `--append-system-prompt-file`; when even those paths are refused (a data folder with a space on a volume without short names), both files copied into `.formcite-tab` beside the tab's working folder and named by relative paths. A first message that would be refused is held back and typed into the tab once its output has been still for 0.8 seconds (within 30), as a bracketed paste so a message with several lines arrives whole; a message for a Claude Code tab that is already running is typed the same way. A restart runs the words without the first message. Every file is removed when the tab closes or fails to start. The other programs start with no words of the app's, through `start_argv` too, so a spaced path falls back to its short name. `setup/agents.py` runs `claude mcp get` and `claude mcp add` through `start_argv` on Windows as well.
+
+### app/services/terminal.py :: login_shell · the Windows shell tab
+- refers-to: app/services/terminal.py :: login_shell, _spawn, open_session
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+A shell tab on Windows starts the person's own shell, `COMSPEC` when it names a file that is there (quotes around it are taken off), PowerShell when it does not, and `cmd.exe` last, with no words of the app's on its command line. The working folder is given to the process as its folder (`cwd`), never as a `cd` word, so a folder with a space, `&` or `%` in its path reaches the shell unchanged. The program tabs go through `agent_lookup.start_argv` instead.
+
+### app/services/agent_programs.py :: install_tab, app/routers/dock.py :: install_agent · the dock's Install buttons
+- refers-to: app/services/agent_programs.py :: install_tab, _forget_when_done; app/routers/dock.py :: InstallBody, install_agent
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`POST /api/agents/install {kind, cols, rows}` (window key only) opens a shell tab titled "Install <Program>" that runs the maker's own install line for this system from the finder's table, as `agent_lookup.install_argv` gives it: PowerShell with the PowerShell line on Windows, the login shell with `-l -c` elsewhere, so the line is never read by cmd.exe. A kind outside the five is refused, and a kind with no line for this system is answered 400 with a sentence (not 404, which the adapter reads as an old engine). A second click while that install tab runs returns the same tab. When the tab ends, the finder's and the status route's caches are dropped, so the dock's next status call finds the new program and the module opens it.
+
+### app/core/look_store.py :: settle, NEW_USER · new people get FORM-DARK and FormCite's accent, everyone else keeps theirs
+- refers-to: app/core/look_store.py :: DARK, LIGHT, NEW_USER, settle; app/main.py :: lifespan
+- kind: rationale
+- logged: v0.18.0 · 2026-12-10
+
+The window's look lives in `window-look.json` because the desktop window's origin changes port every launch and its storage does not last. Before this release a missing file meant "System, Default, the default accent", and the page fell back to the same. `settle` runs first at engine start and writes the file once when it is missing: with the old defaults when the data folder already has a library registry (`libraries.json`, made the first time any library is opened, by the window, the command line or an agent), so a person who used FormCite before and never changed the look keeps exactly what they had; with FORM-DARK, dark mode and `#ff7f66` when it has none, which is a new person. From then on the file is the saved choice and nothing overwrites it. The theme lists here match the window's 26.

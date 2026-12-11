@@ -798,3 +798,61 @@ Measured with seven collections created through a write token at 4x CPU throttli
 - logged: v0.17.0 · 2026-12-09
 
 A `consent.ask` run from the command bridge is not a window command: the loop hands it to `askPerson` and goes on polling, so a waiting question never holds up other runs. The dock's question shows it (Always reads "for any outside agent, until FormCite restarts", since it covers one tool for everyone); the choice is posted back as the run's result, an offer the engine did not make is sent as deny, and the question is withdrawn when it expires. The window no longer asks for its key with no launch code: that path is gone from the engine too. Since reads under `/api` need the key, the window keeps it in its own `sessionStorage` (this tab only, gone when the tab closes) and checks it with `GET /api/window/look` after a reload, so a reload keeps working while the same engine runs.
+
+### src/dock/ · the shared dock module 2.3.0
+- refers-to: src/dock/ (whole folder, MANIFEST.json and CONTRACT.md included); backend app/services/agent_programs.py :: CONTRACT
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`src/dock/` is the family's dock module 2.3.0, every file copied as it is and checked against its `MANIFEST.json` (15 of 15 SHA-256 equal, no file extra or missing). 2.3.0 adds Grok to the module's list of kinds, an Install button in the More agents menu and in Claude Code's not-installed note for an adapter that gives `install`, and Claude Code as the tab the dock opens on when no tab is open. An adapter written for 2.2.x compiles and behaves as before apart from the first tab, so this commit changes nothing in `dock-adapter.ts`; Grok and the install buttons come with their own commits. The engine reports contract 2.3.0 from `agent_programs.CONTRACT`. FormCite keeps no dock hash table of its own: the manifest is the check.
+
+### src/dock-adapter.ts :: install, src/engine/commands.ts :: INSTALL_COMMANDS · Install buttons and Install commands
+- refers-to: src/dock-adapter.ts :: formciteDock install, DockHandle.install; src/engine/commands.ts :: INSTALL_COMMANDS, registerShellCommands; src/ui/menus.ts :: ENTRIES, MENUS View; src/ui/app.ts :: registerShellCommands hooks
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+The adapter gives the dock module's `install(kind, {cols, rows})`, which posts to `/api/agents/install` and returns the tab record, so the module shows an Install button in the More agents menu for a program that is missing and in Claude Code's not-installed note. One click runs the install line in a new dock tab. The same five installs are commands (`agents.install.<kind>`, "Install Claude Code" and so on) in View, Install Agent Program, in the window's menus and the native menu bar alike; each calls the module's own `install`, which opens the dock first.
+
+### src/ui/desktop-entry.ts, src/ui/preferences.ts :: mountShellSwitches · the applications menu notice and switch
+- refers-to: src/ui/desktop-entry.ts :: entryStatus, setEntry, announceEntry; src/ui/app.ts :: start; src/ui/preferences.ts :: shell General, mountShellSwitches menu-entry row
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+At start, once the window key is in, the window asks the shell `desktop_entry_status` (nothing outside the desktop app). When the AppImage has just added its entry (`added`), one notice says so in the app's own toast, held until dismissed, with a Remove button placed the way the titles notice places its button, which calls `desktop_entry_set(false)` and says whether that worked. Preferences, General has "Add to the applications menu (AppImage)", hidden unless the shell says it runs as an AppImage; the answer arrives while the dialog is still closed, so the row never appears under the person's eyes.
+
+### src/ui/ui-scale.ts, src/ui/boot-scale.ts, src/main.ts · interface size engine
+- refers-to: src/ui/ui-scale.ts (whole file); src/ui/boot-scale.ts; src/main.ts first import
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`ui-scale.ts` is the family's file, copied as it is. `boot-scale.ts` is the entry's first import, so `bootScale()` runs before anything else of the window; in a browser tab it applies the saved size as CSS zoom, and in the desktop app it leaves the size to the shell, which has already set the page zoom while the page loaded. FormCite had no interface scale of its own, so there is nothing to carry over.
+
+### src/ui/interface-size.ts, src/ui/preferences.ts, src/ui/app.ts, src/ui/menus.ts · Interface size in Preferences, the View menu and the keys
+- refers-to: src/ui/interface-size.ts :: SCALE_ROWS, mountInterfaceSize, bindScaleKeys; src/ui/preferences.ts :: shell Appearance, mountPreferences; src/ui/app.ts :: view.zoom-in, view.zoom-out, view.actual-size, bindScaleKeys; src/ui/menus.ts :: ENTRIES, MENUS View
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Preferences, Appearance has an Interface size group: a list with 75, 90, 100, 110, 125 and 150% and Custom, and a custom value from 50 to 200% that is always shown (it holds the current size), so choosing Custom makes nothing appear. Both follow `formai:ui-scale`, so a change from the menu or the keys shows at once. View has Zoom In, Zoom Out and Actual Size, as commands in the window's menus and the native menu bar. Ctrl or Cmd with + - 0 go through `scaleChord` from a window listener added after the paper reader's: the reader already uses those keys to zoom the open PDF and marks them handled, so inside the reader they keep zooming the page and everywhere else they change the interface size. For that reason the menu items carry no accelerator: a native one would take the keys before the reader could. The window is English only, so there is no language table to extend.
+
+### src/styles/themes.css, src/ui/themes.ts, index.html, public/splash/index.html · 26 themes, FORM-DARK, a true black AMOLED and readable text on the accent
+- refers-to: src/styles/themes.css :: amoled, form-dark, dusk, fjord, aurora, blossom; src/ui/themes.ts :: DARK_THEMES, LIGHT_THEMES, NEW_LOOK, accentInk, OLED, readLook; src/engine/preferences.ts :: readAppearance, applyAppearance; src/styles/tokens.css :: --accent-contrast; connections.css, preferences.css, shell.css, reader.css, review.css :: accent-filled rules; index.html boot script; public/splash/index.html
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+FormCite offers 26 themes, 19 dark and 7 light, counted as the pickers show them. Its own extras stay: its two Default themes (now labelled FormCite, ids unchanged), Night, its Graphite (GitHub's colours under FormCite's name) and the light High contrast. The family set fills the rest: FORM-DARK (FormPortal's AMOLED under that name, which is what FormCite's AMOLED was), AMOLED Black, Studio, Midnight, Forest, Ember, Violet, Slate, Mono, Ocean, Rose, Terminal, High contrast, Dusk, Fjord and Aurora; Paper, Sand, Sage, Mist and Blossom. Themes FormCite already had under a family name keep FormCite's values, mapped onto its four surfaces (`--ground` the family's first background, `--surface` and `--surface-2` the second and third, `--sheet` between); the new ones are mapped the same way. Cocoa is the family theme left out to stay at 26. AMOLED Black is now black on every surface (ground, sheet, surface, surface-2), with its borders carrying the shapes; FORM-DARK keeps the raised greys. Both set `data-oled`, which brightens hover and active.
+
+New people get FORM-DARK in dark mode and the accent #ff7f66, FormCite's hue in the family's list. The engine decides that once (`look_store.settle`, see the backend log) and the page's boot script, `readAppearance` and `readLook` only fall back to the new defaults when nothing at all is saved; where `formcite.theme` exists the old fallbacks (System, Default, the old accent) still apply, so a saved choice never changes. Text on accent-filled controls (primary buttons, the Add button, the active Preferences tab, the Connections count, the PDF button, the review button) uses `--accent-contrast`, black or white from `accentInk()` by contrast, set by the boot script and `applyAppearance` whenever an accent is chosen; with no accent chosen it is the old `--on-accent`. `--accent-ink` was already FormCite's accent-tinted text colour, so the readable colour has the other name. The danger-filled controls keep `--text-on-accent`. The splash knows the new themes and opens in FORM-DARK when it has nothing saved.
+
+### src/ui/app.ts SHELL .fc-sb-head, src/styles/shell.css · the side panel header names the maker
+- refers-to: src/ui/app.ts :: SHELL .fc-sb-head, .fc-brand-text, .fc-brand-by; src/styles/shell.css :: .fc-brand-text, .fc-brand-by
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+The side panel's header, the one Home opens beside, carries the family's header after FormDeck's `fd-home-brand`: the FormCite icon, the name and "by nodemode.ai" (marked `translate="no"`). The two words stack in the header's existing middle column, so the version and engine dot keep their column and the header keeps its height; on a Mac with the traffic lights inset there is still room for both lines. About already shows `FormCite <version>` from `version.ts`.
+
+### src/ui/interface-size.ts :: SCALE_ROWS · the Interface size note wraps
+- refers-to: src/ui/interface-size.ts :: SCALE_ROWS
+- kind: fix
+- logged: v0.18.0 · 2026-12-10
+
+The note under Interface size used `fc-pr-hint`, which is one line with an ellipsis, so at 150% and at 75% its second half was cut off (seen in Chrome at 1440 by 900). It is now an `fc-pr-note`, the paragraph style Preferences uses for longer notes, which keeps two lines of room, and it names Cmd on a Mac and Ctrl elsewhere.

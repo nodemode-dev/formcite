@@ -11,11 +11,11 @@ import './styles/terminal.css';
 export const DOCK_KEY = 'formcite.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 380, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 520 };
 const RIGHT_FROM = 980;
-export type OwnKind = 'antigravity';
-const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity'];
-const PROGRAMS: Array<DockProgram | OwnKind> = ['claude', 'codex', 'cursor', 'antigravity'];
+export type OwnKind = 'antigravity' | 'grok';
+const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
+const PROGRAMS: Array<DockProgram | OwnKind> = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
 
-export interface DockHandle { toggle(): void; open(): void; close(): void }
+export interface DockHandle { toggle(): void; open(): void; close(): void; install(kind: string): void }
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const headers: Record<string, string> = body === undefined ? keyHeaders() : { 'content-type': 'application/json', ...keyHeaders() };
@@ -96,7 +96,7 @@ export function formciteDock(): DockAdapter<OwnKind> {
     },
     isDockChord: (e) => mod(e) && !e.altKey && !e.shiftKey && (e.code === 'Backquote' || e.code === 'KeyJ'),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
     classes: { iconButton: 'fc-dock-ibtn', button: 'fc-btn', primaryButton: 'is-primary', input: 'fc-dock-input', select: 'fc-dock-input', note: 'fc-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -130,6 +130,7 @@ export function formciteDock(): DockAdapter<OwnKind> {
         return socketChannel(new WebSocket(`${proto}//${location.host}/api/terminal/${encodeURIComponent(id)}/stream?ticket=${encodeURIComponent(ticket)}`));
       },
     },
+    install: async (kind, o) => record(await call<EngineTerminal>('/agents/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async () => {
       let said: Said;
       try { said = await call<Said>('/agent/status'); } catch { return null; }
@@ -151,5 +152,6 @@ export function mountDock(host: HTMLElement): DockHandle {
     toggle: () => dock.toggle(),
     open: () => { if (!dock.isOpen()) dock.toggle(true); },
     close: () => { if (dock.isOpen()) dock.toggle(false); },
+    install: (kind) => { void dock.install(kind); },
   };
 }

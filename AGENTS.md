@@ -2,7 +2,7 @@
 
 Instructions for coding agents working on this repository. `CLAUDE.md` is the authority and `.claude/skills/formcite-harness/SKILL.md` carries the full map: the repo layout, commands, ports, the rules of the build and the hand-back. Read both before a first change.
 
-FormCite is a local-first personal research library (Python and FastAPI engine in `backend/`, vanilla TypeScript and Vite window in `frontend/`, Tauri 2 shell in `src-tauri/`), GPL-3.0-only. It is a scaffold.
+FormCite is a local-first personal research library (Python and FastAPI engine in `backend/`, vanilla TypeScript and Vite window in `frontend/`, Tauri 2 shell in `src-tauri/`), GPL-3.0-only. It is built and released for macOS, Windows and Linux.
 
 ## Two skills
 

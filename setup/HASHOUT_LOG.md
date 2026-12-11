@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.17.0
+Current build version: v0.18.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -490,3 +490,10 @@ The frozen engine's OpenSSL looks for trusted roots in `/usr/lib/ssl`, the folde
 - logged: v0.17.0 · 2026-12-09
 
 The code was exported, so the window's dev server and everything it started held it in their environment. It is now a plain shell variable given only to the engine's subshell, and a `FORMCITE_LAUNCH_CODE` inherited from the person's shell is dropped. `setup/boot_all.bat` still sets it for both windows and makes it with `Get-Random`, which is not a secure generator (left for the owner). A code is made only when stdout and stderr are a terminal, so a run logging to a file prints no address that could be claimed. `boot_backend` runs uvicorn with `--reload`: the reloader keeps the code in its environment and each reload starts a worker that may be claimed again (left for the owner).
+
+### agents.py :: run_claude · claude mcp calls go through the family finder on Windows
+- refers-to: setup/agents.py :: run_claude, install_claude, check
+- kind: security
+- logged: v0.18.0 · 2026-12-10
+
+On Windows `claude` is often an npm `.cmd` shim, and a batch file handed to `subprocess.run` is read by cmd.exe with the launcher path and server words unchecked. `run_claude` gives the words to the backend's `agent_lookup.start_argv` (finder 1.2.0) first: a shim starts its node script directly, and any other batch file passes cmd.exe only with words it keeps unchanged, a spaced path by its short name. On macOS and Linux the words run as before.

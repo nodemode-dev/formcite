@@ -10,7 +10,10 @@ export interface ShellHooks {
   preferences(): void;
   toggleDock(): void;
   toggleMenusInWindow(): void;
+  install(kind: string): void;
 }
+
+export const INSTALL_COMMANDS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
 
 export const SHELL_COMMANDS = {
   home: 'app.home',
@@ -24,6 +27,7 @@ export function registerShellCommands(commands: CommandRegistry, hooks: ShellHoo
   commands.register({ id: SHELL_COMMANDS.preferences, title: 'Preferences...', keys: 'Mod+,', run: () => hooks.preferences() });
   commands.register({ id: SHELL_COMMANDS.dock, title: 'Agent Dock', run: () => hooks.toggleDock() });
   commands.register({ id: SHELL_COMMANDS.menusInWindow, title: 'Menus in Window', run: () => hooks.toggleMenusInWindow() });
+  for (const [kind, name] of INSTALL_COMMANDS) commands.register({ id: `agents.install.${kind}`, title: `Install ${name}`, run: () => hooks.install(kind) });
 }
 
 export function matchesKeys(e: KeyboardEvent, keys: string): boolean {

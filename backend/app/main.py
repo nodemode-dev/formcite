@@ -42,6 +42,7 @@ def _clear_discovery() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    look_store.settle()
     _write_discovery()
     agent_key.issue()
     window_key.announce(f"http://127.0.0.1:{config.port()}")
