@@ -321,3 +321,12 @@ Copied from the family reference (FormVis 2.10.1), with `FORMCITE_BUNDLED_WAYLAN
 - logged: v0.18.0 · 2026-12-10
 
 Copied from the family reference. Run as an AppImage, the shell writes `~/.local/share/applications/ai.nodemode.formcite.desktop` (or under `XDG_DATA_HOME`) with the AppImage's path, copies its icons into the person's hicolor theme and keeps the entry pointing at the AppImage when the file moves; `desktop-entry-off` in the config folder turns it off. `sync` runs first in `setup`, after `system_wayland` has restarted the process if it had to, so it writes once. deb and rpm install their own entry and are not inside an AppImage, so nothing happens there. The two commands are registered on every system and allowed in the capability; off Linux they answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`, so the window needs no platform test. Categories `Office;Education;Science;`, the comment is the catalogue summary. Not run here: a real desktop session.
+
+## src/ui_scale.rs, src/main.rs · interface size as the window's page zoom {#ui-scale}
+
+### src/ui_scale.rs · apply, ui_scale_get, ui_scale_set
+- refers-to: src/ui_scale.rs (whole file); src/main.rs :: open_main on_page_load, invoke_handler; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-ui-scale-get, allow-ui-scale-set, core:webview:allow-set-webview-zoom
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+Copied from the family reference. The interface size is the web view's own page zoom, so text stays sharp and each monitor's system scaling still applies on top. It is kept in `ui-scale.json` in the config folder, not in the page's storage: the window's origin is `127.0.0.1` on a port that changes every launch, so its `localStorage` does not last. `apply` runs from the main window's `on_page_load` (before the traffic-light placement already there), so a launch or a reload never paints at the wrong size first. The two commands are allowed in the capability, with the core permission for `set_webview_zoom`.

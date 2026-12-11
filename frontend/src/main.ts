@@ -1,3 +1,4 @@
+import './ui/boot-scale';
 import { createEngine } from './engine';
 import { activateAll } from './extensions/registry';
 import { mountApp } from './ui/app';

@@ -819,3 +819,10 @@ The adapter gives the dock module's `install(kind, {cols, rows})`, which posts t
 - logged: v0.18.0 · 2026-12-10
 
 At start, once the window key is in, the window asks the shell `desktop_entry_status` (nothing outside the desktop app). When the AppImage has just added its entry (`added`), one notice says so in the app's own toast, held until dismissed, with a Remove button placed the way the titles notice places its button, which calls `desktop_entry_set(false)` and says whether that worked. Preferences, General has "Add to the applications menu (AppImage)", hidden unless the shell says it runs as an AppImage; the answer arrives while the dialog is still closed, so the row never appears under the person's eyes.
+
+### src/ui/ui-scale.ts, src/ui/boot-scale.ts, src/main.ts · interface size engine
+- refers-to: src/ui/ui-scale.ts (whole file); src/ui/boot-scale.ts; src/main.ts first import
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`ui-scale.ts` is the family's file, copied as it is. `boot-scale.ts` is the entry's first import, so `bootScale()` runs before anything else of the window; in a browser tab it applies the saved size as CSS zoom, and in the desktop app it leaves the size to the shell, which has already set the page zoom while the page loaded. FormCite had no interface scale of its own, so there is nothing to carry over.
