@@ -10,7 +10,7 @@ from app.core import config
 from app.service import auth, store
 from app.services import agent_lookup, terminal
 
-CONTRACT = "2.2.1"
+CONTRACT = "2.3.0"
 CACHE_SECONDS = 30
 CHECK_WAIT = 15.0
 SHELL_WAIT = 10.0

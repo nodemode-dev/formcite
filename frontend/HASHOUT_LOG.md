@@ -798,3 +798,10 @@ Measured with seven collections created through a write token at 4x CPU throttli
 - logged: v0.17.0 · 2026-12-09
 
 A `consent.ask` run from the command bridge is not a window command: the loop hands it to `askPerson` and goes on polling, so a waiting question never holds up other runs. The dock's question shows it (Always reads "for any outside agent, until FormCite restarts", since it covers one tool for everyone); the choice is posted back as the run's result, an offer the engine did not make is sent as deny, and the question is withdrawn when it expires. The window no longer asks for its key with no launch code: that path is gone from the engine too. Since reads under `/api` need the key, the window keeps it in its own `sessionStorage` (this tab only, gone when the tab closes) and checks it with `GET /api/window/look` after a reload, so a reload keeps working while the same engine runs.
+
+### src/dock/ · the shared dock module 2.3.0
+- refers-to: src/dock/ (whole folder, MANIFEST.json and CONTRACT.md included); backend app/services/agent_programs.py :: CONTRACT
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`src/dock/` is the family's dock module 2.3.0, every file copied as it is and checked against its `MANIFEST.json` (15 of 15 SHA-256 equal, no file extra or missing). 2.3.0 adds Grok to the module's list of kinds, an Install button in the More agents menu and in Claude Code's not-installed note for an adapter that gives `install`, and Claude Code as the tab the dock opens on when no tab is open. An adapter written for 2.2.x compiles and behaves as before apart from the first tab, so this commit changes nothing in `dock-adapter.ts`; Grok and the install buttons come with their own commits. The engine reports contract 2.3.0 from `agent_programs.CONTRACT`. FormCite keeps no dock hash table of its own: the manifest is the check.
