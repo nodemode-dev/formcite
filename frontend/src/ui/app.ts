@@ -122,6 +122,7 @@ export function mountApp(engine: Engine): void {
     home: () => openView('home'),
     preferences: () => openPreferences(),
     toggleDock: () => dock.toggle(),
+    install: (kind) => dock.install(kind),
     toggleMenusInWindow: () => {
       if (!desktopMac()) return;
       const next = !shellPref('menusInWindow');

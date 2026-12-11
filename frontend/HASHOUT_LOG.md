@@ -805,3 +805,10 @@ A `consent.ask` run from the command bridge is not a window command: the loop ha
 - logged: v0.18.0 · 2026-12-10
 
 `src/dock/` is the family's dock module 2.3.0, every file copied as it is and checked against its `MANIFEST.json` (15 of 15 SHA-256 equal, no file extra or missing). 2.3.0 adds Grok to the module's list of kinds, an Install button in the More agents menu and in Claude Code's not-installed note for an adapter that gives `install`, and Claude Code as the tab the dock opens on when no tab is open. An adapter written for 2.2.x compiles and behaves as before apart from the first tab, so this commit changes nothing in `dock-adapter.ts`; Grok and the install buttons come with their own commits. The engine reports contract 2.3.0 from `agent_programs.CONTRACT`. FormCite keeps no dock hash table of its own: the manifest is the check.
+
+### src/dock-adapter.ts :: install, src/engine/commands.ts :: INSTALL_COMMANDS · Install buttons and Install commands
+- refers-to: src/dock-adapter.ts :: formciteDock install, DockHandle.install; src/engine/commands.ts :: INSTALL_COMMANDS, registerShellCommands; src/ui/menus.ts :: ENTRIES, MENUS View; src/ui/app.ts :: registerShellCommands hooks
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+The adapter gives the dock module's `install(kind, {cols, rows})`, which posts to `/api/agents/install` and returns the tab record, so the module shows an Install button in the More agents menu for a program that is missing and in Claude Code's not-installed note. One click runs the install line in a new dock tab. The same five installs are commands (`agents.install.<kind>`, "Install Claude Code" and so on) in View, Install Agent Program, in the window's menus and the native menu bar alike; each calls the module's own `install`, which opens the dock first.

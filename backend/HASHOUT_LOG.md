@@ -1916,3 +1916,10 @@ Claude Code's connection settings were inline JSON on its command line (`--mcp-c
 - logged: v0.18.0 · 2026-12-10
 
 A shell tab on Windows starts the person's own shell, `COMSPEC` when it names a file that is there (quotes around it are taken off), PowerShell when it does not, and `cmd.exe` last, with no words of the app's on its command line. The working folder is given to the process as its folder (`cwd`), never as a `cd` word, so a folder with a space, `&` or `%` in its path reaches the shell unchanged. The program tabs go through `agent_lookup.start_argv` instead.
+
+### app/services/agent_programs.py :: install_tab, app/routers/dock.py :: install_agent · the dock's Install buttons
+- refers-to: app/services/agent_programs.py :: install_tab, _forget_when_done; app/routers/dock.py :: InstallBody, install_agent
+- kind: explainer
+- logged: v0.18.0 · 2026-12-10
+
+`POST /api/agents/install {kind, cols, rows}` (window key only) opens a shell tab titled "Install <Program>" that runs the maker's own install line for this system from the finder's table, as `agent_lookup.install_argv` gives it: PowerShell with the PowerShell line on Windows, the login shell with `-l -c` elsewhere, so the line is never read by cmd.exe. A kind outside the five is refused, and a kind with no line for this system is answered 400 with a sentence (not 404, which the adapter reads as an old engine). A second click while that install tab runs returns the same tab. When the tab ends, the finder's and the status route's caches are dropped, so the dock's next status call finds the new program and the module opens it.

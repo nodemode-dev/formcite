@@ -315,4 +315,30 @@ def open_program(kind: str, port: int, cols: int, rows: int) -> dict:
     return _launch(kind, port, cols, rows, build, folder, TITLES[kind], path, own)
 
 
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive and terminal.SESSIONS.get(session.id) is session:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int, rows: int) -> dict:
+    if kind not in KINDS:
+        raise ValueError(f"No agent program called {kind}")
+    argv = agent_lookup.install_argv(kind, terminal.base_env())
+    if not argv:
+        raise LookupError(f"FormCite has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    with _open_lock:
+        running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+        if running is not None:
+            return running.describe()
+        session = terminal.open_session(str(Path.home()), cols, rows, title, argv, terminal.base_env(), "shell")
+    _forget_when_done(session)
+    return session.describe() | {"install": agent_lookup.install(kind)}
+
+
 atexit.register(_leave)
