@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.17.0
+Current build version: v0.18.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
