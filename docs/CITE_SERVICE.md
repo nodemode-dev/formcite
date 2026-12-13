@@ -1,6 +1,6 @@
 # The cite service
 
-The cite service is FormCite's local HTTP API for other programs on the same computer: the Form family apps (FormTxt first, then FormCel, form.md, FormSubstrate, FormPDF) and a person's own agents. It lets them search the library, read items, collections, tags and attachments, and list citation styles, without the FormCite window.
+The cite service is FormCite's local HTTP API for other programs on the same computer: the Form family apps (FormTxt first, then FormCel, form.md, FormSubstrate, FormPDF, and FormAT from its 0.41.0, which pairs as host `format` and uses search, items, cite, bibliography, add by identifier and the two collection routes a write token may call) and a person's own agents. It lets them search the library, read items, collections, tags and attachments, and list citation styles, without the FormCite window.
 
 Nothing is answered without a service token a person approved. The engine listens on this computer only (`127.0.0.1`), and that does not change.
 
