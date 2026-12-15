@@ -14,9 +14,10 @@ DARK = ("form-dark", "default", "studio", "night", "graphite", "midnight", "fore
         "amoled", "contrast", "dusk", "fjord", "aurora")
 LIGHT = ("default", "paper", "sand", "sage", "mist", "blossom", "contrast")
 TITLE_FIELDS = ("fixed", "grow")
-CHOICES: dict[str, tuple[str, ...]] = {"home": ("launch", "off"), "menus": ("bar", "window"), "dock": ("shown", "hidden")}
+CHOICES: dict[str, tuple[str, ...]] = {"home": ("launch", "off"), "titlebar": ("own", "desktop"), "dock": ("shown", "hidden")}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed", "home": "launch", "menus": "bar", "dock": "hidden"}
+DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed", "home": "launch", "titlebar": "own", "dock": "hidden"}
+KEPT = ("providers", "assistant")
 NEW_USER: dict[str, str] = DEFAULTS | {"mode": "dark", "dark": "form-dark", "accent": "#ff7f66"}
 
 _LOCK = threading.Lock()
@@ -90,13 +91,31 @@ def state() -> dict[str, Any]:
     return out
 
 
+def _kept(raw: dict[str, Any] | None) -> dict[str, Any]:
+    return {k: raw[k] for k in KEPT if raw is not None and isinstance(raw.get(k), dict)}
+
+
 def update(patch: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
-        current = {k: v for k, v in state().items() if k in DEFAULTS}
+        current: dict[str, Any] = {k: v for k, v in state().items() if k in DEFAULTS}
         for key in DEFAULTS:
             if key in patch:
                 value = _clean(key, patch[key])
                 if value is not None:
                     current[key] = value
-        _write(current)
+        _write(current | _kept(_read()))
     return state()
+
+
+def kept(key: str) -> dict[str, Any]:
+    raw = _read()
+    value = raw.get(key) if raw is not None else None
+    return value if isinstance(value, dict) else {}
+
+
+def keep(key: str, value: dict[str, Any]) -> None:
+    if key not in KEPT:
+        raise ValueError(f"{key} is not kept in {FILE_NAME}")
+    with _LOCK:
+        current: dict[str, Any] = {k: v for k, v in state().items() if k in DEFAULTS}
+        _write(current | _kept(_read()) | {key: value})

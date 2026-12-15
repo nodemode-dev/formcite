@@ -3,4 +3,5 @@ uvicorn[standard]
 pypdf
 tzdata
 certifi
+cryptography
 ptyprocess
