@@ -1,12 +1,12 @@
 import type { Engine } from '../engine';
 import { api } from '../io/api';
-import { chooseTheme, currentAppearance } from '../engine/preferences';
+import { chooseTheme, currentAppearance, shellPref } from '../engine/preferences';
 import { detailApi } from '../io/detail';
 import { VERSION } from '../version';
 import { isMac } from './dom';
 import { openPaper } from './reader';
 import { anyDialogOpen, MenuBar, PopupMenu, type MenuDef, type MenuItem, type MenuSource } from './menu';
-import { inTauri, isMacShell, menusInWindow, NativeMenus, wantsNativeMenus } from './native-menu';
+import { inTauri, isLinuxShell, NativeMenus, wantsNativeMenus } from './native-menu';
 import { toast } from './toast';
 import '../styles/menu.css';
 
@@ -32,7 +32,7 @@ const ENTRIES: Record<string, Entry> = {
   'view.trash': { label: 'Trash', keys: 'Mod+3' },
   'view.connections': { label: 'Connections', keys: 'Mod+4' },
   'view.dock': { label: 'Agent Dock', keys: 'Mod+J' },
-  'view.menus-in-window': { label: 'Menus in Window' },
+  'view.desktop-titlebar': { label: "Use the Desktop's Titlebar" },
   'view.zoom-in': { label: 'Zoom In' },
   'view.zoom-out': { label: 'Zoom Out' },
   'view.actual-size': { label: 'Actual Size' },
@@ -64,7 +64,7 @@ const APP_MENU: MenuItem[] = ['app.home', 'app.preferences'];
 export const MENUS: MenuDef[] = [
   { label: 'File', items: ['library.add', 'library.import', 'library.export', '-', 'collection.new', '-', 'app.home'] },
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-all', '-', 'edit.find'] },
-  { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, '-', 'view.zoom-in', 'view.zoom-out', 'view.actual-size', '-', 'view.dock', { label: 'Install Agent Program', items: ['agents.install.claude', 'agents.install.codex', 'agents.install.opencode', 'agents.install.grok', 'agents.install.cursor', 'agents.install.antigravity', 'agents.install.ollama'] }, 'view.menus-in-window'] },
+  { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, '-', 'view.zoom-in', 'view.zoom-out', 'view.actual-size', '-', 'view.dock', { label: 'Install Agent Program', items: ['agents.install.claude', 'agents.install.codex', 'agents.install.opencode', 'agents.install.grok', 'agents.install.cursor', 'agents.install.antigravity', 'agents.install.ollama'] }, 'view.desktop-titlebar'] },
   { label: 'Library', items: ['item.view', 'item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash', '-', 'connections.refresh'] },
   { label: 'Window', items: ['window.minimize', 'window.zoom', 'window.fullscreen', '-', 'window.close'] },
   { label: 'Help', items: ['help.about'] },
@@ -118,11 +118,11 @@ const BUILT_IN: Record<string, { has(): boolean; run(): void; enabled?(): boolea
 
 function makeSource(run: (id: string) => void, isEnabled?: (id: string) => boolean): MenuSource {
   return {
-    has: (id) => id in ENTRIES && (BUILT_IN[id] ? BUILT_IN[id].has() : id === 'view.menus-in-window' ? isMacShell() : true),
+    has: (id) => id in ENTRIES && (BUILT_IN[id] ? BUILT_IN[id].has() : id === 'view.desktop-titlebar' ? isLinuxShell() : true),
     label: (id) => ENTRIES[id]?.label ?? id,
     keys: (id) => ENTRIES[id]?.keys,
     enabled: (id) => { const b = BUILT_IN[id]; if (b) return b.enabled ? b.enabled() : true; if ((ITEM_COMMANDS as readonly string[]).includes(id) && !bound?.library.selected) return false; return isEnabled ? isEnabled(id) : true; },
-    checked: (id) => (id === 'view.menus-in-window' ? menusInWindow() : BUILT_IN[id]?.checked?.()),
+    checked: (id) => (id === 'view.desktop-titlebar' ? shellPref('desktopTitlebar') : BUILT_IN[id]?.checked?.()),
     run: (id) => { const b = BUILT_IN[id]; if (b) b.run(); else run(id); },
   };
 }

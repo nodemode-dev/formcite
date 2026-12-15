@@ -1,6 +1,6 @@
 import type { Engine } from '../engine';
 import {
-  LOG_ROWS, chooseAccent, chooseTheme, currentAppearance, describeEntry, desktopMac, onShellPref, prefs, setShellPref, shellPref, themeOptions, validContact,
+  LOG_ROWS, chooseAccent, chooseTheme, currentAppearance, describeEntry, desktopLinux, onShellPref, prefs, setShellPref, shellPref, themeOptions, validContact,
   type ShellPref,
 } from '../engine/preferences';
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
@@ -78,9 +78,9 @@ function shell(withMenus: boolean): string {
       <div class="fc-pr-libs" data-role="libs"><p class="fc-pr-empty" data-role="libs-empty"></p></div>
       <form class="fc-pr-row" data-role="lib-form"><input class="fc-pr-input" type="text" name="name" placeholder="New library name" aria-label="New library name" autocomplete="off"><button type="submit" class="fc-btn">Create</button></form>
       <p class="fc-pr-error" data-role="lib-error" role="alert"></p>`) },
-    ...(withMenus ? [{ id: 'menus', label: 'Menus', body: group('Menu bar', `
-      <div class="fc-pr-row" data-row="menus"><div class="fc-pr-text"><span class="fc-pr-label">Menus in Window</span><span class="fc-pr-hint">Takes effect at the next start.</span></div>${SWITCH}</div>
-      <p class="fc-pr-note">Off puts FormCite's menus in the macOS menu bar at the top of the screen. On keeps them in a bar inside the window, as on Linux and Windows.</p>`) }] : []),
+    ...(withMenus ? [{ id: 'menus', label: 'Titlebar', body: group('Window frame', `
+      <div class="fc-pr-row" data-row="menus"><div class="fc-pr-text"><span class="fc-pr-label">Use the desktop's titlebar</span><span class="fc-pr-hint">Also View, Use the Desktop's Titlebar.</span></div>${SWITCH}</div>
+      <p class="fc-pr-note">Off draws FormCite's own titlebar, with the menus in it. On gives the window your desktop's titlebar, and the menus move to a row of their own under it.</p>`) }] : []),
     { id: 'agents', label: 'Agents', body: group('Dock', `
       <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the agent button at the top right, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
       <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
@@ -277,7 +277,7 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
 }
 
 function mountShellSwitches(root: HTMLElement): void {
-  const rows: Array<[string, ShellPref]> = [['home', 'homeAtLaunch'], ['menus', 'menusInWindow'], ['dock', 'dockShown']];
+  const rows: Array<[string, ShellPref]> = [['home', 'homeAtLaunch'], ['menus', 'desktopTitlebar'], ['dock', 'dockShown']];
   const boxes = new Map<ShellPref, HTMLInputElement>();
   for (const [row, pref] of rows) {
     const box = root.querySelector<HTMLInputElement>(`[data-row="${row}"] input`);
@@ -302,7 +302,7 @@ function mountShellSwitches(root: HTMLElement): void {
 
 export function mountPreferences(engine: Engine): void {
   if (dialog) return;
-  const scrim = el(shell(desktopMac()));
+  const scrim = el(shell(desktopLinux()));
   (document.getElementById('overlay-root') ?? document.body).append(scrim);
   const root = q<HTMLElement>(scrim, '.fc-pr');
   const providers = mountProviderPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="providers"]'));

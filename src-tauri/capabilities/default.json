@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The window shows the page the engine serves on 127.0.0.1 (or the dev server on localhost), a remote origin to Tauri, so the capability lists those addresses and every app command has an allow permission.",
+  "description": "The window shows the page the engine serves on 127.0.0.1 (or the dev server on localhost), a remote origin to Tauri, so the capability lists those addresses and every app command has an allow permission. On Windows and Linux the page draws FormCite's own titlebar, so it also drags, resizes, minimizes, maximizes and closes the window, reads whether it is maximized, and turns the system frame on or off for Linux's desktop-titlebar setting.",
   "windows": ["splash", "main"],
   "remote": { "urls": ["http://127.0.0.1:*", "http://localhost:*"] },
   "permissions": [
@@ -13,6 +13,7 @@
     "core:window:allow-is-maximized",
     "core:window:allow-close",
     "core:window:allow-start-dragging",
+    "core:window:allow-start-resize-dragging",
     "core:window:allow-set-decorations",
     "core:window:allow-set-title",
     "allow-set-window-title",

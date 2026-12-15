@@ -137,7 +137,7 @@ export function mountParity(engine: Engine): void {
   describeCommand('appearance.accent', { args: { color: { type: 'string', required: true, description: 'A color as #rrggbb.' } }, group: 'prefs' });
   describeCommand('prefs.home-at-launch', { args: { on: { type: 'boolean', required: true } }, group: 'prefs' });
   describeCommand('prefs.title-field', { args: { mode: { type: 'string', required: true, enum: ['grow', 'fixed'] } }, group: 'prefs' });
-  describeCommand('view.menus-in-window', { group: 'prefs' });
+  describeCommand('view.desktop-titlebar', { group: 'prefs' });
   describeCommand('library.use', { args: { name: { type: 'string', required: true } }, group: 'library', write: true, settle: 800 });
   describeCommand('library.add', { group: 'library' });
   describeCommand('library.import', { group: 'library' });
