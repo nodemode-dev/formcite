@@ -26,7 +26,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -327,6 +329,14 @@ class MainActivity : AppCompatActivity() {
                 file.delete()
                 done(token, "")
             }
+        }
+
+        @JavascriptInterface
+        fun immersive(token: String, on: Boolean) = onOurs(token) {
+            val bars = WindowCompat.getInsetsController(window, root)
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (on) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+            done(token, if (on) "on" else "off")
         }
 
         @JavascriptInterface

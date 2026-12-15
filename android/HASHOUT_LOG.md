@@ -32,11 +32,15 @@ Chaquopy extracts the data files of a package when it is imported, and Starlette
 
 ## 5. Provider keys are sealed with a Keystore key · _v0.19.0 (Files.kt Secrets; providers.use_secrets_key)
 
-Android has no keychain FormCite can use from Python. A 32-byte data key is made once, wrapped with an AES-GCM key held in the Android Keystore (`formcite-provider-keys`), and kept wrapped in `files/FormCite/provider-keys.wrapped`. The app unwraps it at each start and hands it to the engine, which seals the provider keys with it into `provider-keys.sealed` (mode 0600). The keys survive restarts and are never kept only in memory.
+Android has no keychain FormCite can use from Python. A 32-byte data key is made once, wrapped with an AES-GCM key held in the Android Keystore (`formcite-provider-keys`), and kept wrapped in `files/FormCite/provider-keys.wrapped`. The app unwraps it at each start and hands it to the engine, which seals the provider keys with it into `provider-keys.sealed` (mode 0600). The keys survive restarts and are never kept only in memory. A new data key is made only when no wrapped file exists; if the file exists and the Keystore key is gone or cannot open it, `Secrets.key` throws, the engine start fails with that plain message, and nothing is overwritten.
 
 ## 6. Shared files are imported as they arrive · _v0.19.0 (MainActivity.take; Files.bringIn, bringText; frontend ui/android.ts)
 
-A file shared or opened from another app is copied into `files/FormCite/Inbox` with its own name (a missing ending is taken from its MIME type, else `.txt`, which the engine sniffs), and shared text becomes `Shared.txt`. The paths go to `window.__formciteOpen`, which imports each through `POST /api/library/import` with the path, so the engine picks the format by ending or by its first bytes. Files over 20 MB are refused.
+A file shared or opened from another app is copied into `files/FormCite/Inbox` with its own name (a missing ending is taken from its MIME type, else `.txt`, which the engine sniffs), and shared text becomes `Shared.txt`. The paths go to `window.__formciteOpen`, which imports each through `POST /api/library/import` with the path, so the engine picks the format by ending or by its first bytes. Only `content:` URIs are taken (the VIEW filter lists no `file:` scheme, and `bringIn` checks again), and the copy stops at 20 MB, so a larger file is refused without being read whole.
+
+## 8. The Window menu on Android · _v0.19.0 (frontend ui/menus.ts MENUS Window; MainActivity.Bridge.immersive)
+
+Minimize, Zoom and Close are Tauri's and mean nothing in an Android activity, so the Window menu there holds Enter Full Screen (the system bars hidden, shown again by a swipe) and Agent Dock, and the menu itself always shows.
 
 ## 7. Termux and EngineProvider are the family's files · _v0.19.0 (Termux.kt, EngineProvider.kt)
 
