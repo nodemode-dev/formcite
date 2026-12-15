@@ -110,7 +110,7 @@ export function mountApp(engine: Engine): void {
   bindConnections(engine, host);
   const at = (name: string): HTMLElement => q<HTMLElement>(host, `[data-mount="${name}"]`);
   const openView = (view: string): void => { nav.querySelector<HTMLButtonElement>(`.fc-nav-item[data-view="${view}"]`)?.click(); };
-  const dock = mountDock(q<HTMLElement>(host, '.fc-app'));
+  const dock = mountDock(q<HTMLElement>(host, '.fc-app'), engine);
   const root = document.documentElement;
   const dockOpen = (): boolean => root.getAttribute('data-ft-dock') === 'open';
   if (shellPref('dockShown') !== dockOpen()) { if (shellPref('dockShown')) dock.open(); else dock.close(); }

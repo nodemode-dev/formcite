@@ -13,7 +13,7 @@ export interface ShellHooks {
   install(kind: string): void;
 }
 
-export const INSTALL_COMMANDS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+export const INSTALL_COMMANDS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
 
 export const SHELL_COMMANDS = {
   home: 'app.home',
