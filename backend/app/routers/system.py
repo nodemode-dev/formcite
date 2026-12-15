@@ -19,7 +19,7 @@ class Exchange(BaseModel):
 
 @router.get("/health")
 def health() -> dict:
-    return {"status": "ok", "app": config.APP_NAME, "version": config.VERSION, "window": window_key.mode()}
+    return {"status": "ok", "app": config.APP_NAME, "version": config.VERSION, "window": window_key.mode(), "platform": "android" if config.on_android() else "desktop"}
 
 
 @router.post("/window/key")
