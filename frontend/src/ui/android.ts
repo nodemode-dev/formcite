@@ -8,6 +8,7 @@ interface Bridge {
   termuxAllow(token: string): void;
   termuxCheck(token: string): void;
   termuxRun(token: string, id: string): void;
+  immersive(token: string, on: boolean): void;
 }
 export interface TermuxState { installed: boolean; permitted: boolean; answered: boolean; agents: Array<{ id: string; program: string; label: string }>; steps: string[]; note: string }
 interface Imported { added?: string[]; skipped?: unknown[]; failed?: unknown[] }
@@ -37,7 +38,13 @@ function ask(run: (b: Bridge, token: string) => void): Promise<string> {
   });
 }
 
-export const saveOnDevice = (name: string, mime: string, text: string): Promise<string> => ask((b, t) => b.saveText(t, name, mime, text));
+let full = false;
+export const immersive = (): boolean => full;
+export async function setImmersive(on: boolean): Promise<void> {
+  full = (await ask((b, t) => b.immersive(t, on))) === 'on';
+}
+
+export const saveOnDevice =(name: string, mime: string, text: string): Promise<string> => ask((b, t) => b.saveText(t, name, mime, text));
 export const termuxAllow = (): Promise<string> => ask((b, t) => b.termuxAllow(t));
 export const termuxRun = async (id: string): Promise<boolean> => (await ask((b, t) => b.termuxRun(t, id))) === 'ok';
 

@@ -7,7 +7,7 @@ import { isMac } from './dom';
 import { openPaper } from './reader';
 import { anyDialogOpen, MenuBar, PopupMenu, type MenuDef, type MenuItem, type MenuSource } from './menu';
 import { inTauri, isLinuxShell, NativeMenus, wantsNativeMenus } from './native-menu';
-import { onAndroid } from './android';
+import { immersive, onAndroid, setImmersive } from './android';
 import { toast } from './toast';
 import '../styles/menu.css';
 
@@ -67,7 +67,7 @@ export const MENUS: MenuDef[] = [
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-all', '-', 'edit.find'] },
   { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, '-', 'view.zoom-in', 'view.zoom-out', 'view.actual-size', '-', 'view.dock', { label: 'Install Agent Program', items: ['agents.install.claude', 'agents.install.codex', 'agents.install.opencode', 'agents.install.grok', 'agents.install.cursor', 'agents.install.antigravity', 'agents.install.ollama'] }, 'view.desktop-titlebar'] },
   { label: 'Library', items: ['item.view', 'item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash', '-', 'connections.refresh'] },
-  { label: 'Window', items: ['window.minimize', 'window.zoom', 'window.fullscreen', '-', 'window.close'] },
+  { label: 'Window', items: () => (onAndroid() ? ['window.fullscreen', '-', 'view.dock'] : ['window.minimize', 'window.zoom', 'window.fullscreen', '-', 'window.close']) },
   { label: 'Help', items: ['help.about'] },
 ];
 
@@ -113,7 +113,7 @@ const BUILT_IN: Record<string, { has(): boolean; run(): void; enabled?(): boolea
   'help.about': { has: () => true, run: () => { toast(`FormCite ${VERSION}`); } },
   ...Object.fromEntries(['edit.undo', 'edit.redo', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-all'].map((id) => [id, { has: () => true, run: () => editAction(id), enabled: () => !!field() }])),
   ...Object.fromEntries(['window.minimize', 'window.zoom', 'window.close'].map((id) => [id, { has: inTauri, run: () => windowAction(id) }])),
-  'window.fullscreen': { has: () => false, run: () => undefined },
+  'window.fullscreen': { has: onAndroid, run: () => { void setImmersive(!immersive()); }, checked: () => immersive() },
   ...Object.fromEntries(['system', 'light', 'dark'].map((mode) => [`view.appearance.${mode}`, { has: () => true, enabled: () => !!bound, run: () => { if (bound) chooseTheme(bound, mode); }, checked: () => currentAppearance().theme === mode }])),
 };
 
