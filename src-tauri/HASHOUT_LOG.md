@@ -330,3 +330,10 @@ Copied from the family reference. Run as an AppImage, the shell writes `~/.local
 - logged: v0.18.0 · 2026-12-10
 
 Copied from the family reference. The interface size is the web view's own page zoom, so text stays sharp and each monitor's system scaling still applies on top. It is kept in `ui-scale.json` in the config folder, not in the page's storage: the window's origin is `127.0.0.1` on a port that changes every launch, so its `localStorage` does not last. `apply` runs from the main window's `on_page_load` (before the traffic-light placement already there), so a launch or a reload never paints at the wrong size first. The two commands are allowed in the capability, with the core permission for `set_webview_zoom`.
+
+### src/titlebar.rs · decorated, desktop
+- refers-to: src/titlebar.rs; src/main.rs :: open_main decorations; capabilities/default.json :: core:window:allow-start-resize-dragging
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+Contract C4: the main window has no system frame on Windows and Linux, because the page draws FormCite's own titlebar. Linux's "Use the desktop's titlebar" is read here from `titlebar` in the data folder's `window-look.json`, the file the engine keeps the look in and writes into the page, before the window is built, so the frame never changes after it shows and the page always draws to match. macOS keeps its frame and traffic lights. The page's resize edges need `start-resize-dragging`; the other window permissions were already granted.

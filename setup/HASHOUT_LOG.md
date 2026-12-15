@@ -497,3 +497,17 @@ The code was exported, so the window's dev server and everything it started held
 - logged: v0.18.0 · 2026-12-10
 
 On Windows `claude` is often an npm `.cmd` shim, and a batch file handed to `subprocess.run` is read by cmd.exe with the launcher path and server words unchecked. `run_claude` gives the words to the backend's `agent_lookup.start_argv` (finder 1.2.0) first: a shim starts its node script directly, and any other batch file passes cmd.exe only with words it keeps unchanged, a spaced path by its short name. On macOS and Linux the words run as before.
+
+### build_android, android_wheels.py, notices_android.py · the Android build (contract C5)
+- refers-to: setup/build_android; setup/android_wheels.py :: LOCAL, build; setup/notices_android.py; setup/licence_texts_android/
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+FormPDF's five steps with FormCite's names. `android_wheels.py` also builds FormCite's own `formcite-style` from `native/formcite-style`, as abi3 and with `--locked`, and stops when its version differs from the pin in `backend/requirements_android.txt`. FormCite has no notices generator for the desktop, so `notices_android.py` stands alone: it reads each installed package's licence files from its dist-info, the kept texts in `licence_texts_android/` for the runtime and the shell, and the window's npm packages.
+
+### agents.py :: install_opencode · OpenCode is the fifth client
+- refers-to: setup/agents.py :: CLIENTS, opencode_config, install_opencode, check
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+OpenCode keeps MCP servers in `~/.config/opencode/opencode.json` (or under `XDG_CONFIG_HOME`) as `mcp.servers.[name]` with `type: local` and the command as a list. An entry FormCite did not write is left alone, the file is backed up before a change, and the skill goes to `~/.agents/skills` as for Codex and Cursor.

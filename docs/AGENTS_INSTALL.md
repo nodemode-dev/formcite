@@ -7,8 +7,8 @@
 | Command | What it does |
 | --- | --- |
 | `./formcite agents install --dry-run` | Prints every file it would write or copy and changes nothing |
-| `./formcite agents install` | Registers the server read-only with all four clients |
-| `./formcite agents install codex cursor` | Only the clients named (`claude`, `codex`, `cursor`, `antigravity`) |
+| `./formcite agents install` | Registers the server read-only with all five clients |
+| `./formcite agents install codex cursor` | Only the clients named (`claude`, `codex`, `cursor`, `antigravity`, `opencode`) |
 | `./formcite agents install --allow-write` | Registers `./formcite mcp --allow-write`, so the write tools are listed. Only with this flag |
 | `./formcite agents check` | Reports, per client, whether `formcite` is registered and whether it is read-only or write-enabled, and whether the skill copies are present |
 
@@ -26,6 +26,7 @@ The server command is the absolute path of this checkout's `formcite` launcher (
 | Codex and Cursor skill | `~/.agents/skills/formcite/` | A copy of the skill folder |
 | Cursor | `~/.cursor/mcp.json` | `mcpServers.formcite` = `{"command": ..., "args": ["mcp"]}` |
 | Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers.formcite`, the same shape. An older `~/.gemini/antigravity-cli/mcp_config.json` is reported and left alone |
+| OpenCode | `$XDG_CONFIG_HOME/opencode/opencode.json`, else `~/.config/opencode/opencode.json` | `mcp.servers.formcite` = `{"type": "local", "command": [..., "mcp"]}`, since 0.19.0; the skill goes to `~/.agents/skills/formcite/` |
 
 ## What it never touches
 
@@ -41,6 +42,7 @@ Before a config file that already exists is changed, a copy is kept beside it as
 - Claude Code: `claude mcp remove formcite --scope user`, and delete `~/.claude/skills/formcite/`.
 - Codex: delete the `[mcp_servers.formcite]` table from the config file, or restore the `.bak-` copy; delete `~/.agents/skills/formcite/`.
 - Cursor and Antigravity: delete the `formcite` key under `mcpServers`, or restore the `.bak-` copy.
+- OpenCode: delete the `formcite` key under `mcp.servers`, or restore the `.bak-` copy.
 
 There is no uninstall verb; the undo is these edits by hand. `./formcite agents check` confirms the result.
 

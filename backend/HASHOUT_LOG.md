@@ -1930,3 +1930,24 @@ A shell tab on Windows starts the person's own shell, `COMSPEC` when it names a 
 - logged: v0.18.0 · 2026-12-10
 
 The window's look lives in `window-look.json` because the desktop window's origin changes port every launch and its storage does not last. Before this release a missing file meant "System, Default, the default accent", and the page fell back to the same. `settle` runs first at engine start and writes the file once when it is missing: with the old defaults when the data folder already has a library registry (`libraries.json`, made the first time any library is opened, by the window, the command line or an agent), so a person who used FormCite before and never changed the look keeps exactly what they had; with FORM-DARK, dark mode and `#ff7f66` when it has none, which is a new person. From then on the file is the saved choice and nothing overwrites it. The theme lists here match the window's 26.
+
+### app/services/providers.py, app/routers/providers.py · providers and the Assistant (contract C2)
+- refers-to: app/services/providers.py (whole file); app/routers/providers.py; app/core/look_store.py :: KEPT, kept, keep
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+FormCite had no language model path, so it gains the family's provider setting and an Assistant. The setting lives in the one settings store the engine already keeps, `window-look.json`, under `providers` and `assistant`; `update` carries those two keys through so a look change never drops them, and `state()` still returns only the look keys, so they are never injected into the page. FormCite had no keychain use and no secrets file, so keys are sealed with AES-GCM (`cryptography`) into `provider-keys.sealed`, mode 0600, with a random data key in `provider-keys.key` beside it; on Android the app passes a data key unwrapped from the Keystore through `use_secrets_key`, so no key file is written there. Requests go through a no-redirect opener with the engine's TLS roots, so a key reaches only the address beside it. The provider calls are not `app.net` lookups: they are made only when the person asks the Assistant, to the address the person typed, so the lookup switches do not govern them. The OpenCode preset uses `https://opencode.ai/inference/openai/v1`, reads models from `/inference/v1/models` and sends Anthropic-native models to `/inference/anthropic/v1/messages`; a stored `/zen/v1` address is kept and still answers. The engine holds each Assistant conversation for at most twelve rounds and eight conversations; the window runs the tool calls, since the tools are its own commands.
+
+### app/services/agent_programs.py · OpenCode, Ollama, Grok Build (contract C3)
+- refers-to: app/services/agent_programs.py :: _again, KINDS, TABS, TAB_FILES, _ollama_words, _table; app/routers/dock.py :: AgentBody, InstallBody
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+`agent_lookup.py` is the family's hash-locked finder, so OpenCode and Ollama are added with its `register` hook and Grok's title, Cursor's `cursor` name and Antigravity's `antigravity` name are replaced the same way, from this file. A Cursor found as the editor's `cursor` command starts with `agent`. OpenCode reads `opencode.json` (`mcp.servers`) in its own tab folder. Ollama runs the model chosen for it under Providers, else the first one `ollama list` shows; when the program is missing but a server answers at the Ollama address, the status says so.
+
+### formcite_android.py, app/core/config.py :: on_android · the engine on Android (contract C5)
+- refers-to: formcite_android.py; app/core/config.py :: on_android; app/services/terminal.py :: open_session; app/routers/system.py :: health
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+FormPDF's entry with FormCite's names: uvicorn with h11 and wsproto in a thread, a free loopback port, the address and window key returned as two lines. `stop` waits for the thread and forgets the address, so the app can start the engine again. On Android the engine opens no terminal (Android lets no app run a shell of its own), and the health answer says `platform: android`.
