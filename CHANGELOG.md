@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.0
+
+FormCite on Android, language model providers with an Assistant that runs FormCite's own commands, OpenCode and Ollama in the agent dock, and FormCite's own titlebar on Windows and Linux.
+
+### New
+- **FormCite for Android** (Android 14 and newer, 64-bit Arm): tablets, Samsung DeX, Chromebooks and phones, with the same window and the same engine running inside the app. Open or share a BibTeX, RIS or CSL JSON file, or shared text, to FormCite and it is imported into your library. Export goes through Android's save sheet. A wide window with a mouse gets the desktop layout, a tablet a touch-sized one and a phone one column, and the whole menu row stays on every size, scrolling sideways when narrow.
+- **Agents on Android run in Termux.** The dock's Termux Agents tab lists Claude Code, Codex, OpenCode or Grok Build when Termux has them, starts each in a Termux session, and otherwise explains the two steps that let FormCite start them.
+- **Language model providers** in Preferences, Providers: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, and any OpenAI-compatible provider of your own, each with its address, model (typed or picked from its model list) and key.
+- **The Assistant**, off until you turn it on in Preferences, Providers: a tab in the agent dock where you ask in plain words and the provider you chose runs FormCite's own window commands, each one shown as it runs.
+- **OpenCode and Ollama join the agent dock** and View, Install Agent Program. `./formcite agents install` also registers FormCite's MCP server with OpenCode.
+- **FormCite's own titlebar on Windows and Linux**, with the menus in it, minimize, maximize and close at the right, resize edges on every side, and the empty part to drag or double-click.
+- **Linux: Use the Desktop's Titlebar** in View and in Preferences, Titlebar gives the window your desktop's titlebar with the menus in a row under it.
+
+### Changed
+- **Grok is listed as Grok Build.** Cursor is also found as `cursor` and Antigravity as `antigravity`.
+- **On macOS the menus are only in the menu bar** at the top of the screen. The Menus in Window option is gone.
+- **Provider keys are kept in your system keychain** (macOS Keychain, Windows Credential Manager, or a Linux Secret Service). Where there is none they are sealed in a file only you can read, with its key kept apart in your user settings folder, and on Android with a key the Android Keystore holds. A key is sent only to its provider's own address.
+
 ## 0.18.0
 
 FormCite joins the Form family's suite release: Grok in the agent dock, Install buttons for the agent programs, safer program starts on Windows, 26 themes, an interface size, and a menu entry for the Linux AppImage.
