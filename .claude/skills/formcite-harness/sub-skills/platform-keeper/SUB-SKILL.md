@@ -28,7 +28,7 @@ Build with `setup/build_android [version]` to `release-dist/formcite-[version]-a
 ## Providers and the Assistant
 
 - Stored in `window-look.json` in the data folder under `providers` and `assistant` (`look_store.kept` and `keep`). Nine presets plus your own; OpenCode at `https://opencode.ai/inference/openai/v1` (a stored `/zen/v1` keeps working), OpenCode Go at `https://opencode.ai/zen/go/v1`.
-- Keys are sealed with AES-GCM in `provider-keys.sealed`, mode 0600; the data key is `provider-keys.key` on a computer and comes from the Android Keystore on Android. Keys go only to the provider's own address, over https or to loopback.
+- Keys follow contract C5's key storage rule: the system keychain through `keyring` first; only without one, AES-GCM in `provider-keys.sealed` (0600, data folder) with its key in the user config folder, never beside it; on Android the data key comes from the Android Keystore and a failed unwrap stops the engine start. A file that will not open is an error, never empty, and is never overwritten. Keys go only to the provider's own address, over https or to loopback.
 - The Assistant is a dock tab, off by default. It sends the window's described commands (`frontend/src/engine/bridge.ts`, `offered`) as tools and runs each tool call with `runBridged`.
 
 ## Agent dock

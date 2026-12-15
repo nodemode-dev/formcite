@@ -4,4 +4,5 @@ pypdf
 tzdata
 certifi
 cryptography
+keyring
 ptyprocess

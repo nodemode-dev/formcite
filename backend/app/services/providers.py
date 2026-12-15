@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -19,6 +20,8 @@ OPENCODE_MODELS = "https://opencode.ai/inference/v1/models"
 OPENCODE_MESSAGES = "https://opencode.ai/inference/anthropic/v1/messages"
 SECRETS_FILE = "provider-keys.sealed"
 SECRETS_KEY_FILE = "provider-keys.key"
+KEY_FOLDER = "FormCite"
+KEYCHAIN_SERVICE = "FormCite model providers"
 SEAL_TAG = b"fck1"
 TURNS_KEPT = 8
 
@@ -82,6 +85,9 @@ def _loopback(base: str) -> bool:
 def _local(p: dict) -> bool:
     known = preset(str(p.get("id")))
     return p.get("kind") == "custom" or bool(known and known.local)
+
+
+preset_local = _local
 
 
 def normalised(raw: object) -> dict:
@@ -160,15 +166,33 @@ def _private_write(path: Path, data: bytes) -> None:
     os.replace(part, path)
 
 
-def _sealing_key() -> bytes:
+def key_folder() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    folder = base / KEY_FOLDER
+    if folder.resolve() == config.data_dir().resolve():
+        raise ProviderError(f"the key folder {folder} is FormCite's data folder; set FORMCITE_DATA_DIR elsewhere")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return folder
+
+
+def _sealing_key(make: bool) -> bytes | None:
     if "key" in _sealing:
         return _sealing["key"]
-    held = config.data_dir() / SECRETS_KEY_FILE
+    if config.on_android():
+        raise ProviderError("the app gave the engine no key to open the provider keys with")
+    held = key_folder() / SECRETS_KEY_FILE
     if not held.is_file():
+        if not make:
+            return None
         _private_write(held, os.urandom(32))
     key = held.read_bytes()
     if len(key) != 32:
-        raise ProviderError(f"{held} is not a key FormCite wrote; remove it and enter the provider keys again")
+        raise ProviderError(f"{held} is not a key FormCite wrote, so the provider keys cannot be opened")
     _sealing["key"] = key
     return key
 
@@ -177,16 +201,20 @@ def _sealed() -> dict[str, str]:
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+    path = config.data_dir() / SECRETS_FILE
     try:
-        blob = (config.data_dir() / SECRETS_FILE).read_bytes()
-    except OSError:
+        blob = path.read_bytes()
+    except FileNotFoundError:
         return {}
-    if not blob.startswith(SEAL_TAG) or len(blob) < len(SEAL_TAG) + 12 + 16:
-        return {}
+    except OSError as exc:
+        raise ProviderError(f"the provider keys in {path} cannot be read: {exc}") from None
+    key = _sealing_key(make=False)
+    if key is None or not blob.startswith(SEAL_TAG) or len(blob) < len(SEAL_TAG) + 12 + 16:
+        raise ProviderError(f"the provider keys in {path} cannot be opened: their key is missing or the file is not FormCite's")
     try:
-        data = json.loads(AESGCM(_sealing_key()).decrypt(blob[4:16], blob[16:], SEAL_TAG))
+        data = json.loads(AESGCM(key).decrypt(blob[4:16], blob[16:], SEAL_TAG))
     except (InvalidTag, ValueError):
-        return {}
+        raise ProviderError(f"the provider keys in {path} cannot be opened with this computer's key; nothing was changed") from None
     return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(data, dict) else {}
 
 
@@ -194,41 +222,85 @@ def _seal(keys: dict[str, str]) -> None:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     nonce = os.urandom(12)
-    _private_write(config.data_dir() / SECRETS_FILE, SEAL_TAG + nonce + AESGCM(_sealing_key()).encrypt(nonce, json.dumps(keys).encode(), SEAL_TAG))
+    key = _sealing_key(make=True)
+    _private_write(config.data_dir() / SECRETS_FILE, SEAL_TAG + nonce + AESGCM(key).encrypt(nonce, json.dumps(keys).encode(), SEAL_TAG))
 
 
-def key_set(pid: str, key: str) -> None:
+def _keyring():
+    if config.on_android():
+        return None
+    try:
+        import keyring
+        from keyring.backends import fail
+
+        ring = keyring.get_keyring()
+        if isinstance(ring, fail.Keyring) or getattr(ring, "priority", 1) <= 0:
+            return None
+        ring.get_password(KEYCHAIN_SERVICE, "probe")
+        return ring
+    except Exception:
+        return None
+
+
+def key_set(pid: str, key: str) -> str:
     if not PLAIN_ID.match(pid):
         raise ProviderError(f"{pid!r} is not a provider id")
     key = key.strip()
     if not key or any(c.isspace() for c in key) or len(key) > 4096:
         raise ProviderError("That does not look like a key.")
+    ring = _keyring()
     with _seal_lock:
+        if ring is not None:
+            try:
+                ring.set_password(KEYCHAIN_SERVICE, key_ref(pid), key)
+                return "keychain"
+            except Exception as exc:
+                raise ProviderError(f"the system keychain refused the key: {exc}") from None
         _seal({**_sealed(), pid: key})
+        return "file"
 
 
 def key_clear(pid: str) -> None:
+    ring = _keyring()
     with _seal_lock:
+        if ring is not None:
+            try:
+                ring.delete_password(KEYCHAIN_SERVICE, key_ref(pid))
+            except Exception:
+                pass
         held = _sealed()
         if held.pop(pid, None) is not None:
             _seal(held)
 
 
+def _kept(pid: str, sealed: dict[str, str] | None = None) -> tuple[str | None, str | None]:
+    ring = _keyring()
+    if ring is not None:
+        try:
+            key = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid))
+        except Exception as exc:
+            raise ProviderError(f"the system keychain could not be read: {exc}") from None
+        if key:
+            return key, "keychain"
+    key = (_sealed() if sealed is None else sealed).get(pid)
+    return key, "file" if key else None
+
+
 def _key(pid: str) -> str | None:
-    return _sealed().get(pid)
+    return _kept(pid)[0]
 
 
 def key_views(data: dict) -> list[dict]:
     held = _sealed()
     out = []
     for p in data["list"]:
-        key = held.get(p["id"])
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None})
+        key, kept = _kept(p["id"], held)
+        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, "kept": kept})
     return out
 
 
-def ready(p: dict) -> bool:
-    return bool(p.get("base_url")) and bool(p.get("model")) and (_local(p) or bool(_key(p["id"])))
+def ready(p: dict, sealed: dict[str, str] | None = None) -> bool:
+    return bool(p.get("base_url")) and bool(p.get("model")) and (_local(p) or bool(_kept(p["id"], sealed)[0]))
 
 
 def _request(p: dict, method: str, path: str, body: dict | None = None, timeout: float = 120) -> dict:

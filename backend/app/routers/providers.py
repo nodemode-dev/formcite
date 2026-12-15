@@ -59,8 +59,13 @@ def _fail(exc: svc.ProviderError, status: int = 422) -> HTTPException:
 
 
 def _view(data: dict) -> dict:
-    return {"providers": data, "keys": svc.key_views(data), "assistant": {"enabled": svc.assistant_enabled()},
-            "ready": [p["id"] for p in data["list"] if svc.ready(p)]}
+    try:
+        keys = svc.key_views(data)
+    except svc.ProviderError as exc:
+        raise _fail(exc, 409) from None
+    have = {k["id"] for k in keys if k["present"]}
+    ready = [p["id"] for p in data["list"] if p.get("base_url") and p.get("model") and (svc.preset_local(p) or p["id"] in have)]
+    return {"providers": data, "keys": keys, "assistant": {"enabled": svc.assistant_enabled()}, "ready": ready}
 
 
 @router.get("/providers")
@@ -89,7 +94,10 @@ def set_key(pid: str, body: KeyBody) -> dict:
 
 @router.delete("/providers/{pid}/key")
 def clear_key(pid: str) -> dict:
-    svc.key_clear(pid)
+    try:
+        svc.key_clear(pid)
+    except svc.ProviderError as exc:
+        raise _fail(exc, 409) from None
     return _view(svc.stored())
 
 
@@ -134,7 +142,11 @@ def start_turn(body: TurnBody) -> dict:
         raise HTTPException(409, "The Assistant is off. Turn it on in Preferences, Providers.")
     data = svc.stored()
     p = svc.find(data)
-    if p is None or not svc.ready(p):
+    try:
+        usable = p is not None and svc.ready(p)
+    except svc.ProviderError as exc:
+        raise _fail(exc, 409) from None
+    if not usable:
         raise HTTPException(409, "Choose a provider with an address, a model and, for a hosted one, a key in Preferences, Providers.")
     tools = [{"name": t.name, "description": t.description, "schema": t.schema_} for t in body.tools]
     try:

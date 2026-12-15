@@ -22,6 +22,7 @@ pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --di
   --collect-submodules app --collect-data app --collect-submodules uvicorn ^
   --hidden-import formcite_style --collect-data tzdata ^
   --hidden-import certifi --collect-data certifi ^
+  --collect-submodules keyring.backends ^
   --hidden-import winpty --collect-all winpty --collect-submodules websockets ^
   --hidden-import uvicorn.protocols.websockets.websockets_impl ^
   --hidden-import uvicorn.protocols.websockets.websockets_sansio_impl ^
