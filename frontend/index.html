@@ -78,6 +78,11 @@
   d.setAttribute('data-fc-menubar', mac ? 'native' : 'window');
   if (shell && !mac) d.setAttribute('data-fc-frame', /Linux/.test(navigator.platform) && desk ? 'system' : 'own');
   if (mac) d.setAttribute('data-fc-lights', 'inset');
+  var fp = window.__FORM_PLATFORM__;
+  if (fp && fp.os === 'android') {
+    d.setAttribute('data-fc-os', 'android');
+    if (/^(desktop|tablet|phone)$/.test(fp.form)) d.setAttribute('data-fc-form', fp.form);
+  }
 })();
   </script>
   <link rel="stylesheet" href="/src/styles/tokens.css">

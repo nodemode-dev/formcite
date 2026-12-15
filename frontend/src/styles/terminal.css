@@ -25,4 +25,8 @@
 .fc-as-line[data-kind="error"] { color: var(--danger-text); }
 .fc-as-ask { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--space-2); align-items: center; }
 .fc-as-ask > .fc-dock-input { height: var(--ctl-sm); }
+.fc-tx-body { display: grid; align-content: start; row-gap: var(--space-2); overflow-y: auto; }
+.fc-tx-steps { margin: 0; padding-inline-start: var(--space-5); color: var(--text-secondary); font-size: var(--fs-12); display: grid; row-gap: var(--space-1); }
+.fc-tx-agents, .fc-tx-foot { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fc-tx-foot > .fc-btn[hidden] { display: none; }
 .ft-dock .fc-btn, .ft-consent .fc-btn, .ft-tour .fc-btn { height: var(--ctl-sm); font-size: var(--fs-12); }

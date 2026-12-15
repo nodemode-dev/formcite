@@ -1,0 +1,15 @@
+:root[data-fc-os="android"] .fc-tbar-menus { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+:root[data-fc-os="android"] .fc-tbar-menus::-webkit-scrollbar { display: none; }
+:root[data-fc-os="android"] .fc-menu-btn { flex: none; }
+
+:root[data-fc-form="tablet"], :root[data-fc-form="phone"] { --ctl: 40px; --ctl-sm: 36px; --ctl-md: 40px; --fc-titlebar-h: 48px; --topbar-h: 52px; }
+:root[data-fc-form="tablet"] .fc-menu-btn, :root[data-fc-form="phone"] .fc-menu-btn { padding: 0 var(--space-3); font-size: var(--fs-13); }
+:root[data-fc-form="tablet"] .fc-topbar .icon-btn, :root[data-fc-form="phone"] .fc-topbar .icon-btn { inline-size: 40px; block-size: 40px; }
+
+:root[data-fc-form="phone"] .fc-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--topbar-h) minmax(0, auto) minmax(0, 1fr) minmax(0, 42%); padding: 0 var(--space-1); }
+:root[data-fc-form="phone"] .fc-side { grid-row: 2; grid-column: 1; max-height: 28vh; overflow: auto; }
+:root[data-fc-form="phone"] .fc-side > .fc-sb-head { display: none; }
+:root[data-fc-form="phone"] .fc-topbar { grid-row: 1; grid-column: 1; padding-inline-start: var(--space-2); }
+:root[data-fc-form="phone"] .fc-list { grid-row: 3; grid-column: 1; border-right: 1px solid var(--border); border-radius: var(--radius-sheet); }
+:root[data-fc-form="phone"] .fc-panes[data-view="library"] > .fc-detail { display: grid; grid-row: 4; grid-column: 1; border-radius: var(--radius-sheet); }
+:root[data-fc-form="phone"] .fc-panes > .fc-view, :root[data-fc-form="phone"] .fc-panes > .fc-conn { grid-row: 3 / -1; grid-column: 1; }

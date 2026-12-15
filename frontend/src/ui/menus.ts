@@ -7,6 +7,7 @@ import { isMac } from './dom';
 import { openPaper } from './reader';
 import { anyDialogOpen, MenuBar, PopupMenu, type MenuDef, type MenuItem, type MenuSource } from './menu';
 import { inTauri, isLinuxShell, NativeMenus, wantsNativeMenus } from './native-menu';
+import { onAndroid } from './android';
 import { toast } from './toast';
 import '../styles/menu.css';
 
@@ -118,7 +119,7 @@ const BUILT_IN: Record<string, { has(): boolean; run(): void; enabled?(): boolea
 
 function makeSource(run: (id: string) => void, isEnabled?: (id: string) => boolean): MenuSource {
   return {
-    has: (id) => id in ENTRIES && (BUILT_IN[id] ? BUILT_IN[id].has() : id === 'view.desktop-titlebar' ? isLinuxShell() : true),
+    has: (id) => id in ENTRIES && (BUILT_IN[id] ? BUILT_IN[id].has() : id === 'view.desktop-titlebar' ? isLinuxShell() : !(id.startsWith('agents.install.') && onAndroid())),
     label: (id) => ENTRIES[id]?.label ?? id,
     keys: (id) => ENTRIES[id]?.keys,
     enabled: (id) => { const b = BUILT_IN[id]; if (b) return b.enabled ? b.enabled() : true; if ((ITEM_COMMANDS as readonly string[]).includes(id) && !bound?.library.selected) return false; return isEnabled ? isEnabled(id) : true; },

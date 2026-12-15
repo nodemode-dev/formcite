@@ -4,8 +4,10 @@ import type { Engine } from './engine';
 import { EngineError } from './io/api';
 import { outsideAgents } from './io/consent';
 import { keyHeaders } from './io/window-key';
+import { onAndroid } from './ui/android';
 import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
+import { termuxTab } from './ui/termux';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
@@ -82,6 +84,7 @@ const mod = (e: KeyboardEvent): boolean => (isMac ? e.metaKey && !e.ctrlKey : e.
 export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
   const words = { app: 'FormCite', noun: 'library', start: './formcite boot' };
   const assistant = assistantTab(engine);
+  const termux = termuxTab();
   return {
     words: { ...words, example: 'find the items with no year and fill them in', lead: 'Ask an agent to work on your library through FormCite.' },
     strings: {
@@ -103,7 +106,7 @@ export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
     },
     isDockChord: (e) => mod(e) && !e.altKey && !e.shiftKey && (e.code === 'Backquote' || e.code === 'KeyJ'),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
-    tabs: () => ({ builtin: ['shell', ...PROGRAMS], own: [assistant] }),
+    tabs: () => (onAndroid() ? { builtin: [], own: [assistant, termux] } : { builtin: ['shell', ...PROGRAMS], own: [assistant] }),
     classes: { iconButton: 'fc-dock-ibtn', button: 'fc-btn', primaryButton: 'is-primary', input: 'fc-dock-input', select: 'fc-dock-input', note: 'fc-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -139,6 +142,7 @@ export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
     },
     install: async (kind, o) => record(await call<EngineTerminal>('/agents/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async () => {
+      if (onAndroid()) return null;
       let said: Said;
       try { said = await call<Said>('/agent/status'); } catch { return null; }
       const out: DockAgentStatus<OwnKind> = {};
