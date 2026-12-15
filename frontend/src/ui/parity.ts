@@ -12,7 +12,7 @@ import { toast } from './toast';
 const ID: Record<string, ArgSpec> = { id: { type: 'string', description: 'An item id; the selected item when left out.' } };
 const NEED_ID: Record<string, ArgSpec> = { id: { type: 'string', required: true, description: 'An item id.' } };
 const SORTS: readonly SortKey[] = ['title', 'creator', 'year', 'type', 'added', 'updated'];
-const SECTIONS = ['general', 'appearance', 'network', 'libraries', 'menus', 'agents'] as const;
+const SECTIONS = ['general', 'appearance', 'network', 'libraries', 'menus', 'agents', 'providers'] as const;
 const VIEWS: Record<string, string> = { library: 'Items', duplicates: 'Duplicates', trash: 'Trash', titles: 'Needs a title', connections: 'Connections', home: 'Home' };
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');

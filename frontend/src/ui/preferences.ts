@@ -8,6 +8,7 @@ import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setChecked, setC
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
 import { mountDetailPrefs } from './pref-detail';
+import { mountProviderPrefs } from './pref-providers';
 import { entryStatus, setEntry, type EntryStatus } from './desktop-entry';
 import { mountInterfaceSize, SCALE_ROWS } from './interface-size';
 import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
@@ -31,6 +32,7 @@ const RAIL_ICONS: Record<string, string> = {
   general: `<svg ${PS}><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/></svg>`,
   menus: `<svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M7 6.8h.01M10 6.8h.01"/></svg>`,
   agents: `<svg ${PS}><rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 12.5h.01M14.5 12.5h.01M9.5 15.5h5"/><circle cx="12" cy="4" r="1"/></svg>`,
+  providers: `<svg ${PS}><path d="M12 3.5 19.5 7.7v8.6L12 20.5 4.5 16.3V7.7z"/><path d="M4.5 7.7 12 12l7.5-4.3M12 12v8.5"/></svg>`,
 };
 const FOLD_ICON = `<span class="icon" style="width:16px;height:16px" aria-hidden="true"><svg ${PS}><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M15.5 10l-2 2 2 2"/></svg></span>`;
 const RAIL_KEY = 'formcite.prefsRailCollapsed';
@@ -82,6 +84,7 @@ function shell(withMenus: boolean): string {
     { id: 'agents', label: 'Agents', body: group('Dock', `
       <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the agent button at the top right, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
       <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
+    { id: 'providers', label: 'Providers', body: group('Language model providers', '<div class="fc-pref-slot" data-slot="providers"></div>') },
   ];
   const tabs = sections.map((s) => `<button type="button" class="cv-prefs-railtab" role="tab" id="fc-pr-t-${s.id}" aria-controls="fc-pr-p-${s.id}" aria-selected="false" tabindex="-1" title="${s.label}" data-go="${s.id}"><span class="cv-prefs-tabicon">${railIcon(s.id, 18)}</span><span class="cv-prefs-tablabel">${s.label}</span></button>`).join('');
   return `
@@ -302,10 +305,12 @@ export function mountPreferences(engine: Engine): void {
   const scrim = el(shell(desktopMac()));
   (document.getElementById('overlay-root') ?? document.body).append(scrim);
   const root = q<HTMLElement>(scrim, '.fc-pr');
+  const providers = mountProviderPrefs(q<HTMLElement>(root, '.fc-pref-slot[data-slot="providers"]'));
   dialog = mountDialog(scrim, () => {
     showAppearance();
     void loadNetwork();
     void loadLibraries();
+    providers.load();
   });
   mountShellSwitches(root);
   mountInterfaceSize(root);
