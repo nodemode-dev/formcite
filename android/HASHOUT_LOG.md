@@ -45,3 +45,7 @@ Minimize, Zoom and Close are Tauri's and mean nothing in an Android activity, so
 ## 7. Termux and EngineProvider are the family's files · _v0.19.0 (Termux.kt, EngineProvider.kt)
 
 Both are copied from `/home/claude/sprint/shared/` unchanged except the package line, in their reviewed versions: no custom permission in the manifest, the provider answers only callers signed with the same key, and `Termux.probe` always calls back on the main thread.
+
+## 9. The Chaquopy runtime has a second source and a pinned hash · _v0.19.1 (setup/android_wheels.py TARGET_URLS, target, runtime)
+
+In the first suite release run, 37 Android builds fetched the same Chaquopy runtime zip from Maven Central at once, and Maven Central answered 429 Too Many Requests, so FormCite's APK was not built. `target()` now tries Maven Central and then Google's mirror of it, which serves the identical file, and refuses either copy unless its SHA-256 matches the one pinned for Chaquopy's Python 3.13.16-0.
