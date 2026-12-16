@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.1
+
+A small fix release.
+
+### Fixed
+- The Android app builds again: the build fetches Android's Python runtime from a second source when the first is busy, and checks that both serve the same file.
+
 ## 0.19.0
 
 FormCite on Android, language model providers with an Assistant that runs FormCite's own commands, OpenCode and Ollama in the agent dock, and FormCite's own titlebar on Windows and Linux.

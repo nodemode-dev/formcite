@@ -10,4 +10,4 @@ certifi==2026.11.20
 cryptography==42.0.8
 cffi==1.17.1
 ptyprocess==0.7.0
-formcite-style==0.19.0
+formcite-style==0.19.1
