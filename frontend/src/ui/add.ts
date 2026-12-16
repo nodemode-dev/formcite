@@ -1,5 +1,6 @@
 import type { Engine } from '../engine';
 import { Adding } from '../engine/add';
+import { onAndroid, saveOnDevice } from './android';
 import { delayedIndicator, el, q, setClass, setHidden, setText } from './dom';
 import { toast } from './toast';
 
@@ -167,6 +168,10 @@ function mountExport(engine: Engine, adding: Adding, body: HTMLElement): { node:
       stop();
       say(line, r.ok, r.text);
       if (!r.ok) return;
+      if (onAndroid()) {
+        void saveOnDevice(r.name, 'text/plain', r.body).then((saved) => { if (saved) say(line, true, `Saved as ${saved}.`); });
+        return;
+      }
       const url = URL.createObjectURL(new Blob([r.body], { type: 'text/plain;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = url;

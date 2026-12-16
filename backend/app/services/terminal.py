@@ -19,7 +19,7 @@ MIN_COLS, MAX_COLS = 10, 500
 MIN_ROWS, MAX_ROWS = 4, 200
 QUEUE_LIMIT = 4000
 TICKET_SECONDS = 60
-KINDS = ("shell", "claude", "codex", "cursor", "antigravity", "grok")
+KINDS = ("shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama")
 SECRET_ENV = ("FORMCITE_LAUNCH_CODE", "FORMCITE_MCP_TOKEN")
 
 
@@ -145,6 +145,8 @@ def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title:
                  argv: list[str] | None = None, env: dict | None = None, kind: str = "shell") -> Session:
     if kind not in KINDS:
         raise ValueError(f"No terminal kind called {kind}")
+    if config.on_android():
+        raise OSError("on Android, FormCite opens no terminal of its own; agents start in Termux from the dock's Termux tab")
     where = cwd or home_folder()
     if not os.path.isdir(where):
         raise FileNotFoundError(f"There is no folder {where}.")

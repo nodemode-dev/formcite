@@ -856,3 +856,24 @@ The side panel's header, the one Home opens beside, carries the family's header 
 - logged: v0.18.0 · 2026-12-10
 
 The note under Interface size used `fc-pr-hint`, which is one line with an ellipsis, so at 150% and at 75% its second half was cut off (seen in Chrome at 1440 by 900). It is now an `fc-pr-note`, the paragraph style Preferences uses for longer notes, which keeps two lines of room, and it names Cmd on a Mac and Ctrl elsewhere.
+
+### src/ui/titlebar.ts, index.html · the own titlebar, decided before the first paint (contract C4)
+- refers-to: index.html (boot script); src/ui/titlebar.ts; src/ui/app.ts :: SHELL; src/styles/shell.css :: .fc-menubar-host, .fc-caption, .fc-edge; src/ui/native-menu.ts
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+The boot script sets `data-fc-menubar="native"` on macOS and `data-fc-frame` (`own` or `system`) on Windows and Linux before any style applies, so macOS never gets the titlebar's icon, title or caption buttons, not even for a frame. The Linux choice is read from the `data-fc-titlebar` attribute the engine writes into the page from `window-look.json`, the same file the shell reads before it builds the window, so the page and the frame always agree. Menus in Window for macOS is gone: a menu bar inside a Mac window is not allowed. Its row in Preferences and its View item became Linux's Use the Desktop's Titlebar, which also turns the frame on or off at once through `setDecorations`. The title is centred over the row with no pointer events, so dragging and double-clicking it reach the drag region.
+
+### src/io/providers.ts, src/ui/pref-providers.ts, src/ui/assistant.ts · Providers and the Assistant tab (contract C2)
+- refers-to: src/io/providers.ts; src/ui/pref-providers.ts; src/ui/assistant.ts; src/dock-adapter.ts :: tabs
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+The provider rows are patched in place with `patchList`, and a field being typed in is never overwritten. The Assistant is an app tab of the shared dock (2.3.1 takes own tabs), so the dock module stays byte for byte. Its tools are the commands the window already publishes for agents (`offered`), with dots turned into `__` because tool names allow no dots; calls run through `runBridged`, the same checked path an MCP agent's window commands take. The log only appends lines.
+
+### src/ui/android.ts, src/ui/termux.ts, src/styles/android.css · the window on Android (contract C5)
+- refers-to: src/ui/android.ts; src/ui/termux.ts; src/styles/android.css; src/io/window-key.ts :: claim; src/ui/add.ts :: export
+- kind: feat
+- logged: v0.19.0 · 2026-12-15
+
+The app injects the window key, so `claim` takes it before any launch code. Bridge calls carry a token and come back through `__formciteAndroidDone`. The form factor is set as `data-fc-os` and `data-fc-form` by the boot script and kept current on `form-platform`. Every form factor keeps the full menu row; it scrolls sideways when it does not fit.

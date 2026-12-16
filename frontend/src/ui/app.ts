@@ -15,7 +15,8 @@ import { mountSide } from './side';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
-import { desktopMac, onShellPref, setMode, setShellPref, shellPref } from '../engine/preferences';
+import { desktopLinux, onShellPref, setMode, setShellPref, shellPref } from '../engine/preferences';
+import { captionHtml, mountTitlebar } from './titlebar';
 import { matchesKeys, registerShellCommands, SHELL_COMMANDS } from '../engine/commands';
 import type { ViewId } from '../engine/library';
 import { HOME_ICON, mountHome } from './home';
@@ -29,7 +30,7 @@ import { watchTrafficLights } from './traffic-lights';
 
 const SHELL = `
 <div class="fc-app">
-  <div class="fc-menubar-host" data-mount="menubar"></div>
+  <div class="fc-menubar-host" data-mount="titlebar" data-tauri-drag-region><img class="fc-tbar-icon" src="/favicon.png" alt="" width="16" height="16"><div class="fc-tbar-menus" data-mount="menubar"></div><span class="fc-tbar-title">FormCite</span>${captionHtml()}</div>
   <main class="fc-panes" data-view="library">
     <nav class="fc-pane fc-side" aria-label="Library">
       <div class="fc-sb-head" data-tauri-drag-region><img class="fc-sb-icon" src="/favicon.png" alt="" width="20" height="20"><span class="fc-brand-text" data-tauri-drag-region><span class="fc-brand-name">FormCite</span><span class="fc-brand-by" translate="no">by nodemode.ai</span></span></div>
@@ -110,7 +111,7 @@ export function mountApp(engine: Engine): void {
   bindConnections(engine, host);
   const at = (name: string): HTMLElement => q<HTMLElement>(host, `[data-mount="${name}"]`);
   const openView = (view: string): void => { nav.querySelector<HTMLButtonElement>(`.fc-nav-item[data-view="${view}"]`)?.click(); };
-  const dock = mountDock(q<HTMLElement>(host, '.fc-app'));
+  const dock = mountDock(q<HTMLElement>(host, '.fc-app'), engine);
   const root = document.documentElement;
   const dockOpen = (): boolean => root.getAttribute('data-ft-dock') === 'open';
   if (shellPref('dockShown') !== dockOpen()) { if (shellPref('dockShown')) dock.open(); else dock.close(); }
@@ -126,11 +127,8 @@ export function mountApp(engine: Engine): void {
     preferences: () => openPreferences(),
     toggleDock: () => dock.toggle(),
     install: (kind) => dock.install(kind),
-    toggleMenusInWindow: () => {
-      if (!desktopMac()) return;
-      const next = !shellPref('menusInWindow');
-      setShellPref('menusInWindow', next);
-      toast(next ? 'The menus move into the window at the next start.' : 'The menus move to the menu bar at the next start.');
+    toggleDesktopTitlebar: () => {
+      if (desktopLinux()) setShellPref('desktopTitlebar', !shellPref('desktopTitlebar'));
     },
   });
   const openAdd = (tab: string): void => {
@@ -154,6 +152,7 @@ export function mountApp(engine: Engine): void {
   registerItemCommands(engine);
   registerCollectionCommands(engine, openView, () => host.querySelector<HTMLButtonElement>('.fc-side-add')?.click());
   mountMenus(at('menubar'), (id) => { if (engine.commands.has(id)) engine.dispatch(id); }, (id) => engine.commands.has(id));
+  mountTitlebar(at('titlebar'));
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.repeat) return;
     const cmd = engine.commands.list().find((c) => c.keys && matchesKeys(e, c.keys));

@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-eef0f4?style=flat-square">
+  <img alt="version 0.19.0" src="https://img.shields.io/badge/version-0.19.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.19.0" src="https://img.shields.io/badge/status-Live%20--%20v0.19.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -154,6 +154,7 @@ The window, the command line, the cite service and the MCP server all work on th
 - Agents use the MCP server: `./formcite mcp` (read-only unless you start it with `--allow-write`), or `POST /mcp` on the running engine with a token ([`docs/MCP.md`](docs/MCP.md)). `./formcite agents install` registers it with the agent clients it knows; `--dry-run` shows what it would write.
 - `./formcite cli service log` shows everything a token holder added.
 - From 0.15.0 the window has an agent dock (View, Agent Dock): shell tabs the engine starts on this computer, and a tab for Claude Code, Codex, Cursor, Antigravity or Grok when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. Only the FormCite window can open one. The dock asks no question of its own: an outside agent is approved by pairing under Connections, as above.
+- From 0.19.0 OpenCode and Ollama join the dock, Grok is listed as Grok Build, and `./formcite agents install` also registers OpenCode. Preferences, Providers holds the language model providers (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio and any OpenAI-compatible provider of your own), with keys kept in your system keychain, or, where there is none, sealed in a file only you can read. Turn on the Assistant there and it appears as a dock tab that runs FormCite's own window commands for you.
 - From 0.16.0 an agent can do what you can: edit any field, notes, tags, attachments and PDFs, the Trash, duplicates, saved searches, import and export, libraries, and run the window's own commands (views, selection, search, sort, the paper reader, Preferences, appearance) with `window_commands` and `window_command_run`, so you watch it happen in the window. Deleting for good asks first. Approving connections and the network switches stay yours.
 
 See [`AGENTS.md`](AGENTS.md).
@@ -183,6 +184,21 @@ Other files on a release: `SHA256SUMS.txt` has the checksum of every file, to co
 
 Needs macOS 10.13 or newer, Windows 10 or newer, or a Linux with glibc 2.35 or newer, such as Ubuntu 22.04.
 All FormCite builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+### Menus and titlebar
+
+From 0.19.0, on Windows and Linux FormCite draws its own titlebar with the menus in it, the window buttons at the right and resize edges on every side; drag the empty part to move the window and double-click it to maximize. On Linux, View, Use the Desktop's Titlebar (also in Preferences, Titlebar) gives the window your desktop's own titlebar instead, with the menus in a row under it. On macOS the menus are only in the menu bar at the top of the screen.
+
+### Android
+
+From 0.19.0 FormCite also runs on Android 14 and newer (64-bit Arm): tablets, Samsung DeX, Chromebooks and phones, with the same window and the same engine running inside the app. The file is `formcite-X.Y.Z-android-arm64.apk`.
+
+- Open or share a BibTeX, RIS or CSL JSON file (or shared text) to FormCite and it is imported into the library. Export goes through Android's save sheet.
+- On a wide window with a mouse you get the desktop layout, on a tablet a touch-sized one, and on a phone one column; the whole menu row stays on every size and scrolls sideways when narrow.
+- The dock offers the Assistant, with the provider of your choice, and Termux Agents: Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev) once you allow FormCite to run commands there and set `allow-external-apps=true`. Ollama is reached by its address as a provider.
+- Terminal tabs, installing agent programs and the stdio MCP server stay on the desktop.
+
+Build it with `setup/build_android`; see [`android/README.md`](android/README.md).
 
 ## Run it from source
 

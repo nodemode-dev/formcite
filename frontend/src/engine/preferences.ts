@@ -152,11 +152,11 @@ export const prefs = {
   useLibrary,
 };
 
-export type ShellPref = 'homeAtLaunch' | 'menusInWindow' | 'dockShown';
+export type ShellPref = 'homeAtLaunch' | 'desktopTitlebar' | 'dockShown';
 
 const SHELL_PREFS: Record<ShellPref, { key: string; fallback: boolean; send: (on: boolean) => Parameters<typeof saveLook>[0] }> = {
   homeAtLaunch: { key: 'formcite.homeAtLaunch', fallback: true, send: (on) => ({ home: on ? 'launch' : 'off' }) },
-  menusInWindow: { key: 'formcite.menusInWindow', fallback: false, send: (on) => ({ menus: on ? 'window' : 'bar' }) },
+  desktopTitlebar: { key: 'formcite.desktopTitlebar', fallback: false, send: (on) => ({ titlebar: on ? 'desktop' : 'own' }) },
   dockShown: { key: 'formcite.dockShown', fallback: false, send: (on) => ({ dock: on ? 'shown' : 'hidden' }) },
 };
 const shellListeners = new Set<(pref: ShellPref, on: boolean) => void>();
@@ -183,7 +183,7 @@ export function onShellPref(fn: (pref: ShellPref, on: boolean) => void): () => v
   return () => { shellListeners.delete(fn); };
 }
 
-export const desktopMac = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform);
+export const desktopLinux = (): boolean => '__TAURI_INTERNALS__' in window && /Linux/.test(navigator.platform);
 
 function moveLocalLookToEngine(): void {
   if (engineHasLook()) return;

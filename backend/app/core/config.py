@@ -67,6 +67,10 @@ def is_desktop() -> bool:
     return env("DESKTOP") == "1"
 
 
+def on_android() -> bool:
+    return env("PLATFORM") == "android"
+
+
 def port() -> int:
     return int(env("ENGINE_PORT") or BACKEND_PORT)
 

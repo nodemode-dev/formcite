@@ -15,7 +15,7 @@ class LookPatch(BaseModel):
     accent: str | None = None
     title_field: str | None = None
     home: str | None = None
-    menus: str | None = None
+    titlebar: str | None = None
     dock: str | None = None
 
 

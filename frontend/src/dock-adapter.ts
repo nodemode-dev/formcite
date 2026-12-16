@@ -1,9 +1,13 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
+import type { Engine } from './engine';
 import { EngineError } from './io/api';
 import { outsideAgents } from './io/consent';
 import { keyHeaders } from './io/window-key';
+import { onAndroid } from './ui/android';
+import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
+import { termuxTab } from './ui/termux';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
@@ -11,9 +15,10 @@ import './styles/terminal.css';
 export const DOCK_KEY = 'formcite.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 380, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 520 };
 const RIGHT_FROM = 980;
-export type OwnKind = 'antigravity' | 'grok';
-const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'];
-const PROGRAMS: Array<DockProgram | OwnKind> = ['claude', 'codex', 'cursor', 'antigravity', 'grok'];
+export type OwnKind = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const KINDS: Array<PtyKind | OwnKind> = ['shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const PROGRAMS: Array<DockProgram | OwnKind> = ['claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const AGENTS_SENTENCE = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing. The Assistant tab works with a language model provider of your choice.';
 
 export interface DockHandle { toggle(): void; open(): void; close(): void; install(kind: string): void }
 
@@ -76,8 +81,10 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const record = (x: EngineTerminal): DockTerminal<OwnKind> => ({ id: x.id, title: x.title, alive: x.alive !== false, kind: KINDS.find((k) => k === x.kind) ?? 'shell', ...(x.tip ? { tip: x.tip } : {}) });
 const mod = (e: KeyboardEvent): boolean => (isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey);
 
-export function formciteDock(): DockAdapter<OwnKind> {
+export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
   const words = { app: 'FormCite', noun: 'library', start: './formcite boot' };
+  const assistant = assistantTab(engine);
+  const termux = termuxTab();
   return {
     words: { ...words, example: 'find the items with no year and fill them in', lead: 'Ask an agent to work on your library through FormCite.' },
     strings: {
@@ -86,6 +93,9 @@ export function formciteDock(): DockAdapter<OwnKind> {
       tourPanelBody: 'This panel runs a terminal, or an agent such as Claude Code, beside your {noun}. It stays out of the way until you open it.',
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and works in {app}.',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
+      grok: 'Grok Build',
+      tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${AGENTS_SENTENCE}`,
+      tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${AGENTS_SENTENCE}`,
     },
     consent: { subscribe: (onAdd, onWithdraw) => outsideAgents.subscribe(onAdd, onWithdraw), answer: (id, choice) => outsideAgents.answer(id, choice) },
     placement: {
@@ -96,7 +106,7 @@ export function formciteDock(): DockAdapter<OwnKind> {
     },
     isDockChord: (e) => mod(e) && !e.altKey && !e.shiftKey && (e.code === 'Backquote' || e.code === 'KeyJ'),
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
-    tabs: () => ({ builtin: ['shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => (onAndroid() ? { builtin: [], own: [assistant, termux] } : { builtin: ['shell', ...PROGRAMS], own: [assistant] }),
     classes: { iconButton: 'fc-dock-ibtn', button: 'fc-btn', primaryButton: 'is-primary', input: 'fc-dock-input', select: 'fc-dock-input', note: 'fc-dock-note' },
     t: (_key, english) => english,
     onTheme: (handler) => {
@@ -132,21 +142,22 @@ export function formciteDock(): DockAdapter<OwnKind> {
     },
     install: async (kind, o) => record(await call<EngineTerminal>('/agents/install', 'POST', { kind, cols: o.cols, rows: o.rows })),
     agentStatus: async () => {
+      if (onAndroid()) return null;
       let said: Said;
       try { said = await call<Said>('/agent/status'); } catch { return null; }
       const out: DockAgentStatus<OwnKind> = {};
       for (const kind of PROGRAMS) {
         const s = said[kind];
-        if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...(text(s.note) ? { note: text(s.note) } : {}) };
+        if (s) out[kind] = { installed: s.installed === true, version: text(s.version) || null, install: text(s.install), signedIn: typeof s.signedIn === 'boolean' ? s.signedIn : null, ...(text(s.label) ? { label: text(s.label) } : {}), ...(text(s.note) ? { note: text(s.note) } : {}) };
       }
       return out;
     },
   };
 }
 
-export function mountDock(host: HTMLElement): DockHandle {
+export function mountDock(host: HTMLElement, engine: Engine): DockHandle {
   reserveDock();
-  const dock = new Dock(formciteDock());
+  const dock = new Dock(formciteDock(engine));
   dock.mount(host, host.querySelector(':scope > .fc-status'));
   return {
     toggle: () => dock.toggle(),

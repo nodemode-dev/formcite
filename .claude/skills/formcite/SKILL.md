@@ -15,7 +15,7 @@ The premise: a reference list is only worth anything if every entry in it is rea
 
 ## How to reach FormCite
 
-Two ways, in this order of preference.
+Two ways, in this order of preference. On an Android device FormCite runs inside its own app; there the person uses its window, and an agent in Termux or the app's Assistant tab reaches only what the window offers. `./formcite agents install` registers the server for Claude Code, Codex, Cursor, Antigravity and OpenCode.
 
 1. **The MCP server.** When the client lists a `formcite` server, use its tools. `./formcite agents install` registers it; it runs `./formcite mcp` on stdio and is read-only unless the person registered it with `--allow-write`. Its tools:
    - Read-only, no network: `search` (`text`), `get_item` (`id`), `list_items` (`collection` or `tag`, `limit`, `offset`), `list_collections`, `list_tags`, `list_styles`, `cite`, `bibliography`, `format_document` (several citations in document order plus their bibliography), `lookup_status` (`job_id` of a lookup that was not finished).

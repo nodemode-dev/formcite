@@ -1,15 +1,10 @@
 import type { MenuDef, MenuItem, MenuSource } from './menu';
 import { VERSION } from '../version';
 
-export const MENUS_IN_WINDOW_KEY = 'formcite.menusInWindow';
-
-export function menusInWindow(): boolean {
-  try { return localStorage.getItem(MENUS_IN_WINDOW_KEY) === '1'; } catch { return false; }
-}
-
 export const inTauri = (): boolean => '__TAURI_INTERNALS__' in window;
 export const isMacShell = (): boolean => inTauri() && /Mac/.test(navigator.platform);
-export const wantsNativeMenus = (): boolean => isMacShell() && !menusInWindow();
+export const isLinuxShell = (): boolean => inTauri() && /Linux/.test(navigator.platform);
+export const wantsNativeMenus = (): boolean => isMacShell();
 
 export function accelerator(combo: string | undefined): string | null {
   if (!combo) return null;

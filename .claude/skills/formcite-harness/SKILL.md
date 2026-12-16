@@ -49,6 +49,9 @@ FormCite has an MCP server (`./formcite mcp` on stdio, and `POST /mcp` on the en
 | `setup/` | install, boot and build scripts |
 | `src-tauri/` | the Tauri 2 desktop shell |
 | `formcite`, `formcite_oc_install`, `build_app` | root scripts |
+| `android/`, `setup/build_android`, `backend/formcite_android.py` | the Android app (Chaquopy engine in a WebView shell). See `sub-skills/platform-keeper/SUB-SKILL.md` |
+| `backend/app/services/providers.py`, `frontend/src/ui/assistant.ts` | language model providers and the Assistant dock tab. See the same sub-skill |
+| `frontend/src/ui/titlebar.ts`, `src-tauri/src/titlebar.rs` | the own titlebar on Windows and Linux, and Linux's desktop-titlebar setting |
 
 The engine and the window stay decoupled: logic and state go in `frontend/src/engine/`, and `frontend/src/ui/` only renders what the store holds.
 

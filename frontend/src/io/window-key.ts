@@ -47,6 +47,12 @@ async function keptWorks(value: string): Promise<boolean> {
 }
 
 async function claim(): Promise<boolean> {
+  const given = (window as { __FORMCITE_WINDOW_KEY?: unknown }).__FORMCITE_WINDOW_KEY;
+  if (typeof given === 'string' && given) {
+    launched = true;
+    key = given;
+    return true;
+  }
   const code = takeLaunchCode();
   if (code) {
     launched = true;

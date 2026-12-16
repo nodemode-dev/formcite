@@ -9,24 +9,24 @@ export interface ShellHooks {
   home(): void;
   preferences(): void;
   toggleDock(): void;
-  toggleMenusInWindow(): void;
+  toggleDesktopTitlebar(): void;
   install(kind: string): void;
 }
 
-export const INSTALL_COMMANDS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']];
+export const INSTALL_COMMANDS: Array<[string, string]> = [['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']];
 
 export const SHELL_COMMANDS = {
   home: 'app.home',
   preferences: 'app.preferences',
   dock: 'view.dock',
-  menusInWindow: 'view.menus-in-window',
+  desktopTitlebar: 'view.desktop-titlebar',
 } as const;
 
 export function registerShellCommands(commands: CommandRegistry, hooks: ShellHooks): void {
   commands.register({ id: SHELL_COMMANDS.home, title: 'Home', run: () => hooks.home() });
   commands.register({ id: SHELL_COMMANDS.preferences, title: 'Preferences...', keys: 'Mod+,', run: () => hooks.preferences() });
   commands.register({ id: SHELL_COMMANDS.dock, title: 'Agent Dock', run: () => hooks.toggleDock() });
-  commands.register({ id: SHELL_COMMANDS.menusInWindow, title: 'Menus in Window', run: () => hooks.toggleMenusInWindow() });
+  commands.register({ id: SHELL_COMMANDS.desktopTitlebar, title: "Use the Desktop's Titlebar", run: () => hooks.toggleDesktopTitlebar() });
   for (const [kind, name] of INSTALL_COMMANDS) commands.register({ id: `agents.install.${kind}`, title: `Install ${name}`, run: () => hooks.install(kind) });
 }
 

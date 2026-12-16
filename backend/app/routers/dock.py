@@ -29,11 +29,11 @@ class ClaudeBody(OpenBody):
 
 
 class AgentBody(OpenBody):
-    kind: Literal["codex", "cursor", "antigravity", "grok"]
+    kind: Literal["codex", "opencode", "grok", "cursor", "antigravity", "ollama"]
 
 
 class InstallBody(OpenBody):
-    kind: Literal["claude", "codex", "cursor", "antigravity", "grok"]
+    kind: Literal["claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"]
 
 
 class ResultBody(BaseModel):

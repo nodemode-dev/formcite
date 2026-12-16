@@ -18,7 +18,7 @@ SKIP_DIRS = {"__pycache__", "node_modules", ".git"}
 SKIP_FILES = {".DS_Store"}
 LAUNCHER = "formcite"
 USE_SKILLS = ("formcite",)
-CLIENTS = ("claude", "codex", "cursor", "antigravity")
+CLIENTS = ("claude", "codex", "cursor", "antigravity", "opencode")
 LAUNCH = os.path.join(ROOT, LAUNCHER)
 if os.name == "nt":
     LAUNCH = os.path.join(ROOT, LAUNCHER + ".bat")
@@ -183,6 +183,51 @@ def install_antigravity(home, dry, write, said):
     install_json("Antigravity", cfg, dry, write, said)
 
 
+def opencode_config(home):
+    return Path(os.environ.get("XDG_CONFIG_HOME", home / ".config")) / "opencode" / "opencode.json"
+
+
+def opencode_entry(write):
+    return {"type": "local", "command": [LAUNCH, *server_args(write)]}
+
+
+def ours_opencode(entry):
+    command = entry.get("command") if isinstance(entry, dict) else None
+    return isinstance(command, list) and len(command) > 1 and command[1] == "mcp" and Path(str(command[0])).name == Path(LAUNCH).name
+
+
+def install_opencode(home, dry, write, said):
+    said.append("OpenCode:")
+    cfg = opencode_config(home)
+    try:
+        data = json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}
+    except ValueError:
+        data = None
+    servers = data.get("mcp", {}).get("servers", {}) if isinstance(data, dict) and isinstance(data.get("mcp", {}), dict) else None
+    if not isinstance(servers, dict):
+        said.append(f"  {cfg} is not an OpenCode config FormCite can read; left alone")
+        return
+    entry = opencode_entry(write)
+    have = servers.get(LAUNCHER)
+    if have == entry:
+        said.append(f"  MCP server {LAUNCHER} already in {cfg}")
+    elif have is not None and not ours_opencode(have):
+        said.append(f"  {cfg} has a server named {LAUNCHER} that FormCite did not write; left alone")
+    else:
+        said.append(f"  MCP server {LAUNCHER} -> {cfg} (command {entry['command'][1:]})")
+        if not dry:
+            kept = backup(cfg, dry)
+            if kept:
+                said.append(f"  backup {kept}")
+            data.setdefault("$schema", "https://opencode.ai/config.json")
+            data.setdefault("mcp", {}).setdefault("servers", {})[LAUNCHER] = entry
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            part = cfg.with_name(cfg.name + f".part-{os.getpid()}")
+            part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            os.replace(part, cfg)
+    copy_skills(home / ".agents" / "skills", dry, said)
+
+
 def home_dir():
     return Path(os.environ.get("HOME", str(Path.home())))
 
@@ -190,7 +235,7 @@ def home_dir():
 def install(clients, dry, write):
     home = home_dir()
     said = []
-    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}
+    steps = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "opencode": install_opencode}
     for client in clients or CLIENTS:
         steps[client](home, dry, write, said)
     print(("Would do (dry run):\n" if dry else "") + "\n".join(said))
@@ -231,6 +276,14 @@ def check():
             lines.append(f"{label}: {describe(entry)} ({path})")
         except (ValueError, AttributeError):
             lines.append(f"{label}: {path} is not JSON FormCite can read")
+    cfg = opencode_config(home)
+    try:
+        entry = ((json.loads(cfg.read_text(encoding="utf-8") or "{}") if cfg.exists() else {}).get("mcp") or {}).get("servers", {}).get(LAUNCHER)
+        state = "not registered" if entry is None else "a server named formcite that FormCite did not write" if not ours_opencode(entry) else \
+            "registered, " + ("write-enabled" if "--allow-write" in entry["command"] else "read-only")
+        lines.append(f"OpenCode: {state} ({cfg})")
+    except (ValueError, AttributeError):
+        lines.append(f"OpenCode: {cfg} is not JSON FormCite can read")
     for name in USE_SKILLS:
         for root in (home / ".claude" / "skills", home / ".agents" / "skills"):
             lines.append(f"skill {name}: {'present' if (root / name / 'SKILL.md').is_file() else 'absent'} ({root / name})")
@@ -242,8 +295,8 @@ def main():
     parser = argparse.ArgumentParser(prog=f"{LAUNCHER} agents", description="register FormCite's MCP server and skill with agent clients")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("check", help="report what is registered for this user")
-    inst = sub.add_parser("install", help="register FormCite's MCP server with Claude Code, Codex, Cursor and Antigravity for this user, and its skill with the first three")
-    inst.add_argument("clients", nargs="*", choices=list(CLIENTS), help="which clients (default all four)")
+    inst = sub.add_parser("install", help="register FormCite's MCP server with Claude Code, Codex, Cursor, Antigravity and OpenCode for this user, and its skill with all but Antigravity")
+    inst.add_argument("clients", nargs="*", choices=list(CLIENTS), help="which clients (default all five)")
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
     inst.add_argument("--allow-write", action="store_true", help="register the server with its write tools on (./formcite mcp --allow-write)")
     args = parser.parse_args()

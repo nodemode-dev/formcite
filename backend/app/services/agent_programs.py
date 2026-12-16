@@ -3,13 +3,31 @@ import json
 import os
 import secrets
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
 from app.core import config
 from app.service import auth, store
-from app.services import agent_lookup, terminal
+from app.services import agent_lookup, providers, terminal
+
+
+def _again(key: str, title: str | None = None, names: tuple | None = None) -> None:
+    spec = dict(agent_lookup.PROGRAMS[key])
+    had_title, had_names = spec.pop("title"), spec.pop("names")
+    agent_lookup.register(key, title or had_title, names or had_names, **spec)
+
+
+_again("cursor", names=("cursor-agent", "agent", "cursor"))
+_again("antigravity", names=("agy", "antigravity"))
+_again("grok", title="Grok Build")
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin",
+                      install="brew install ollama" if sys.platform == "darwin" else "curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="winget install --id Ollama.Ollama", windows=("local:Programs/Ollama",),
+                      mac_files=("Ollama.app/Contents/Resources/ollama",))
 
 CONTRACT = "2.3.1"
 CACHE_SECONDS = 30
@@ -19,11 +37,13 @@ TOKEN_VAR = "FORMCITE_MCP_TOKEN"
 URL_VAR = "FORMCITE_MCP_URL"
 TAB_HOST = auth.TAB_HOST
 TAB_ENTRY = "formcite_tab"
-KINDS = ("claude", "codex", "cursor", "antigravity", "grok")
+KINDS = ("claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama")
 OVERRIDES = {kind: (f"FORMCITE_{kind.upper()}_BIN",) for kind in KINDS}
 TITLES = {kind: agent_lookup.PROGRAMS[kind]["title"] for kind in KINDS}
-TABS = ("codex", "cursor", "antigravity", "grok")
-TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
+TABS = ("codex", "opencode", "grok", "cursor", "antigravity", "ollama")
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",), "opencode": ("opencode.json",)}
+OPENCODE_SCHEMA = "https://opencode.ai/config.json"
+NO_OLLAMA_MODEL = "Ollama has no model on this computer yet: run ollama pull and a model name in a terminal, then open Ollama again.\r\n"
 TAB_NOTE = ("You are running inside FormCite's terminal dock. FormCite's MCP server is connected as formcite; "
             "use its tools to read and change the person's citation library.")
 BESIDE = ".formcite-tab"
@@ -81,9 +101,29 @@ def status(fresh: bool = False) -> dict:
         if not fresh and _cache["value"] is not None and time.time() - _cache["at"] < CACHE_SECONDS:
             return _cache["value"]
         value = {kind: _one(kind, fresh) for kind in KINDS} | {"contract": CONTRACT}
+        server = _ollama()
+        if not value["ollama"].get("installed") and server.get("base_url") and providers.answers(server):
+            value["ollama"]["server"] = server["base_url"]
+            value["ollama"]["note"] = f"An Ollama server answers at {server['base_url']}; choose Ollama in Preferences, Providers to use its models in the Assistant."
         _cache["value"], _cache["at"] = value, time.time()
         _sweep()
         return value
+
+
+def _ollama() -> dict:
+    return providers.find(providers.stored(), "ollama") or {}
+
+
+def _ollama_words(path: str) -> tuple[list[str], str]:
+    model = str(_ollama().get("model") or "")
+    if not model:
+        try:
+            listed = subprocess.run([path, "list"], capture_output=True, text=True, timeout=CHECK_WAIT, stdin=subprocess.DEVNULL, env=child_env(path))
+            rows = [line.split()[0] for line in (listed.stdout or "").splitlines()[1:] if line.strip()]
+            model = rows[0] if rows else ""
+        except (OSError, subprocess.SubprocessError):
+            model = ""
+    return ([path, "run", model], "") if model else ([path, "list"], NO_OLLAMA_MODEL)
 
 
 def mcp_url(port: int) -> str:
@@ -140,9 +180,19 @@ def _servers(path: Path) -> dict:
         data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
     except ValueError:
         data = None
-    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+    opencode = path.name == "opencode.json"
+    outer = (data.get("mcp", {}) if opencode else data) if isinstance(data, dict) else None
+    held = outer.get("servers" if opencode else "mcpServers", {}) if isinstance(outer, dict) else None
+    if not isinstance(held, dict):
         raise OSError(f"{path} is not an MCP servers file FormCite can read, so it was left alone")
     return data
+
+
+def _table(kind: str, data: dict) -> dict:
+    if kind == "opencode":
+        data.setdefault("$schema", OPENCODE_SCHEMA)
+        return data.setdefault("mcp", {}).setdefault("servers", {})
+    return data.setdefault("mcpServers", {})
 
 
 def _entry_file(kind: str, folder: Path) -> Path:
@@ -150,6 +200,8 @@ def _entry_file(kind: str, folder: Path) -> Path:
 
 
 def tab_entry(kind: str, port: int, token: str) -> dict:
+    if kind == "opencode":
+        return {"type": "remote", "url": mcp_url(port), "oauth": False, "headers": {"Authorization": f"Bearer {token}"}}
     if kind == "grok":
         return {"type": "http", "url": mcp_url(port), "headers": {"Authorization": f"Bearer {token}"}}
     return {"serverUrl": mcp_url(port), "headers": {"Authorization": f"Bearer {token}"}}
@@ -158,7 +210,7 @@ def tab_entry(kind: str, port: int, token: str) -> dict:
 def write_tab_entry(kind: str, folder: Path, port: int, token: str) -> None:
     path = _entry_file(kind, folder)
     data = _servers(path)
-    data.setdefault("mcpServers", {})[TAB_ENTRY] = tab_entry(kind, port, token)
+    _table(kind, data)[TAB_ENTRY] = tab_entry(kind, port, token)
     _write_private(path, data)
 
 
@@ -166,10 +218,11 @@ def remove_tab_entry(kind: str, folder: Path, token: str) -> None:
     path = _entry_file(kind, folder)
     try:
         data = _servers(path)
-        entry = data.get("mcpServers", {}).get(TAB_ENTRY)
+        table = _table(kind, data)
+        entry = table.get(TAB_ENTRY)
         if not isinstance(entry, dict) or (entry.get("headers") or {}).get("Authorization") != f"Bearer {token}":
             return
-        del data["mcpServers"][TAB_ENTRY]
+        del table[TAB_ENTRY]
         _write_private(path, data)
     except (OSError, ValueError):
         return
@@ -307,12 +360,20 @@ def open_program(kind: str, port: int, cols: int, rows: int) -> dict:
     own = tab_folder(kind) if kind in TAB_FILES else None
     folder = own if own is not None else Path(terminal.home_folder())
     path = found.path
+    words, first = [path], ""
+    if kind == "cursor" and Path(path).stem.lower() == "cursor":
+        words.append("agent")
+    if kind == "ollama":
+        words, first = _ollama_words(path)
 
     def build(_token_id: str, env: dict) -> tuple[list[str], list[str], None]:
-        argv = agent_lookup.start_argv([path], env)
+        argv = agent_lookup.start_argv(words, env)
         return argv, argv, None
 
-    return _launch(kind, port, cols, rows, build, folder, TITLES[kind], path, own)
+    described = _launch(kind, port, cols, rows, build, folder, TITLES[kind], path, own)
+    if first:
+        terminal.get(described["id"]).keep(first)
+    return described
 
 
 def _forget_when_done(session: terminal.Session) -> None:

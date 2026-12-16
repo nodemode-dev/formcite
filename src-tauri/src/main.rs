@@ -29,6 +29,7 @@ mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod text_edit;
+mod titlebar;
 mod traffic_lights;
 mod ui_scale;
 #[cfg(windows)]
@@ -162,6 +163,7 @@ fn open_main(handle: &tauri::AppHandle, url: tauri::Url, key: Option<String>) ->
         .background_color(reveal::background(handle))
         .inner_size(width, height)
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
+        .decorations(titlebar::decorated())
         .disable_drag_drop_handler();
     let origin = url.origin().ascii_serialization();
     let builder = match &key {
