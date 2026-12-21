@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formcite-engine-files": "formcite-engine-files"
+    }
+  }
+}
