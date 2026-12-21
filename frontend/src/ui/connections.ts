@@ -188,10 +188,6 @@ export function bindConnections(engine: Engine, host: HTMLElement): void {
   host.addEventListener('click', (e) => {
     const t = e.target instanceof Element ? e.target : null;
     const nav = t?.closest<HTMLButtonElement>('.fc-nav-item');
-    if (nav?.dataset.view === 'preferences') {
-      engine.dispatch('app.preferences');
-      return;
-    }
     if (nav) {
       const view = (nav.dataset.view ?? 'library') as ViewId;
       if (panes.dataset.view !== view) panes.dataset.view = view;
@@ -240,7 +236,5 @@ export function navItems(): string {
     <button type="button" class="fc-nav-item is-active" data-view="library" aria-current="page">${icon('viewList', 14)}<span>Items</span><span></span></button>
     <button type="button" class="fc-nav-item" data-view="duplicates" aria-current="false">${icon('duplicates', 14)}<span>Duplicates</span><span></span></button>
     <button type="button" class="fc-nav-item" data-view="trash" aria-current="false">${icon('trash', 14)}<span>Trash</span><span></span></button>
-    <button type="button" class="fc-nav-item" data-view="connections" aria-current="false">${icon('link', 14)}<span>Connections</span><span class="fc-nav-count"></span></button>
-    <button type="button" class="fc-nav-item" data-view="preferences" aria-current="false">${icon('sliders', 14)}<span>Preferences</span><span></span></button>
-  </div>`;
+    <button type="button" class="fc-nav-item" data-view="connections" aria-current="false">${icon('link', 14)}<span>Connections</span><span class="fc-nav-count"></span></button>  </div>`;
 }

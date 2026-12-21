@@ -34,7 +34,7 @@ export function keyLabel(combo: string | undefined): string {
   return parts.map((p) => PC_KEYS[p] ?? (p.length === 1 ? p.toUpperCase() : p)).join('+');
 }
 
-export const anyDialogOpen = (): boolean => !!document.querySelector('.fc-add.is-open, [role="dialog"][aria-modal="true"].is-open, dialog[open]');
+export const anyDialogOpen = (): boolean => !!document.querySelector('.fc-add.is-open, .cv-prefs-scrim:not([hidden]),[role="dialog"][aria-modal="true"].is-open, dialog[open]');
 
 export class PopupMenu {
   readonly panel: HTMLElement;

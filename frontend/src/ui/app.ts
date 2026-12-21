@@ -5,6 +5,7 @@ import { mountAdd } from './add';
 import { registerCollectionCommands } from './collections';
 import { mountDetail } from './detail';
 import { el, mountOnce, q, revealApp, setClass } from './dom';
+import { enhanceAllSelects } from './dropdown';
 import { mountDuplicates } from './duplicates';
 import { icon } from './icons';
 import { mountItemList } from './itemlist';
@@ -12,6 +13,7 @@ import { mountPreferences, openPreferences } from './preferences';
 import { mountReader, READER_PANE } from './reader';
 import { DETAIL_START } from './start';
 import { mountSide } from './side';
+import { mountSidePanel, SIDE_FOOT, SIDE_SEAM } from './side-panel';
 import { mountTrash } from './trash';
 import { mountTitles } from './titles';
 import { bindStatus, watchEngine } from './status';
@@ -46,8 +48,10 @@ const SHELL = `
             <p class="fc-empty">No tags yet.</p>
           </section>
         </div>
+        ${SIDE_FOOT}
       </div>
     </nav>
+    ${SIDE_SEAM}
     <header class="fc-topbar" data-tauri-drag-region>
       <h1 class="fc-tb-title" data-tauri-drag-region><span data-v="home">Home</span><span data-v="library">Items</span><span data-v="duplicates">Duplicates</span><span data-v="trash">Trash</span><span data-v="titles">Needs a title</span><span data-v="connections">Connections</span><span data-v="reader">Paper</span></h1>
       <div class="fc-tools" data-mount="tools" data-tauri-drag-region></div>
@@ -92,6 +96,7 @@ export function mountApp(engine: Engine): void {
   if (!host) throw new Error('missing #app');
   mountOnce(host, SHELL);
   const panes = q<HTMLElement>(host, '.fc-panes');
+  mountSidePanel(engine, panes);
   const nav = q<HTMLElement>(host, '.fc-nav');
   nav.prepend(el(`<button type="button" class="fc-nav-item" data-view="home" aria-current="false">${HOME_ICON}<span>Home</span><span></span></button>`));
   const showView = (view: string): void => {
@@ -172,6 +177,7 @@ export function mountApp(engine: Engine): void {
   bindScaleKeys();
   mountPreferences(engine);
   engine.events.on('theme:changed', (theme) => setMode(theme));
+  enhanceAllSelects();
   watchTrafficLights();
   revealApp();
   void start(engine);

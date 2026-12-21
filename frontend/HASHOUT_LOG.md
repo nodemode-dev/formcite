@@ -877,3 +877,45 @@ The provider rows are patched in place with `patchList`, and a field being typed
 - logged: v0.19.0 · 2026-12-15
 
 The app injects the window key, so `claim` takes it before any launch code. Bridge calls carry a token and come back through `__formciteAndroidDone`. The form factor is set as `data-fc-os` and `data-fc-form` by the boot script and kept current on `form-platform`. Every form factor keeps the full menu row; it scrolls sideways when it does not fit.
+
+### src/ui/icons.ts, src/ui/side-panel.ts, src/styles/side-panel.css · FormDeck's gear, and a side panel that resizes and hides
+- refers-to: src/ui/icons.ts :: settings; src/ui/side-panel.ts; src/styles/side-panel.css; src/ui/app.ts :: SHELL, mountApp; src/ui/connections.ts :: navItems; src/styles/tokens.css :: --sidebar-w
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+FormCite's side panel stands beside every view, so it takes the family's seam and arrow tab itself instead of a second panel inside Home. Width 232 by default (it was 264), 180 to 420, hidden below 120; double-click and Enter reset, the arrow keys step by 8 or 32. Both are kept in `formcite.homeNav` and `formcite.homeNavHidden` and read before the app is revealed. The seam and tabs are absolute, so the grid keeps its three columns; hidden, the first column is 0. Preferences moved from the views to a foot with Agents and Local only, as in FormDeck, and every opener draws the one solid gear. Under 720 px in a browser the views become a scrolling row.
+
+### src/ui/preferences.ts, src/ui/dialog-move.ts · the sections are one scrolling pane, and the window moves
+- refers-to: src/ui/preferences.ts :: section, mountDialog (mark, spy, show, foldCard); src/ui/dialog-move.ts; src/styles/preferences.css
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+Each tab showed one section and hid the rest; the family scrolls one pane of cards, so the wire follows the scroll. Clicking a tab mutes the scroll reader for 700 ms, or the wire would cross every tab on the way. A card folds from its head. The head drags the window with its rail and wire, the place is kept in `formcite.dialogSpots` and clamped so 48 px stay in reach. Ctrl or Cmd with comma closes the window again. `[hidden]` rows now hide: `display: grid` had kept the AppImage row in view everywhere.
+
+### src/ui/dropdown.ts, src/styles/dropdown.css, src/ui/menu.ts :: anyDialogOpen · every select is the app's own list
+- refers-to: src/ui/dropdown.ts :: enhanceAllSelects; src/ui/app.ts :: mountApp; src/ui/menu.ts :: anyDialogOpen
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+After FormVis's `dropdown.ts`: the `<select>` stays the truth and fires `input` and `change`, a button shows its label, and the list is a glass card in `#overlay-root` on the context layer, so it shows above Preferences. A list of 16 or more gets a search. Out with `data-native`. The Preferences focus guard lets the list hold focus. `anyDialogOpen` did not see Preferences, so Alt with a letter opened a menu behind it.
+
+### src/dock-tour.ts, src/dock-adapter.ts :: firstRun, showDockTourAgain · the dock's tour shows once
+- refers-to: src/dock-tour.ts; src/dock-adapter.ts; src/ui/preferences.ts :: tour row; backend `look_store.CHOICES["tour"]`
+- kind: fix
+- logged: v0.20.0 · 2026-12-21
+
+The shared dock keeps "seen" in localStorage, which belongs to the port, and the engine takes a new port at each start, so the tour came back every time; closing the dock half way did not count either. The flag is now `tour` in the engine's `window-look.json`, written into the page as `data-fc-tour`, and set when the tour starts. `firstRun`, which the dock asks last, refuses when it is set or a dialog is open. Preferences, Agents, "Show agent dock tour again" clears it, or starts the tour at once when the dock is open. No file in `src/dock/` changed.
+
+### src/ui/themes.ts, src/styles/themes.css, index.html, src/ui/menus.ts · the family's 26, then FormCite's own
+- refers-to: src/ui/themes.ts :: FAMILY_THEMES, OWN_THEMES, isOwnLook; src/styles/themes.css :: graphite-grey, cocoa, paper-white; src/ui/menus.ts :: themeCommand
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+No saved id changed its colours. `night` always held NodeMode Dark, `graphite` GitHub Dark and `paper` the family's Light, so they now carry those names, and the family's own Graphite and Paper came in as `graphite-grey` and `paper-white`, with `cocoa`. The picker, View, Theme and the agents' `appearance.theme` read one list; FormCite and the light High contrast follow under "More looks".
+
+### public/splash/index.html · the family's splash
+- refers-to: public/splash/index.html; src-tauri/src/reveal.rs
+- kind: rationale
+- logged: v0.20.0 · 2026-12-21
+
+The card is FormVis's: always dark, one mark, the same sizes. It took the saved theme's colours before, from a table that had to follow every new theme, so that script, the light mark and the shell's `remember_look` are gone. Time on screen stays 2.6 s in both places.
