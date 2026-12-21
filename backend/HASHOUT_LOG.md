@@ -1958,3 +1958,10 @@ FormPDF's entry with FormCite's names: uvicorn with h11 and wsproto in a thread,
 - logged: v0.20.0 · 2026-12-21
 
 On Windows, Python 3.12's `platform` module asks WMI which machine this is, with no time limit; where WMI never answers, the engine hung at its first import that asks and the window never opened (FormWav 2.48.5 found it). `prepare()` runs first in `main()` and turns that question off, so `platform` falls back to what Windows tells every program. It also reads the MCP words: `run mcp`, `mcp` and `--mcp` all reach `mcp()`, which hands the rest of the line to `app.mcp.stdio`, and `--check` after them starts the server once, counts its tools and prints one JSON line. The packaged engine had no MCP entry before, so an installed FormCite could only be reached from a checkout. `watch_start` writes the main thread's place in the log when the engine is still starting after 30 seconds.
+
+### app/services/key_index.py, app/services/providers.py · opening Preferences reads no key
+- refers-to: app/services/key_index.py; app/services/providers.py :: key_set, key_clear, _key, _adopt, key_views, ready
+- kind: security
+- logged: v0.20.0 · 2026-12-21
+
+`key_views` and `ready` read every provider's key from the system password store to say whether there was one, which on a Mac can ask for a password each time Preferences opens. `keys.json` in the data folder (0600) now lists the providers with a key, its last four characters and which store holds it, never the key, and a key read once is held in memory. A key goes to the store only when it is saved, removed or used. A save is read back, and when the store fails the key is sealed in the file instead of refused; an older sealed copy goes only after that. Keys saved by earlier versions are found once, the first time the list is read, because the store gives no list of names.

@@ -17,6 +17,7 @@ class LookPatch(BaseModel):
     home: str | None = None
     titlebar: str | None = None
     dock: str | None = None
+    tour: str | None = None
 
 
 @router.get("/look")
