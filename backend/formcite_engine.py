@@ -10,6 +10,8 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
+import engine_start  # noqa: E402
+
 
 def resource_dir() -> str:
     return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -82,6 +84,7 @@ def serve() -> int:
         return 5
     startup.keep_errors(logs)
     log = logging.getLogger("formcite")
+    starting = engine_start.watch_start("formcite")
     shell = started_by()
     if not shell and startup.alone():
         beside = startup.app_beside(Path(sys.executable))
@@ -129,6 +132,7 @@ def serve() -> int:
     signal.signal(signal.SIGTERM, leave)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
+    starting.set()
     try:
         server.run()
     finally:
@@ -136,7 +140,15 @@ def serve() -> int:
     return 0 if server.started else 3
 
 
+def mcp() -> int:
+    from app.mcp import stdio
+
+    return stdio.main(sys.argv[2:])
+
+
 def main() -> int:
+    if engine_start.prepare():
+        return mcp()
     if "--selfcheck" in sys.argv:
         return selfcheck()
     try:

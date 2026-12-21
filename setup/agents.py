@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
+import engine_start  # noqa: E402
 from app.services import agent_lookup  # noqa: E402
 
 SOURCE = os.path.join(ROOT, ".claude", "skills")
@@ -22,10 +23,20 @@ CLIENTS = ("claude", "codex", "cursor", "antigravity", "opencode")
 LAUNCH = os.path.join(ROOT, LAUNCHER)
 if os.name == "nt":
     LAUNCH = os.path.join(ROOT, LAUNCHER + ".bat")
+MANIFEST = Path(ROOT, "agents", "manifest.json")
+DOCK = {
+    "present": True,
+    "positions": ["bottom", "right"],
+    "tabs": ["shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"],
+}
 
 
 def server_args(write):
-    return ["mcp", "--allow-write"] if write else ["mcp"]
+    return ["run", "mcp", "--allow-write"] if write else ["run", "mcp"]
+
+
+def runs_mcp(words):
+    return words[:1] == ["mcp"] or words[:2] == ["run", "mcp"]
 
 
 def files_under(base):
@@ -49,7 +60,7 @@ def read_bytes(path):
 
 def ours(entry):
     args = entry.get("args") if isinstance(entry, dict) else None
-    return isinstance(args, list) and args[:1] == ["mcp"] and Path(str(entry.get("command", ""))).name == Path(LAUNCH).name
+    return isinstance(args, list) and runs_mcp(args) and Path(str(entry.get("command", ""))).name == Path(LAUNCH).name
 
 
 def backup(path, dry):
@@ -193,7 +204,7 @@ def opencode_entry(write):
 
 def ours_opencode(entry):
     command = entry.get("command") if isinstance(entry, dict) else None
-    return isinstance(command, list) and len(command) > 1 and command[1] == "mcp" and Path(str(command[0])).name == Path(LAUNCH).name
+    return isinstance(command, list) and len(command) > 1 and runs_mcp(command[1:]) and Path(str(command[0])).name == Path(LAUNCH).name
 
 
 def install_opencode(home, dry, write, said):
@@ -226,6 +237,64 @@ def install_opencode(home, dry, write, said):
             part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
             os.replace(part, cfg)
     copy_skills(home / ".agents" / "skills", dry, said)
+
+
+def launch_line():
+    try:
+        bins = json.loads(Path(ROOT, "src-tauri", "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+        entry = Path(ROOT, "backend", "formcite_engine.py").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        return None
+    engine = next((Path(b).name for b in bins if Path(b).name.endswith("-engine")), None)
+    answers = re.search(r"if engine_start\.prepare\(\):\n\s+return mcp\(\)", entry)
+    return {"binary": engine, "args": list(engine_start.MCP_WORDS[0])} if engine and answers else None
+
+
+def skill_entries():
+    found = []
+    for folder in sorted(p for p in Path(SOURCE).iterdir() if (p / "SKILL.md").is_file()):
+        subs = folder / "sub-skills"
+        names = sorted(p.name for p in subs.iterdir() if (p / "SUB-SKILL.md").is_file()) if subs.is_dir() else []
+        found.append({"name": folder.name, "sub_skills": names})
+    return found
+
+
+def manifest_text():
+    from app.mcp import tools
+
+    launch = launch_line()
+    listed = tools.listing(False)
+    body = {
+        "format": "form-agent-manifest",
+        "version": 1,
+        "app": LAUNCHER,
+        "mcp": {
+            "tools": [t["name"] for t in listed],
+            "read_only": [t["name"] for t in listed if t["annotations"].get("readOnlyHint")],
+            "approval_gated": [],
+            "transports": ["stdio", "http"],
+            **({"launch": launch} if launch else {}),
+        },
+        "skills": skill_entries(),
+        "dock": DOCK,
+        "extensions": None,
+    }
+    return json.dumps(body, indent=2) + "\n"
+
+
+def sync(only_check):
+    wanted = manifest_text()
+    have = MANIFEST.read_text(encoding="utf-8") if MANIFEST.is_file() else ""
+    if have == wanted:
+        print("agents: in step")
+        return 0
+    if only_check:
+        print("agents: agents/manifest.json is out of step (run ./formcite agents sync)")
+        return 1
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text(wanted, encoding="utf-8")
+    print("agents: updated agents/manifest.json")
+    return 0
 
 
 def home_dir():
@@ -298,8 +367,12 @@ def main():
     inst = sub.add_parser("install", help="register FormCite's MCP server with Claude Code, Codex, Cursor, Antigravity and OpenCode for this user, and its skill with all but Antigravity")
     inst.add_argument("clients", nargs="*", choices=list(CLIENTS), help="which clients (default all five)")
     inst.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
-    inst.add_argument("--allow-write", action="store_true", help="register the server with its write tools on (./formcite mcp --allow-write)")
+    inst.add_argument("--allow-write", action="store_true", help="register the server with its write tools on (./formcite run mcp --allow-write)")
+    step = sub.add_parser("sync", help="write agents/manifest.json, what FormCite offers agents, from the code")
+    step.add_argument("--check", action="store_true", help="change nothing, and stop with 1 when the file is out of step")
     args = parser.parse_args()
+    if args.action == "sync":
+        return sync(args.check)
     if args.action == "install":
         return install(args.clients, args.dry_run, args.allow_write)
     return check()

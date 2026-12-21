@@ -145,7 +145,7 @@ The window, the command line, the cite service and the MCP server all work on th
 
 ```sh
 ./formcite cli --help                  # the library from the command line, no engine needed
-./formcite mcp                         # MCP server on stdio, read-only unless --allow-write
+./formcite run mcp                     # MCP server on stdio, read-only unless --allow-write (--check prints what it offers)
 ./formcite agents install --dry-run    # shows what it would register for Claude Code, Codex, Cursor and Antigravity
 ```
 

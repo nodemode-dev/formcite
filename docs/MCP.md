@@ -7,11 +7,14 @@ The code is in `backend/app/mcp/`: `tools.py` (the tool table), `protocol.py` (o
 ## Starting it
 
 ```
-./formcite mcp                     read-only tools
-./formcite mcp --allow-write       read-only tools plus the write tools
-./formcite mcp --library Thesis    serve the library named Thesis (the current library is not switched)
-formcite.bat mcp [--allow-write]   the same on Windows
+./formcite run mcp                     read-only tools
+./formcite run mcp --allow-write       read-only tools plus the write tools
+./formcite run mcp --library Thesis    serve the library named Thesis (the current library is not switched)
+./formcite run mcp --check             print the server's name, version and number of tools, then stop
+formcite.bat run mcp [--allow-write]   the same on Windows
 ```
+
+The installed app's own engine program, `formcite-engine`, takes the same words, so an installed copy needs no checkout. `mcp` and `--mcp` alone still work in both.
 
 The server reads one JSON-RPC message per line on stdin and writes one answer per line on stdout. Its log lines go to stderr only. It opens the library in the same process, the way `./formcite cli` does, so the engine does not need to be running and nothing listens on a port. It stops cleanly when its input closes. It needs `backend/venv` from `./formcite install`; formatting also needs the style engine module built.
 
@@ -22,7 +25,7 @@ An agent client normally starts it for you. For a client that reads an `mcpServe
   "mcpServers": {
     "formcite": {
       "command": "/path/to/formcite/formcite",
-      "args": ["mcp"]
+      "args": ["run", "mcp"]
     }
   }
 }

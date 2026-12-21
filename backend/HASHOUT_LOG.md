@@ -1951,3 +1951,10 @@ FormCite had no language model path, so it gains the family's provider setting a
 - logged: v0.19.0 · 2026-12-15
 
 FormPDF's entry with FormCite's names: uvicorn with h11 and wsproto in a thread, a free loopback port, the address and window key returned as two lines. `stop` waits for the thread and forgets the address, so the app can start the engine again. On Android the engine opens no terminal (Android lets no app run a shell of its own), and the health answer says `platform: android`.
+
+### engine_start.py, formcite_engine.py :: main, mcp, serve · no WMI question on Windows, and one MCP command
+- refers-to: engine_start.py (whole file, the same in every Form app); formcite_engine.py :: main (`engine_start.prepare()`), mcp, serve (`starting`)
+- kind: fix
+- logged: v0.20.0 · 2026-12-21
+
+On Windows, Python 3.12's `platform` module asks WMI which machine this is, with no time limit; where WMI never answers, the engine hung at its first import that asks and the window never opened (FormWav 2.48.5 found it). `prepare()` runs first in `main()` and turns that question off, so `platform` falls back to what Windows tells every program. It also reads the MCP words: `run mcp`, `mcp` and `--mcp` all reach `mcp()`, which hands the rest of the line to `app.mcp.stdio`, and `--check` after them starts the server once, counts its tools and prints one JSON line. The packaged engine had no MCP entry before, so an installed FormCite could only be reached from a checkout. `watch_start` writes the main thread's place in the log when the engine is still starting after 30 seconds.
