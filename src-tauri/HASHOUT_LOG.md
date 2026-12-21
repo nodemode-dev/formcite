@@ -337,3 +337,10 @@ Copied from the family reference. The interface size is the web view's own page 
 - logged: v0.19.0 · 2026-12-15
 
 Contract C4: the main window has no system frame on Windows and Linux, because the page draws FormCite's own titlebar. Linux's "Use the desktop's titlebar" is read here from `titlebar` in the data folder's `window-look.json`, the file the engine keeps the look in and writes into the page, before the window is built, so the frame never changes after it shows and the page always draws to match. macOS keeps its frame and traffic lights. The page's resize edges need `start-resize-dragging`; the other window permissions were already granted.
+
+### src/window_store.rs, src/main.rs :: open_main, src/reveal.rs · the window's own storage lasts
+- refers-to: src/window_store.rs (from FormPath); src/main.rs :: open_main; build.rs :: APP_COMMANDS; capabilities/default.json :: allow-window-store-set; src/reveal.rs
+- kind: fix
+- logged: v0.20.0 · 2026-12-21
+
+The page's localStorage belongs to its port and the engine takes a new one at each start, so the side panel's width, the dock's size, the folded settings rail and the place of the Preferences window were lost. The script puts the saved entries back before any page script and copies every later change to `window-store.json` in the config folder. The look still comes from the engine's `window-look.json`, which the page applies after. No secret is in localStorage: the window key is kept in memory and session storage only. `remember_look` in `reveal.rs` left with the themed splash.

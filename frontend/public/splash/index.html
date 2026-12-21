@@ -1,69 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="color-scheme" content="dark light">
   <title>FormCite</title>
-  <script>
-(function () {
-  var d = document.documentElement, mode = 'dark', t, look = { dark: 'form-dark', light: 'default' }, c;
-  var DARK = {
-    studio: ['#111111', '#34333a', '#8a8a8b', '#222127'], night: ['#0a0a0a', '#3a3a48', '#838393', '#1a1a24'],
-    graphite: ['#0d1117', '#3d444d', '#878e98', '#21262d'], midnight: ['#0b1020', '#324274', '#7f8bb3', '#182242'],
-    forest: ['#0c130e', '#375441', '#789381', '#1a281e'], ember: ['#140d0a', '#5a3d2e', '#9f8273', '#2a1c16'],
-    violet: ['#100b1c', '#493b78', '#8f82b6', '#221a3c'], slate: ['#101418', '#415260', '#8493a0', '#212a32'],
-    mono: ['#0e0e0e', '#454545', '#898989', '#202020'], ocean: ['#06131c', '#285578', '#7394aa', '#10293c'],
-    rose: ['#170b10', '#653a49', '#a87e8d', '#301a22'], terminal: ['#050d05', '#2b522b', '#5d925d', '#102010'],
-    amoled: ['#000000', '#333333', '#a6a6a6', '#1f1f1f'], contrast: ['#000000', '#777777', '#c8c8c8', '#161616'],
-    'form-dark': ['#000000', '#3a3a3a', '#a6a6a6', '#1f1f1f'], dusk: ['#15121c', '#443b5c', '#908aa4', '#272236'],
-    fjord: ['#1b212b', '#465268', '#8e9aae', '#2c3544'], aurora: ['#0a1716', '#2c524e', '#84a5a0', '#172d2b']
-  };
-  var LIGHT = {
-    paper: ['#ecebe6', '#beb9aa', '#646256', '#e7e6df'], sand: ['#efe8da', '#c2b28e', '#695f49', '#eae2d1'],
-    sage: ['#e9ede6', '#b5c2ad', '#56614f', '#e3e9df'], mist: ['#e9edf2', '#b2bdcc', '#556070', '#e3e8ef'],
-    contrast: ['#f2f2f2', '#4d4d4d', '#2e2e2e', '#ebebeb'], blossom: ['#f1e6e8', '#c9b0b6', '#6f5c62', '#e8dadd']
-  };
-  try {
-    var s = JSON.parse(localStorage.getItem('formcite.theme') || 'null');
-    if (s && typeof s === 'object') {
-      if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'system') mode = s.theme;
-      else if (typeof s.theme === 'string') mode = 'dark';
-    }
-    var l = JSON.parse(localStorage.getItem('formcite.look') || 'null');
-    if (l && typeof l === 'object') {
-      if (typeof l.dark === 'string') look.dark = l.dark;
-      if (typeof l.light === 'string') look.light = l.light;
-    }
-  } catch (e) { mode = 'system'; }
-  t = mode === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
-  d.setAttribute('data-theme', t);
-  var table = t === 'dark' ? DARK : LIGHT, id = t === 'dark' ? look.dark : look.light;
-  c = Object.prototype.hasOwnProperty.call(table, id) ? table[id] : null;
-  if (c) {
-    d.style.setProperty('--sp-ground', c[0]);
-    d.style.setProperty('--sp-card', c[1]);
-    d.style.setProperty('--sp-text', c[2]);
-    d.style.setProperty('--sp-bar', c[3]);
-  }
-})();
-  </script>
   <style>
     html { height: 100%; background: transparent; }
-    body { margin: 0; height: 100%; box-sizing: border-box; background: #08080a; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; overflow: hidden; color: #a8a8b8; font: 13px -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(50vh - 64px); gap: 18px; }
-    html[data-theme="light"] body { background: #f3f1ed; border-color: rgba(0, 0, 0, 0.09); color: #6c6963; }
-    html[style] body { background: var(--sp-ground); border-color: var(--sp-card); color: var(--sp-text); }
-    html[style] .bar { background: var(--sp-bar); }
+    body { margin: 0; height: 100%; box-sizing: border-box; background: #0a0a0a; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; overflow: hidden; color: #a8a8b8; font: 13px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(50vh - 64px); gap: 18px; }
     img { display: block; }
-    html[data-theme="dark"] .icon-light, html[data-theme="light"] .icon-dark { display: none; }
     p { margin: 0; height: 16px; line-height: 16px; letter-spacing: 0.2px; }
-    .bar { width: 180px; height: 3px; border-radius: 2px; background: #1f1f26; overflow: hidden; }
-    html[data-theme="light"] .bar { background: #e2dfd8; }
-    .fill { width: 100%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3A7BFF, #9A5CFF 30%, #FF4F7A 62%, #FFAE2B); transform-origin: 0 50%; transform: scaleX(0.04); animation: load 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
+    .bar { width: 180px; height: 3px; border-radius: 2px; background: #1f1f26; overflow: hidden; }    .fill { width: 100%; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3A7BFF, #9A5CFF 30%, #FF4F7A 62%, #FFAE2B); transform-origin: 0 50%; transform: scaleX(0.04); animation: load 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) forwards; }
     .fill.done { animation: none; transform: scaleX(1); transition: transform 0.2s ease-out; }
     @keyframes load { to { transform: scaleX(0.92); } }
   </style>
 </head>
-<body><img class="icon-dark" src="icon-dark.png" width="72" height="72" alt="FormCite"><img class="icon-light" src="icon-light.png" width="72" height="72" alt="FormCite"><p>Starting FormCite</p><div class="bar" role="progressbar" aria-label="Starting FormCite"><div class="fill"></div></div><script>
+<body><img src="icon-dark.png" width="72" height="72" alt="FormCite"><p>Starting FormCite</p><div class="bar" role="progressbar" aria-label="Starting FormCite"><div class="fill"></div></div><script>
 window.formciteSplashDone = function () {
   var fill = document.querySelector('.fill');
   fill.style.transform = getComputedStyle(fill).transform;
