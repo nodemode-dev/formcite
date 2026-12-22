@@ -17,7 +17,7 @@ if exist dist-engine rmdir /s /q dist-engine
 set "WINDOWED=--noconsole"
 if "%FORMCITE_ENGINE_WINDOWED%"=="0" set "WINDOWED="
 set "PYTHONPATH=%ROOT%\backend"
-pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller ^
+pyinstaller --noconfirm --clean --onedir --contents-directory formcite-engine-files %WINDOWED% --name formcite-engine --distpath dist-engine --workpath build\pyinstaller --specpath build\pyinstaller ^
   --add-data "%ROOT%\frontend\dist;frontend_dist" ^
   --collect-submodules app --collect-data app --collect-submodules uvicorn ^
   --hidden-import formcite_style --collect-data tzdata ^
@@ -29,6 +29,8 @@ pyinstaller --noconfirm --clean --onefile %WINDOWED% --name formcite-engine --di
   --hidden-import uvicorn.protocols.websockets.wsproto_impl ^
   "%ROOT%\backend\formcite_engine.py" || exit /b 1
 if not exist "%ROOT%\src-tauri\binaries" mkdir "%ROOT%\src-tauri\binaries"
-copy /y dist-engine\formcite-engine.exe "%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" >nul || exit /b 1
-"%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" --selfcheck || exit /b 1
-echo [formcite] sidecar ready: src-tauri\binaries\formcite-engine-%TRIPLE%.exe
+dist-engine\formcite-engine\formcite-engine.exe --selfcheck || exit /b 1
+copy /y dist-engine\formcite-engine\formcite-engine.exe "%ROOT%\src-tauri\binaries\formcite-engine-%TRIPLE%.exe" >nul || exit /b 1
+if exist "%ROOT%\src-tauri\binaries\formcite-engine-files" rmdir /s /q "%ROOT%\src-tauri\binaries\formcite-engine-files"
+xcopy /e /i /q /y dist-engine\formcite-engine\formcite-engine-files "%ROOT%\src-tauri\binaries\formcite-engine-files" >nul || exit /b 1
+echo [formcite] sidecar ready: src-tauri\binaries\formcite-engine-%TRIPLE%.exe and the folder formcite-engine-files beside it

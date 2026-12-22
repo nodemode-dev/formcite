@@ -49,6 +49,8 @@ jobs:
       - name: The MCP standard checks
         working-directory: backend
         run: python -m pytest -q tests -p no:cacheprovider
+      - name: agents/manifest.json is in step with the code
+        run: python setup/agents.py sync --check
       - name: Start the engine and wait for its health answer
         run: |
           python backend/formcite_engine.py &
@@ -93,6 +95,10 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: native/formcite-style
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install the engine without a style module
         run: pip install -r backend/requirements.txt "maturin>=1.15,<2"
       - name: Build the locked release wheel

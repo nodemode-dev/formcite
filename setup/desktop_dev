@@ -10,6 +10,10 @@ else
   bin="src-tauri/binaries/formcite-engine-${FORMCITE_TARGET:-$(rustc -vV | awk '/^host:/ {print $2}')}$ext"
   mkdir -p src-tauri/binaries
   [ -e "$bin" ] || : > "$bin"
+  if [ -n "$ext" ] && [ ! -d src-tauri/binaries/formcite-engine-files ]; then
+    mkdir -p src-tauri/binaries/formcite-engine-files
+    : > src-tauri/binaries/formcite-engine-files/placeholder
+  fi
 fi
 FORMCITE_DESKTOP=1 setup/boot_all &
 sides=$!

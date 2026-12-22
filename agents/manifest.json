@@ -1,0 +1,109 @@
+{
+  "format": "form-agent-manifest",
+  "version": 1,
+  "app": "formcite",
+  "mcp": {
+    "tools": [
+      "search",
+      "get_item",
+      "list_items",
+      "list_collections",
+      "list_tags",
+      "cite",
+      "bibliography",
+      "format_document",
+      "list_styles",
+      "lookup_preview",
+      "lookup_status",
+      "list_trash",
+      "list_notes",
+      "list_attachments",
+      "get_fulltext",
+      "list_relations",
+      "list_saved_searches",
+      "run_search",
+      "find_duplicates",
+      "export_references",
+      "list_import_batches",
+      "list_libraries",
+      "list_untitled",
+      "title_suggestions",
+      "title_lookup",
+      "network_status",
+      "window_commands",
+      "window_command_result"
+    ],
+    "read_only": [
+      "search",
+      "get_item",
+      "list_items",
+      "list_collections",
+      "list_tags",
+      "cite",
+      "bibliography",
+      "format_document",
+      "list_styles",
+      "lookup_preview",
+      "lookup_status",
+      "list_trash",
+      "list_notes",
+      "list_attachments",
+      "get_fulltext",
+      "list_relations",
+      "list_saved_searches",
+      "run_search",
+      "find_duplicates",
+      "export_references",
+      "list_import_batches",
+      "list_libraries",
+      "list_untitled",
+      "title_suggestions",
+      "title_lookup",
+      "network_status",
+      "window_commands",
+      "window_command_result"
+    ],
+    "approval_gated": [],
+    "transports": [
+      "stdio",
+      "http"
+    ],
+    "launch": {
+      "binary": "formcite-engine",
+      "args": [
+        "run",
+        "mcp"
+      ]
+    }
+  },
+  "skills": [
+    {
+      "name": "formcite",
+      "sub_skills": []
+    },
+    {
+      "name": "formcite-harness",
+      "sub_skills": [
+        "platform-keeper"
+      ]
+    }
+  ],
+  "dock": {
+    "present": true,
+    "positions": [
+      "bottom",
+      "right"
+    ],
+    "tabs": [
+      "shell",
+      "claude",
+      "codex",
+      "opencode",
+      "grok",
+      "cursor",
+      "antigravity",
+      "ollama"
+    ]
+  },
+  "extensions": null
+}

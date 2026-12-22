@@ -2,19 +2,23 @@ import { saveLook } from '../io/look';
 
 export interface ThemeEntry { id: string; label: string }
 
-export const DARK_THEMES: ThemeEntry[] = [
-  { id: 'form-dark', label: 'FORM-DARK' }, { id: 'default', label: 'FormCite' }, { id: 'studio', label: 'Studio' }, { id: 'night', label: 'Night' },
-  { id: 'graphite', label: 'Graphite' }, { id: 'midnight', label: 'Midnight' }, { id: 'forest', label: 'Forest' },
-  { id: 'ember', label: 'Ember' }, { id: 'violet', label: 'Violet' }, { id: 'slate', label: 'Slate' },
-  { id: 'mono', label: 'Mono' }, { id: 'ocean', label: 'Ocean' }, { id: 'rose', label: 'Rose' },
-  { id: 'terminal', label: 'Terminal' }, { id: 'amoled', label: 'AMOLED Black' }, { id: 'contrast', label: 'High contrast' },
-  { id: 'dusk', label: 'Dusk' }, { id: 'fjord', label: 'Fjord' }, { id: 'aurora', label: 'Aurora' },
+const FAMILY_DARK: ThemeEntry[] = [
+  { id: 'form-dark', label: 'FORM-DARK' }, { id: 'studio', label: 'Studio Dark' }, { id: 'night', label: 'NodeMode Dark' }, { id: 'graphite', label: 'GitHub Dark' },
+  { id: 'midnight', label: 'Midnight Blue' }, { id: 'forest', label: 'Forest' }, { id: 'ember', label: 'Ember' }, { id: 'violet', label: 'Violet Haze' },
+  { id: 'slate', label: 'Slate' }, { id: 'mono', label: 'Mono Ink' }, { id: 'ocean', label: 'Deep Ocean' }, { id: 'rose', label: 'Rose Noir' },
+  { id: 'terminal', label: 'Terminal Green' }, { id: 'contrast', label: 'High Contrast' }, { id: 'amoled', label: 'AMOLED Black' },
+  { id: 'graphite-grey', label: 'Graphite' }, { id: 'dusk', label: 'Dusk' }, { id: 'fjord', label: 'Fjord' }, { id: 'aurora', label: 'Aurora' }, { id: 'cocoa', label: 'Cocoa' },
 ];
+const FAMILY_LIGHT: ThemeEntry[] = [
+  { id: 'paper', label: 'Light' }, { id: 'sand', label: 'Sand' }, { id: 'paper-white', label: 'Paper' },
+  { id: 'mist', label: 'Mist' }, { id: 'sage', label: 'Sage' }, { id: 'blossom', label: 'Blossom' },
+];
+const OWN_DARK: ThemeEntry[] = [{ id: 'default', label: 'FormCite' }];
+const OWN_LIGHT: ThemeEntry[] = [{ id: 'default', label: 'FormCite' }, { id: 'contrast', label: 'High contrast' }];
 
-export const LIGHT_THEMES: ThemeEntry[] = [
-  { id: 'default', label: 'FormCite' }, { id: 'paper', label: 'Paper' }, { id: 'sand', label: 'Sand' },
-  { id: 'sage', label: 'Sage' }, { id: 'mist', label: 'Mist' }, { id: 'blossom', label: 'Blossom' }, { id: 'contrast', label: 'High contrast' },
-];
+export const DARK_THEMES: ThemeEntry[] = [...FAMILY_DARK, ...OWN_DARK];
+export const LIGHT_THEMES: ThemeEntry[] = [...FAMILY_LIGHT, ...OWN_LIGHT];
+export const isOwnLook = (kind: ThemeKind, id: string): boolean => (kind === 'dark' ? OWN_DARK : OWN_LIGHT).some((t) => t.id === id);
 
 export const NEW_LOOK = { mode: 'dark', dark: 'form-dark', light: 'default', accent: '#ff7f66' } as const;
 
@@ -31,10 +35,10 @@ export function accentInk(hex: string): '#000000' | '#ffffff' {
 export type ThemeKind = 'dark' | 'light';
 export interface KindedTheme extends ThemeEntry { kind: ThemeKind; name: string }
 
-export const ALL_THEMES: KindedTheme[] = [
-  ...DARK_THEMES.map((t) => ({ ...t, kind: 'dark' as const, name: `${t.label} · dark` })),
-  ...LIGHT_THEMES.map((t) => ({ ...t, kind: 'light' as const, name: `${t.label} · light` })),
-];
+const kinded = (kind: ThemeKind, list: ThemeEntry[]): KindedTheme[] => list.map((t) => ({ ...t, kind, name: `${t.label} · ${kind}` }));
+export const FAMILY_THEMES: KindedTheme[] = [...kinded('dark', FAMILY_DARK), ...kinded('light', FAMILY_LIGHT)];
+export const OWN_THEMES: KindedTheme[] = [...kinded('dark', OWN_DARK), ...kinded('light', OWN_LIGHT)];
+export const ALL_THEMES: KindedTheme[] = [...FAMILY_THEMES, ...OWN_THEMES];
 
 const systemLight = window.matchMedia('(prefers-color-scheme: light)');
 export const systemKind = (): ThemeKind => (systemLight.matches ? 'light' : 'dark');

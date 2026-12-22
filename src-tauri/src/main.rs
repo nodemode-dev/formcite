@@ -35,6 +35,7 @@ mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 mod window_state;
+mod window_store;
 
 struct Backend(Mutex<Option<CommandChild>>);
 
@@ -166,6 +167,7 @@ fn open_main(handle: &tauri::AppHandle, url: tauri::Url, key: Option<String>) ->
         .decorations(titlebar::decorated())
         .disable_drag_drop_handler();
     let origin = url.origin().ascii_serialization();
+    let builder = builder.initialization_script(window_store::script(handle, &origin));
     let builder = match &key {
         Some(value) => builder.initialization_script(format!(
             "if (window.location.origin === {origin:?}) {{ window.__FORMCITE_WINDOW_KEY = {value:?}; }}"
@@ -227,7 +229,8 @@ fn main() {
             desktop_entry_status,
             desktop_entry_set,
             ui_scale::ui_scale_get,
-            ui_scale::ui_scale_set
+            ui_scale::ui_scale_set,
+            window_store::window_store_set
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())

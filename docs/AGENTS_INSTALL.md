@@ -16,17 +16,17 @@ Running install twice changes nothing the second time: each line reads "already"
 
 ## What it writes, per client
 
-The server command is the absolute path of this checkout's `formcite` launcher (`formcite.bat` on Windows) with the argument `mcp`.
+The server command is the absolute path of this checkout's `formcite` launcher (`formcite.bat` on Windows) with the arguments `run mcp`. An entry an older FormCite wrote with `mcp` alone keeps working and is updated by the next install.
 
 | Client | File | Entry |
 | --- | --- | --- |
-| Claude Code | its own user config, through `claude mcp add --scope user formcite -- [path]/formcite mcp` | When the `claude` command is not on the path (or `FORMCITE_CLAUDE_BIN`), nothing is run and the command is printed for the person |
+| Claude Code | its own user config, through `claude mcp add --scope user formcite -- [path]/formcite run mcp` | When the `claude` command is not on the path (or `FORMCITE_CLAUDE_BIN`), nothing is run and the command is printed for the person |
 | Claude Code skill | `~/.claude/skills/formcite/` | A copy of the skill folder |
 | Codex | `$CODEX_HOME/config.toml`, else `~/.codex/config.toml` | A `[mcp_servers.formcite]` table with `command`, `args`, `startup_timeout_sec = 90`, `tool_timeout_sec = 600` |
 | Codex and Cursor skill | `~/.agents/skills/formcite/` | A copy of the skill folder |
-| Cursor | `~/.cursor/mcp.json` | `mcpServers.formcite` = `{"command": ..., "args": ["mcp"]}` |
+| Cursor | `~/.cursor/mcp.json` | `mcpServers.formcite` = `{"command": ..., "args": ["run", "mcp"]}` |
 | Antigravity | `~/.gemini/config/mcp_config.json` | `mcpServers.formcite`, the same shape. An older `~/.gemini/antigravity-cli/mcp_config.json` is reported and left alone |
-| OpenCode | `$XDG_CONFIG_HOME/opencode/opencode.json`, else `~/.config/opencode/opencode.json` | `mcp.servers.formcite` = `{"type": "local", "command": [..., "mcp"]}`, since 0.19.0; the skill goes to `~/.agents/skills/formcite/` |
+| OpenCode | `$XDG_CONFIG_HOME/opencode/opencode.json`, else `~/.config/opencode/opencode.json` | `mcp.servers.formcite` = `{"type": "local", "command": [..., "run", "mcp"]}`, since 0.19.0; the skill goes to `~/.agents/skills/formcite/` |
 
 ## What it never touches
 

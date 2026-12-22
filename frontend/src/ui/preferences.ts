@@ -4,6 +4,9 @@ import {
   type ShellPref,
 } from '../engine/preferences';
 import type { LibraryInfo, NetOverview, NetService } from '../io/preferences';
+import { showDockTourAgain } from '../dock-adapter';
+import { movableDialog } from './dialog-move';
+import { onAndroid } from './android';
 import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle, setValue } from './dom';
 import { icon } from './icons';
 import { loadWindowKey } from '../io/window-key';
@@ -11,19 +14,19 @@ import { mountDetailPrefs } from './pref-detail';
 import { mountProviderPrefs } from './pref-providers';
 import { entryStatus, setEntry, type EntryStatus } from './desktop-entry';
 import { mountInterfaceSize, SCALE_ROWS } from './interface-size';
-import { ALL_THEMES, DARK_THEMES, LIGHT_THEMES, onSystemKind, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
+import { ALL_THEMES, DARK_THEMES, isOwnLook, LIGHT_THEMES, onSystemKind, OWN_THEMES, readLook, setLook, shownTheme, type ThemeEntry } from './themes';
 
 const SWITCH = '<label class="fc-pr-switch"><input type="checkbox" role="switch"><span class="fc-pr-knob" aria-hidden="true"></span></label>';
 
 const LOG_SLOTS = Array.from({ length: LOG_ROWS }, () => '<li class="fc-pr-log-row"><span class="fc-pr-log-when"></span><span class="fc-pr-log-what"></span><span class="fc-pr-log-res"></span></li>').join('');
 
 function themeGrid(kind: 'dark' | 'light', label: string, list: ThemeEntry[]): string {
-  const picks = list.map((t) => `<button type="button" class="fc-theme-pick" role="radio" aria-checked="false" data-kind="${kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch" data-${kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.label)}</span></button>`).join('');
+  const picks = list.map((t, i) => `${isOwnLook(kind, t.id) && !isOwnLook(kind, list[i - 1]?.id ?? '') ? '<span class="fc-theme-more">More looks</span>' : ''}<button type="button" class="fc-theme-pick" role="radio" aria-checked="false" data-kind="${kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch" data-${kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.label)}</span></button>`).join('');
   return `<div class="fc-pr-themes"><span class="fc-pr-label">${label}</span><div class="fc-theme-grid" role="radiogroup" aria-label="${label}" data-grid="${kind}">${picks}</div><span class="fc-pr-hint">Used whenever the appearance is ${kind}.</span></div>`;
 }
 
 function themeList(): string {
-  const rows = ALL_THEMES.map((t) => `<li class="fc-theme-row" role="option" aria-selected="false" data-kind="${t.kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch fc-swatch-sm" data-${t.kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.name)}</span></li>`).join('');
+  const rows = ALL_THEMES.map((t) => `${t === OWN_THEMES[0] ? '<li class="fc-theme-more" role="presentation">More looks</li>' : ''}<li class="fc-theme-row" role="option" aria-selected="false" data-kind="${t.kind}" data-v="${escapeHtml(t.id)}"><span class="fc-swatch fc-swatch-sm" data-${t.kind}="${escapeHtml(t.id)}" aria-hidden="true"><span class="fc-swatch-bar"></span><span class="fc-swatch-line"></span></span><span class="fc-theme-name">${escapeHtml(t.name)}</span></li>`).join('');
   return `<div class="fc-pr-themes"><span class="fc-pr-label" id="fc-pr-all-label">All themes</span><ul class="fc-theme-list" role="listbox" tabindex="0" aria-labelledby="fc-pr-all-label">${rows}</ul><span class="fc-pr-hint">Picking one also switches the appearance to its kind.</span></div>`;
 }
 
@@ -41,9 +44,9 @@ const railIcon = (id: string, size: number): string => (RAIL_ICONS[id] ? `<span 
 interface PrSection { id: string; label: string; body: string }
 
 function section(s: PrSection): string {
-  return `<section class="fc-pr-sec" data-sec="${s.id}" id="fc-pr-p-${s.id}" role="tabpanel" aria-labelledby="fc-pr-t-${s.id}" hidden>
-    <h3 class="fc-pr-sechead"><span class="fc-pr-secicon">${railIcon(s.id, 16)}</span><span class="fc-pr-seclabel">${s.label}</span></h3>
-    <div class="fc-pr-secbody">${s.body}</div>
+  return `<section class="fc-pr-sec" data-sec="${s.id}" id="fc-pr-p-${s.id}" role="tabpanel" aria-labelledby="fc-pr-t-${s.id}">
+    <h3 class="fc-pr-sechead"><button type="button" class="fc-pr-secfold" data-act="card" aria-expanded="true" aria-controls="fc-pr-b-${s.id}"><span class="fc-pr-secicon">${railIcon(s.id, 16)}</span><span class="fc-pr-seclabel">${s.label}</span>${icon('chevronDown', 14)}</button></h3>
+    <div class="fc-pr-secbody" id="fc-pr-b-${s.id}">${s.body}</div>
   </section>`;
 }
 
@@ -83,7 +86,8 @@ function shell(withMenus: boolean): string {
       <p class="fc-pr-note">Off draws FormCite's own titlebar, with the menus in it. On gives the window your desktop's titlebar, and the menus move to a row of their own under it.</p>`) }] : []),
     { id: 'agents', label: 'Agents', body: group('Dock', `
       <div class="fc-pr-row" data-row="dock"><div class="fc-pr-text"><span class="fc-pr-label">Show the agent dock</span><span class="fc-pr-hint">Also the agent button at the top right, View, Agent Dock, or ${isMac ? 'Cmd' : 'Ctrl'}+J.</span></div>${SWITCH}</div>
-      <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>`) },
+      <p class="fc-pr-note">The dock holds the agent terminals beside your library. Apps that ask to use the library are answered under Connections.</p>
+      <div class="fc-pr-row" data-row="tour"><div class="fc-pr-text"><span class="fc-pr-label">Agent dock tour</span><span class="fc-pr-hint" data-role="tour-hint">Shown once, the first time the dock opens.</span></div><button type="button" class="fc-btn" data-act="tour">Show agent dock tour again</button></div>`) },
     { id: 'providers', label: 'Providers', body: group('Language model providers', '<div class="fc-pref-slot" data-slot="providers"></div>') },
   ];
   const tabs = sections.map((s) => `<button type="button" class="cv-prefs-railtab" role="tab" id="fc-pr-t-${s.id}" aria-controls="fc-pr-p-${s.id}" aria-selected="false" tabindex="-1" title="${s.label}" data-go="${s.id}"><span class="cv-prefs-tabicon">${railIcon(s.id, 18)}</span><span class="cv-prefs-tablabel">${s.label}</span></button>`).join('');
@@ -181,7 +185,9 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
     wireRaf = requestAnimationFrame(() => { wireRaf = 0; drawWire(); });
   };
 
-  const show = (id: string): void => {
+  let spyRaf = 0;
+  let spyMuted = 0;
+  const mark = (id: string): void => {
     if (id === shown || !secs.some((s) => s.dataset.sec === id)) return;
     shown = id;
     for (const t of tabs) {
@@ -191,10 +197,41 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
       const index = on ? 0 : -1;
       if (t.tabIndex !== index) t.tabIndex = index;
     }
-    for (const s of secs) setHidden(s, s.dataset.sec !== id);
-    if (pages.scrollTop !== 0) pages.scrollTop = 0;
+    for (const s of secs) setClass(s, 'is-current', s.dataset.sec === id);
     queueWire();
   };
+  const spy = (): void => {
+    spyRaf = 0;
+    if (!pages.clientHeight || performance.now() < spyMuted) return;
+    const edge = pages.getBoundingClientRect().top + 24;
+    let best = '';
+    if (pages.scrollHeight > pages.clientHeight + 4 && pages.scrollTop + pages.clientHeight >= pages.scrollHeight - 2) best = secs[secs.length - 1]?.dataset.sec ?? '';
+    else for (const s of secs) if (!best || s.getBoundingClientRect().top <= edge) best = s.dataset.sec ?? best;
+    if (best) mark(best);
+  };
+  const queueSpy = (): void => { if (!spyRaf) spyRaf = requestAnimationFrame(spy); };
+  const foldCard = (sec: HTMLElement, folded: boolean): void => {
+    setClass(sec, 'is-folded', folded);
+    setHidden(q(sec, '.fc-pr-secbody'), folded);
+    q(sec, '.fc-pr-secfold').setAttribute('aria-expanded', String(!folded));
+    queueWire();
+    queueSpy();
+  };
+  const show = (id: string, smooth = true): void => {
+    const sec = secs.find((s) => s.dataset.sec === id);
+    if (!sec) return;
+    spyMuted = performance.now() + 700;
+    mark(id);
+    if (sec.classList.contains('is-folded')) foldCard(sec, false);
+    const top = sec.getBoundingClientRect().top - pages.getBoundingClientRect().top + pages.scrollTop - 12;
+    pages.scrollTo({ top, behavior: smooth && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+  };
+  pages.addEventListener('scroll', queueSpy, { passive: true });
+  pages.addEventListener('click', (ev) => {
+    const card = ev.target instanceof Element ? ev.target.closest('[data-act="card"]')?.closest<HTMLElement>('.fc-pr-sec') : null;
+    if (card) foldCard(card, !card.classList.contains('is-folded'));
+  });
+  const spot = movableDialog(frame, head, 'formcite.dialogSpots', 'preferences');
   nav.addEventListener('click', (ev) => {
     const tab = ev.target instanceof Element ? ev.target.closest<HTMLButtonElement>('.cv-prefs-railtab') : null;
     if (tab?.dataset.go) show(tab.dataset.go);
@@ -240,11 +277,12 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
     if (scrim.getAnimations().length === 0) finish();
   };
   const open = (section?: string): void => {
-    if (section) show(section);
-    if (isOpen()) { queueWire(); return; }
+    if (isOpen()) { if (section) show(section); queueWire(); return; }
     if (closing()) setClass(scrim, 'is-closing', false);
     else lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setHidden(scrim, false);
+    spot.place();
+    if (section) show(section, false);
     pressOpeners(true);
     onOpen();
     (tabs.find((t) => t.dataset.go === shown) ?? frame).focus({ preventScroll: true });
@@ -255,7 +293,7 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
   scrim.addEventListener('pointerdown', (ev) => { if (ev.target === scrim) close(); });
   scrim.addEventListener('keydown', (ev) => {
     ev.stopPropagation();
-    if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
+    if (ev.key === 'Escape' || (ev.key === ',' && (isMac ? ev.metaKey : ev.ctrlKey))) { ev.preventDefault(); close(); return; }
     if (ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const list = focusables();
     const first = list[0];
@@ -266,13 +304,13 @@ function mountDialog(scrim: HTMLElement, onOpen: () => void): PrefsDialog {
     else if (!ev.shiftKey && (at === last || !frame.contains(at))) { ev.preventDefault(); first.focus(); }
   });
   document.addEventListener('focusin', (ev) => {
-    if (isOpen() && ev.target instanceof Node && !scrim.contains(ev.target)) frame.focus({ preventScroll: true });
+    if (isOpen() && ev.target instanceof Element && !scrim.contains(ev.target) && !ev.target.closest('.fc-dd-pop')) frame.focus({ preventScroll: true });
   });
   q(frame, '[data-act="close"]').addEventListener('click', close);
   q(frame, '[data-act="done"]').addEventListener('click', close);
   new ResizeObserver(queueWire).observe(frame);
   window.addEventListener('resize', queueWire);
-  show(secs[0]?.dataset.sec ?? '');
+  mark(secs[0]?.dataset.sec ?? '');
   return { open, close, isOpen };
 }
 
@@ -288,6 +326,10 @@ function mountShellSwitches(root: HTMLElement): void {
     boxes.set(pref, box);
   }
   onShellPref((pref, on) => { const box = boxes.get(pref); if (box) setChecked(box, on); });
+  setHidden(q(root, '[data-row="tour"]'), onAndroid());
+  q(root, '[data-act="tour"]').addEventListener('click', () => {
+    if (!showDockTourAgain(() => dialog?.close())) setText(q(root, '[data-role="tour-hint"]'), 'It starts the next time you open the agent dock.');
+  });
   const entryRow = root.querySelector<HTMLElement>('[data-row="menu-entry"]');
   const entryBox = entryRow?.querySelector<HTMLInputElement>('input');
   if (!entryRow || !entryBox) return;

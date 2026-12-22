@@ -42,7 +42,7 @@ export function mountProviderPrefs(slot: HTMLElement): { load(): void } {
   slot.append(el(`<div class="fc-pv">
     <div class="fc-pr-row" data-row="assistant"><div class="fc-pr-text"><span class="fc-pr-label">Turn on the Assistant</span><span class="fc-pr-hint">A tab in the agent dock that runs FormCite's own commands with the provider in use.</span></div>${SWITCH}</div>
     <div class="fc-pr-row"><label class="fc-pr-label" for="fc-pv-active">Provider in use</label><select class="fc-pr-input" id="fc-pv-active"></select></div>
-    <p class="fc-pr-note">Keys are kept sealed in FormCite's data folder, readable only by you, and are sent only to the address beside them.</p>
+    <p class="fc-pr-note">Keys are kept in your system's password store, or, where there is none, sealed in a file only you can read. Each is sent only to the address beside it.</p>
     <div class="fc-pv-list" role="list"></div>
     <form class="fc-pv-add" data-role="add">
       <h5 class="fc-pr-label">Add your own provider (OpenAI-compatible)</h5>

@@ -31,7 +31,7 @@ Other apps and AI agents reach a FormCite library through two doors, both closed
 
 ## Consent
 
-- `./formcite mcp` lists only read-only tools; `--allow-write` adds the write tools.
+- `./formcite run mcp` lists only read-only tools; `--allow-write` adds the write tools. `./formcite run mcp --check` prints the server's name, version and tool count. The installed app's `formcite-engine` takes the same words.
 - Every tool that changes the library is asked about in the FormCite window before it runs, whoever calls it (since v0.17.0).
 - Another app asks for a token; the request shows under Connections (and in `./formcite cli service requests`), where the person approves read, or read and add, or denies. Access can be removed there at any time. `./formcite cli service log` shows everything a token holder added.
 - Approving connections and the network switches are never offered to agents.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.20.0
+
+The side panel resizes and hides, Preferences scrolls in one window you can move, all 26 family themes are here, and an installed FormCite serves agents by itself.
+
+### New
+- **The side panel** drags to any width from 180 to 420 pixels, resets with a double-click, and hides or shows with the arrow on its edge. Preferences, Agents and Local only sit at its foot.
+- **Preferences is one scrolling window.** The tabs beside it jump to each section and follow as you scroll, sections fold, and the window moves by its title and opens where you left it.
+- **All 26 family themes**, with Graphite, Cocoa and a white Paper new, in Preferences and in View, Theme. FormCite's own looks stay, under More looks. Themes that had other names now use the family's: Night is NodeMode Dark, the old Graphite is GitHub Dark and the old Paper is Light. Their colours, and the theme you chose, are the same.
+- **Every list to choose from is FormCite's own**, in your theme, with arrow keys, and a search when it is long.
+- **Agents can use an installed FormCite with no checkout:** `formcite-engine run mcp`. From a checkout it is `./formcite run mcp`; `mcp` alone still works, and `run mcp --check` prints what the server offers.
+
+### Changed
+- The settings button is the family's solid gear.
+- The splash is the family's dark card, whatever your theme.
+- Opening Preferences no longer reads your provider keys from the system's password store. A key is read only when it is used. When the password store refuses a key, it is sealed in a file only you can read.
+
+### Fixed
+- **The agent dock's tour shows once.** It came back at every start. Preferences, Agents has "Show agent dock tour again".
+- The dock's size, the side panel's width and other window settings last between starts.
+- **Windows: two ways a start could hang are closed.** The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormCite.
+- **Windows: a faster start.** The engine no longer unpacks itself each time, which some antivirus programs held up.
+- Alt with a letter no longer opens a menu behind Preferences.
+
 ## 0.19.1
 
 A small fix release.

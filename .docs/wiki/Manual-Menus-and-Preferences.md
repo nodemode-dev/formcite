@@ -28,16 +28,16 @@ Mod is Cmd on macOS and Ctrl elsewhere. On macOS the menus are in the system men
 
 ## Preferences
 
-**Preferences...** (Mod+,). Each switch saves itself as soon as you change it. Sections:
+**Preferences...** (Mod+,). Each switch saves itself as soon as you change it. The sections scroll in one window, the tabs beside it jump to each, and the window moves by its title. The side panel's edge drags to resize it, double-click resets it, and the arrow on the edge hides or shows it. Sections:
 
 | Section | Settings |
 |---|---|
 | **General** | **Startup**: **Show Home at launch**; **Add to the applications menu (AppImage)** (Linux AppImage) |
-| **Appearance** | **Theme** (26 themes, FORM-DARK the default for new people, or follow the system) and **Accent color**; **Interface size** (75 to 150 percent, or 50 to 200); **Details pane**: the title field, **Grow with the title** or **Fixed height** |
+| **Appearance** | **Theme** (the Form family's 26 themes, then FormCite's own looks; FORM-DARK the default for new people, or follow the system; also **View**, **Theme**) and **Accent color**; **Interface size** (75 to 150 percent, or 50 to 200); **Details pane**: the title field, **Grow with the title** or **Fixed height** |
 | **Network** | **Lookups**: **Allow network lookups** (the master switch), a switch for each service with what it is for, the **Contact address** sent to services that ask for one; **Recent calls** with **Refresh** |
 | **Libraries** | The libraries in the data folder, which is open, switching, and **Create** |
 | **Titlebar** | **Use the desktop's titlebar** (Linux desktop app only) |
-| **Agents** | **Show the agent dock** |
+| **Agents** | **Show the agent dock**, and **Show agent dock tour again** (the tour shows by itself once, the first time the dock opens) |
 | **Providers** | Language model providers and the Assistant; see [[Manual-Connections-and-Agents]] |
 
 `docs/WINDOW.md` lists only Appearance, Network and Libraries; the app has the seven sections above.

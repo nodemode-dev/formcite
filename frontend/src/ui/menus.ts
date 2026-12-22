@@ -7,11 +7,14 @@ import { isMac } from './dom';
 import { openPaper } from './reader';
 import { anyDialogOpen, MenuBar, PopupMenu, type MenuDef, type MenuItem, type MenuSource } from './menu';
 import { inTauri, isLinuxShell, NativeMenus, wantsNativeMenus } from './native-menu';
+import { ALL_THEMES, FAMILY_THEMES, OWN_THEMES, setLook, shownTheme, type KindedTheme } from './themes';
 import { immersive, onAndroid, setImmersive } from './android';
 import { toast } from './toast';
 import '../styles/menu.css';
 
 interface Entry { label: string; keys?: string }
+
+const themeCommand = (t: KindedTheme): string => `view.theme.${t.kind}.${t.id}`;
 
 const ENTRIES: Record<string, Entry> = {
   'app.about': { label: 'About FormCite' },
@@ -58,6 +61,8 @@ const ENTRIES: Record<string, Entry> = {
   'view.appearance.system': { label: 'System' },
   'view.appearance.light': { label: 'Light' },
   'view.appearance.dark': { label: 'Dark' },
+  ...Object.fromEntries(FAMILY_THEMES.map((t) => [themeCommand(t), { label: t.label }])),
+  ...Object.fromEntries(OWN_THEMES.map((t) => [themeCommand(t), { label: t.name }])),
 };
 
 const APP_MENU: MenuItem[] = ['app.home', 'app.preferences'];
@@ -65,7 +70,7 @@ const APP_MENU: MenuItem[] = ['app.home', 'app.preferences'];
 export const MENUS: MenuDef[] = [
   { label: 'File', items: ['library.add', 'library.import', 'library.export', '-', 'collection.new', '-', 'app.home'] },
   { label: 'Edit', items: ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-all', '-', 'edit.find'] },
-  { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, '-', 'view.zoom-in', 'view.zoom-out', 'view.actual-size', '-', 'view.dock', { label: 'Install Agent Program', items: ['agents.install.claude', 'agents.install.codex', 'agents.install.opencode', 'agents.install.grok', 'agents.install.cursor', 'agents.install.antigravity', 'agents.install.ollama'] }, 'view.desktop-titlebar'] },
+  { label: 'View', items: ['view.items', 'view.duplicates', 'view.trash', 'view.connections', '-', { label: 'Appearance', items: ['view.appearance.system', 'view.appearance.light', 'view.appearance.dark'] }, { label: 'Theme', items: [...FAMILY_THEMES.map(themeCommand), '-', ...OWN_THEMES.map(themeCommand)] }, '-','view.zoom-in', 'view.zoom-out', 'view.actual-size', '-', 'view.dock', { label: 'Install Agent Program', items: ['agents.install.claude', 'agents.install.codex', 'agents.install.opencode', 'agents.install.grok', 'agents.install.cursor', 'agents.install.antigravity', 'agents.install.ollama'] }, 'view.desktop-titlebar'] },
   { label: 'Library', items: ['item.view', 'item.open', '-', 'item.copy-citation', 'item.copy-bibliography', '-', 'item.trash', '-', 'connections.refresh'] },
   { label: 'Window', items: () => (onAndroid() ? ['window.fullscreen', '-', 'view.dock'] : ['window.minimize', 'window.zoom', 'window.fullscreen', '-', 'window.close']) },
   { label: 'Help', items: ['help.about'] },
@@ -115,6 +120,12 @@ const BUILT_IN: Record<string, { has(): boolean; run(): void; enabled?(): boolea
   ...Object.fromEntries(['window.minimize', 'window.zoom', 'window.close'].map((id) => [id, { has: inTauri, run: () => windowAction(id) }])),
   'window.fullscreen': { has: onAndroid, run: () => { void setImmersive(!immersive()); }, checked: () => immersive() },
   ...Object.fromEntries(['system', 'light', 'dark'].map((mode) => [`view.appearance.${mode}`, { has: () => true, enabled: () => !!bound, run: () => { if (bound) chooseTheme(bound, mode); }, checked: () => currentAppearance().theme === mode }])),
+  ...Object.fromEntries(ALL_THEMES.map((t) => [themeCommand(t), {
+    has: () => true,
+    enabled: () => !!bound,
+    run: () => { if (!bound) return; setLook(t.kind === 'dark' ? { dark: t.id } : { light: t.id }); chooseTheme(bound, t.kind); },
+    checked: () => { const s = shownTheme(currentAppearance().theme); return s.kind === t.kind && s.id === t.id; },
+  }])),
 };
 
 function makeSource(run: (id: string) => void, isEnabled?: (id: string) => boolean): MenuSource {

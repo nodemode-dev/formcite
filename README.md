@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.19.1" src="https://img.shields.io/badge/version-0.19.1-eef0f4?style=flat-square">
+  <img alt="version 0.20.0" src="https://img.shields.io/badge/version-0.20.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python 3.12 or later" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square&logo=python&logoColor=white">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-desktop-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.19.1" src="https://img.shields.io/badge/status-Live%20--%20v0.19.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -80,6 +80,7 @@
       Items, Duplicates, Trash, Connections and Preferences views (<a href="docs/WINDOW.md"><code>docs/WINDOW.md</code></a>). It opens in FORM-DARK and can follow the system's light or dark theme. Stored PDFs open in FormPDF when it is installed, and other files in your system viewer.
       <br><br>From 0.15.0: a menu bar in the window (on a Mac, the system menu bar, with Menus in Window to switch back), a right-click menu on the rows of the item list, a Home start screen with the ways to add references, Preferences in sections (General, Appearance, Network, Libraries and Agents) and the Form glass look.
       <br><br>From 0.18.0: 26 themes with FORM-DARK and a true black AMOLED Black, an interface size from 50 to 200%, and on Linux the AppImage adds itself to the applications menu.
+      <br><br>From 0.20.0: the family's 26 themes with FormCite's own looks after them, a side panel that resizes and hides, and Preferences as one scrolling window that moves.
     </td>
     <td width="33%" valign="top">
       <h3>Other apps and agents</h3>
@@ -145,7 +146,7 @@ The window, the command line, the cite service and the MCP server all work on th
 
 ```sh
 ./formcite cli --help                  # the library from the command line, no engine needed
-./formcite mcp                         # MCP server on stdio, read-only unless --allow-write
+./formcite run mcp                     # MCP server on stdio, read-only unless --allow-write (--check prints what it offers)
 ./formcite agents install --dry-run    # shows what it would register for Claude Code, Codex, Cursor and Antigravity
 ```
 

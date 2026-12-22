@@ -1,5 +1,6 @@
 import type { DockAdapter, DockAgentStatus, DockChannel, DockProgram, DockState, DockTerminal, PtyKind } from './dock/adapter';
 import { Dock } from './dock/dock';
+import { DOCK_KEY, dockTourSeen, setDockTourSeen } from './dock-tour';
 import type { Engine } from './engine';
 import { EngineError } from './io/api';
 import { outsideAgents } from './io/consent';
@@ -7,12 +8,12 @@ import { keyHeaders } from './io/window-key';
 import { onAndroid } from './ui/android';
 import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
+import { anyDialogOpen } from './ui/menu';
 import { termuxTab } from './ui/termux';
 import './styles/dock-tokens.css';
 import './dock/dock.css';
 import './styles/terminal.css';
 
-export const DOCK_KEY = 'formcite.dock';
 export const DOCK_SIZES = { minHeight: 140, maxHeightShare: 0.7, defaultHeight: 280, minWidth: 380, maxWidthShare: 0.6, defaultWidth: 460, keepWidth: 520 };
 const RIGHT_FROM = 980;
 export type OwnKind = 'antigravity' | 'grok' | 'opencode' | 'ollama';
@@ -21,6 +22,16 @@ const PROGRAMS: Array<DockProgram | OwnKind> = ['claude', 'codex', 'opencode', '
 const AGENTS_SENTENCE = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing. The Assistant tab works with a language model provider of your choice.';
 
 export interface DockHandle { toggle(): void; open(): void; close(): void; install(kind: string): void }
+
+let mounted: Dock<OwnKind> | null = null;
+
+export function showDockTourAgain(before: () => void): boolean {
+  if (!mounted?.isOpen()) { setDockTourSeen(false); return false; }
+  before();
+  setDockTourSeen(true);
+  void mounted.guide();
+  return true;
+}
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const headers: Record<string, string> = body === undefined ? keyHeaders() : { 'content-type': 'application/json', ...keyHeaders() };
@@ -94,6 +105,7 @@ export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
       tourChatBody: 'Type what you want in this line, for example "{example}", and press Enter. Claude Code opens in a tab and works in {app}.',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${AGENTS_SENTENCE}`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${AGENTS_SENTENCE}`,
     },
@@ -113,6 +125,11 @@ export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
       new MutationObserver(handler).observe(document.documentElement, { attributes: true, attributeFilter: ['data-dark-theme', 'data-light-theme', 'data-theme-pref', 'data-oled'] });
     },
     keyHeaders,
+    firstRun: () => {
+      if (dockTourSeen() || anyDialogOpen()) return false;
+      setDockTourSeen(true);
+      return true;
+    },
     errors: {
       message: (err) => (err instanceof EngineError ? err.message : null),
       kind: (err) => {
@@ -158,6 +175,7 @@ export function formciteDock(engine: Engine): DockAdapter<OwnKind> {
 export function mountDock(host: HTMLElement, engine: Engine): DockHandle {
   reserveDock();
   const dock = new Dock(formciteDock(engine));
+  mounted = dock;
   dock.mount(host, host.querySelector(':scope > .fc-status'));
   return {
     toggle: () => dock.toggle(),

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.core import config, look_store
+from app.services import key_index
 
 ANTHROPIC_VERSION = "2023-06-01"
 MAX_TOKENS = 2048
@@ -253,10 +254,21 @@ def key_set(pid: str, key: str) -> str:
         if ring is not None:
             try:
                 ring.set_password(KEYCHAIN_SERVICE, key_ref(pid), key)
+                saved = ring.get_password(KEYCHAIN_SERVICE, key_ref(pid)) == key
+            except Exception:
+                saved = False
+            if saved:
+                older = _sealed()
+                if older.pop(pid, None) is not None:
+                    _seal(older)
+                key_index.note(pid, key, "keychain")
                 return "keychain"
-            except Exception as exc:
-                raise ProviderError(f"the system keychain refused the key: {exc}") from None
+            try:
+                ring.delete_password(KEYCHAIN_SERVICE, key_ref(pid))
+            except Exception:
+                pass
         _seal({**_sealed(), pid: key})
+        key_index.note(pid, key, "file")
         return "file"
 
 
@@ -271,9 +283,10 @@ def key_clear(pid: str) -> None:
         held = _sealed()
         if held.pop(pid, None) is not None:
             _seal(held)
+        key_index.drop(pid)
 
 
-def _kept(pid: str, sealed: dict[str, str] | None = None) -> tuple[str | None, str | None]:
+def _kept(pid: str) -> tuple[str | None, str | None]:
     ring = _keyring()
     if ring is not None:
         try:
@@ -282,25 +295,52 @@ def _kept(pid: str, sealed: dict[str, str] | None = None) -> tuple[str | None, s
             raise ProviderError(f"the system keychain could not be read: {exc}") from None
         if key:
             return key, "keychain"
-    key = (_sealed() if sealed is None else sealed).get(pid)
+    key = _sealed().get(pid)
     return key, "file" if key else None
 
 
 def _key(pid: str) -> str | None:
-    return _kept(pid)[0]
+    held = key_index.held(pid)
+    if held:
+        return held
+    key, kept = _kept(pid)
+    if key and kept:
+        key_index.note(pid, key, kept)
+    else:
+        key_index.drop(pid)
+    return key
+
+
+def _adopt(data: dict) -> None:
+    if key_index.exists():
+        return
+    found = {}
+    for p in data["list"]:
+        try:
+            key, kept = _kept(p["id"])
+        except ProviderError:
+            key, kept = " ", "keychain"
+        if key and kept:
+            found[p["id"]] = key_index.entry(key, kept)
+    key_index.begin(found)
 
 
 def key_views(data: dict) -> list[dict]:
-    held = _sealed()
+    _adopt(data)
     out = []
     for p in data["list"]:
-        key, kept = _kept(p["id"], held)
-        out.append({"id": p["id"], "present": bool(key), "last4": key[-4:] if key and len(key) >= 8 else None, "kept": kept})
+        said = key_index.summary(p["id"])
+        out.append({"id": p["id"], "present": said is not None, "last4": (said or {}).get("last4") or None, "kept": (said or {}).get("kept")})
     return out
 
 
-def ready(p: dict, sealed: dict[str, str] | None = None) -> bool:
-    return bool(p.get("base_url")) and bool(p.get("model")) and (_local(p) or bool(_kept(p["id"], sealed)[0]))
+def ready(p: dict) -> bool:
+    if not p.get("base_url") or not p.get("model"):
+        return False
+    if _local(p):
+        return True
+    _adopt(stored())
+    return key_index.summary(p["id"]) is not None
 
 
 def _request(p: dict, method: str, path: str, body: dict | None = None, timeout: float = 120) -> dict:

@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, and removed code for the root launcher scripts and the `setup/` suite. The scripts stay comment-free; everything they would have said lives here, indexed. Read this first, then edit the scripts surgically.
 
-Current build version: v0.19.1
+Current build version: v0.20.0
 Last updated: 2026-11-27 · initial port of the launcher and setup suite
 
 ---
@@ -511,3 +511,24 @@ FormPDF's five steps with FormCite's names. `android_wheels.py` also builds Form
 - logged: v0.19.0 · 2026-12-15
 
 OpenCode keeps MCP servers in `~/.config/opencode/opencode.json` (or under `XDG_CONFIG_HOME`) as `mcp.servers.[name]` with `type: local` and the command as a list. An entry FormCite did not write is left alone, the file is backed up before a change, and the skill goes to `~/.agents/skills` as for Codex and Cursor.
+
+### formcite, formcite.bat, agents.py · run mcp is the family's command
+- refers-to: formcite :: the `run mcp` line, case arm `mcp|--mcp`; formcite.bat :: `:run`; setup/agents.py :: server_args, runs_mcp, ours, ours_opencode
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+Every Form app now answers `[program] run mcp`; `mcp` and `--mcp` stay. The launchers start `formcite_engine.py mcp` instead of `app.mcp.stdio`, so a checkout and an installed engine go through the same door and both know `--check`. `agents install` writes the new words, and an entry FormCite wrote with the old ones is still known as its own and is updated.
+
+### agents.py :: sync, manifest_text, launch_line · agents/manifest.json
+- refers-to: setup/agents.py :: MANIFEST, DOCK, launch_line, skill_entries, manifest_text, sync; agents/manifest.json; .github/workflows/ci.yml :: engine
+- kind: feat
+- logged: v0.20.0 · 2026-12-21
+
+FormPortal and FormMCP read how to start an app's tools from this file, and FormCite had none (the v0.6.0 note above left it out). The tool names come from `tools.listing(False)`, because the launch line starts the read-only server and that is what it lists; the write tools appear only with `--allow-write`, so naming them here would promise more than the line gives. The launch line is written only when `tauri.conf.json` bundles the engine and its entry file answers the MCP words. `sync --check` fails when the file is out of step, and CI runs it.
+
+### freeze_backend.bat · the Windows engine is one folder
+- refers-to: setup/freeze_backend.bat :: `--onedir --contents-directory`, the xcopy; src-tauri/tauri.windows.conf.json
+- kind: fix
+- logged: v0.20.0 · 2026-12-21
+
+A one-file engine unpacks itself into `%TEMP%` at every start, and an antivirus that reads each file as it lands can hold it past the window's 90 seconds. The engine is now `formcite-engine.exe` beside a folder `formcite-engine-files`, as FormWav does; the program is still the Tauri sidecar and the folder is a bundle resource, which Windows installs beside it. The self check runs on `dist-engine`, where the folder is beside the program. The bash script's Windows branch still makes one file: the release build goes through the `.bat`. Linux and macOS are unchanged. Read, not run: there is no Windows here.

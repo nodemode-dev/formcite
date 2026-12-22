@@ -11,12 +11,12 @@ from app.core.config import data_dir
 FILE_NAME = "window-look.json"
 MODES = ("system", "light", "dark")
 DARK = ("form-dark", "default", "studio", "night", "graphite", "midnight", "forest", "ember", "violet", "slate", "mono", "ocean", "rose", "terminal",
-        "amoled", "contrast", "dusk", "fjord", "aurora")
-LIGHT = ("default", "paper", "sand", "sage", "mist", "blossom", "contrast")
+        "amoled", "contrast", "dusk", "fjord", "aurora", "graphite-grey", "cocoa")
+LIGHT = ("default", "paper", "paper-white","sand", "sage", "mist", "blossom", "contrast")
 TITLE_FIELDS = ("fixed", "grow")
-CHOICES: dict[str, tuple[str, ...]] = {"home": ("launch", "off"), "titlebar": ("own", "desktop"), "dock": ("shown", "hidden")}
+CHOICES: dict[str, tuple[str, ...]] = {"home": ("launch", "off"), "titlebar": ("own", "desktop"), "dock": ("shown", "hidden"), "tour": ("due", "seen")}
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed", "home": "launch", "titlebar": "own", "dock": "hidden"}
+DEFAULTS: dict[str, str] = {"mode": "system", "dark": "default", "light": "default", "accent": "", "title_field": "fixed", "home": "launch", "titlebar": "own", "dock": "hidden", "tour": "due"}
 KEPT = ("providers", "assistant")
 NEW_USER: dict[str, str] = DEFAULTS | {"mode": "dark", "dark": "form-dark", "accent": "#ff7f66"}
 
