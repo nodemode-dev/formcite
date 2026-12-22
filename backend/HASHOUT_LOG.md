@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.19.1
+Current build version: v0.20.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
@@ -1956,6 +1956,8 @@ FormPDF's entry with FormCite's names: uvicorn with h11 and wsproto in a thread,
 - refers-to: engine_start.py (whole file, the same in every Form app); formcite_engine.py :: main (`engine_start.prepare()`), mcp, serve (`starting`)
 - kind: fix
 - logged: v0.20.0 · 2026-12-21
+
+**The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
 
 On Windows, Python 3.12's `platform` module asks WMI which machine this is, with no time limit; where WMI never answers, the engine hung at its first import that asks and the window never opened (FormWav 2.48.5 found it). `prepare()` runs first in `main()` and turns that question off, so `platform` falls back to what Windows tells every program. It also reads the MCP words: `run mcp`, `mcp` and `--mcp` all reach `mcp()`, which hands the rest of the line to `app.mcp.stdio`, and `--check` after them starts the server once, counts its tools and prints one JSON line. The packaged engine had no MCP entry before, so an installed FormCite could only be reached from a checkout. `watch_start` writes the main thread's place in the log when the engine is still starting after 30 seconds.
 
