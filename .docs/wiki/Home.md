@@ -2,7 +2,7 @@
 
 FormCite is the Form family's personal research library. It collects references (from a DOI, an arXiv id, an ISBN, a PubMed ID, a dropped PDF, or a BibTeX, RIS or CSL-JSON file), organizes them in collections and tags with notes and attached files, finds duplicates, and formats citations and bibliographies in the styles its engine bundles or in your own style file. Everything lives on your own computer in a SQLite library. Other Form apps and AI agents use the same library through a cite service and an MCP server, both closed until you approve a token in the window.
 
-**Current version:** v0.19.1 · **Stack:** Python 3.12 and FastAPI over SQLite (engine on 127.0.0.1:8330), a Rust citation style module built on Hayagriva (`native/formcite-style`), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android (in testing), web (the window from source in a browser)
+**Current version:** v0.20.0 · **Stack:** Python 3.12 and FastAPI over SQLite (engine on 127.0.0.1:8330), a Rust citation style module built on Hayagriva (`native/formcite-style`), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android (in testing), web (the window from source in a browser)
 
 ## Status at a glance
 
