@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20.1
+
+A small fix release.
+
+### Fixed
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print). Text fields and the terminal keep Cut, Copy and Paste, and FormCite's own right-click menu on the item list works as before.
+
 ## 0.20.0
 
 The side panel resizes and hides, Preferences scrolls in one window you can move, all 26 family themes are here, and an installed FormCite serves agents by itself.
