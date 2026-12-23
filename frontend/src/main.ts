@@ -1,4 +1,5 @@
 import './ui/boot-scale';
+import { hideBrowserMenu } from './ui/browser-menu';
 import { startAndroid } from './ui/android';
 import { createEngine } from './engine';
 import { activateAll } from './extensions/registry';
@@ -8,6 +9,7 @@ import { applyLook } from './ui/themes';
 import { mountParity } from './ui/parity';
 import { LiveFeed } from './engine/live';
 
+hideBrowserMenu();
 startAndroid();
 applyLook();
 const engine = createEngine(currentAppearance().theme);
