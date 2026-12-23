@@ -34,6 +34,7 @@ frontend/
     │   └── window-key.ts       launch code exchange, key header
     ├── ui/
     │   ├── app.ts              shell markup, mount, theme subscriber
+    │   ├── browser-menu.ts     no browser menu on right-click, but on typed text
     │   ├── status.ts           engine status line, health poll
     │   ├── dom.ts              DOM stability helpers
     │   ├── icons.ts            inline currentColor SVG
@@ -919,3 +920,10 @@ No saved id changed its colours. `night` always held NodeMode Dark, `graphite` G
 - logged: v0.20.0 · 2026-12-21
 
 The card is FormVis's: always dark, one mark, the same sizes. It took the saved theme's colours before, from a table that had to follow every new theme, so that script, the light mark and the shell's `remember_look` are gone. Time on screen stays 2.6 s in both places.
+
+### src/ui/browser-menu.ts, src/main.ts, public/splash/index.html · right-click never opens the browser's menu
+- refers-to: src/ui/browser-menu.ts (whole file); src/main.ts :: hideBrowserMenu; public/splash/index.html :: the script's last line
+- kind: explainer
+- logged: v0.20.1 · 2026-12-23
+
+FormCite's window is a web page, so a right-click on anything without a menu of its own opened the web view's (Back, Refresh, Save as, Print). `browser-menu.ts` is the family's file, copied as it is. It listens on `document` in the bubble phase, so the item list opens its row menu first. The browser's menu stays only where text is typed: `closest('input')` alone would also keep it on sliders, checkboxes and colour swatches, so the input types that take no text are left out by name. The terminal keeps it because xterm moves its text box under the pointer, so the menu there is Cut, Copy, Paste. Android is skipped: there a long press selects text and no browser menu exists. The splash loads no module, so it carries one line of its own.
