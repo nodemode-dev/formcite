@@ -69,11 +69,11 @@ Export writes the chosen items in one format, BibTeX by default. Choose items by
 ```
 ./formcite cli import FILE [--format NAME] [--duplicates skip|add] [--keywords-as-tags]
 ./formcite cli tags from-keywords [--collection ID] [--dry-run]
-./formcite cli export [--format NAME] [--ids ID...] [--collection ID] [--tag NAME] [--out FILE]
+./formcite cli export [--format NAME] [--ids ID...] [--collection ID] [--tag NAME] [--out FILE [--force]]
 ./formcite cli formats
 ```
 
-`import` and `formats` print JSON on stdout and a sentence on stderr. `export` prints the exported text on stdout, or writes `--out FILE` and prints `{path, format, bytes}`. Relative paths are taken from the folder you ran `./formcite` in.
+`import` and `formats` print JSON on stdout and a sentence on stderr. `export` prints the exported text on stdout, or writes `--out FILE` and prints `{path, format, bytes}`. A file that is already there is kept and the command stops with a sentence naming it, unless `--force` is given; the new file then takes its place in one step, so a failed export leaves the old one whole. Relative paths are taken from the folder you ran `./formcite` in.
 
 ## HTTP routes
 

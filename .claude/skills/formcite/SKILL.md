@@ -41,7 +41,7 @@ If the MCP tool list has fewer tools than a task needs, use the command line for
 | Identify this PDF | nothing reads it without the network | `cli identify` |
 | Import this .bib, .ris or CSL-JSON file | `cli formats` | `cli import` (add `--keywords-as-tags` only if the person wants keywords as tags) |
 | Turn keywords of items already imported into tags | `cli tags from-keywords --dry-run` | `cli tags from-keywords` |
-| Export as BibTeX, RIS or CSL-JSON | `cli export` prints to stdout | `cli export --out FILE` writes a file the person named |
+| Export as BibTeX, RIS or CSL-JSON | `cli export` prints to stdout | `cli export --out FILE` writes a file the person named (add `--force` only if the person wants the file already there replaced) |
 | Duplicates | MCP `find_duplicates`, or `cli duplicates` (find) | MCP `merge_duplicates`, or merging |
 | Add several papers, into a new collection | MCP `list_collections` | MCP `create_collection`, then one `add_by_identifiers` call with `collection`; check with `list_items` on that collection |
 | Tag, collect, note | `cli tag`, `cli collection`, `cli note` listings | any change |
