@@ -161,6 +161,8 @@ Searches kept by name. They hold rules, not results, so they always show the cur
 
 Fields: `text`, `title`, `container_title`, `abstract`, `doi`, `url`, `creator`, `tag`, `collection`, `type`, `year`, `added`, `has_attachment`, `has_note`. Ops: `contains`, `is`, `is_not`, `gte`, `lte`.
 
+A `creator` rule with `is` or `is_not` compares the family name, the whole name or an organization's name; with `contains` it looks for the letters anywhere in the name. A `tag` rule compares the tag's name. `collection` takes a collection id, and `has_attachment` and `has_note` take true or false; these three refuse `gte` and `lte`. `year` needs a whole number.
+
 ## match_keys
 
 Added in schema version 2. One row per item, holding the keys duplicate detection compares (the rules are in DUPLICATES.md). The app fills and refreshes it at the start of every duplicate check, so a row can be missing or behind until then; do not treat it as complete.
