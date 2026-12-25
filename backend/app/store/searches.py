@@ -54,6 +54,16 @@ def _negate(op: str, sql: str) -> str:
     return f"NOT ({sql})" if op == "is_not" else sql
 
 
+def _year(value) -> int:
+    try:
+        year = int(value)
+    except (TypeError, ValueError, OverflowError):
+        year = None
+    if year is None or year.bit_length() > 63:
+        raise Invalid(f"year rule needs a whole number, not {value!r:.40}")
+    return year
+
+
 def _clause(rule: dict) -> tuple[str, list]:
     field, op, value = rule["field"], rule["op"], rule["value"]
     if field == "text":
@@ -66,7 +76,7 @@ def _clause(rule: dict) -> tuple[str, list]:
     if field == "type":
         return _compare("i.type", op, value)
     if field == "year":
-        return _compare("i.year", "is" if op == "contains" else op, int(value))
+        return _compare("i.year", "is" if op == "contains" else op, _year(value))
     if field == "added":
         return _compare("i.created_at", "is" if op == "contains" else op, str(value))
     if field == "creator":
