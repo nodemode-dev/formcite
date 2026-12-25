@@ -40,7 +40,11 @@ def parse_date(value: str) -> dict | None:
             break
         numbers.append(int(piece))
     other = "/".join(pieces[3:]).strip() if len(pieces) > 3 else ""
-    if numbers and 1 <= numbers[0] <= 9999 and all(1 <= n <= 31 for n in numbers[1:]):
+    if numbers and 1 <= numbers[0] <= 9999:
+        if len(numbers) > 1 and not 1 <= numbers[1] <= 12:
+            numbers = numbers[:1]
+        elif len(numbers) > 2 and not 1 <= numbers[2] <= 31:
+            numbers = numbers[:2]
         return {"date-parts": [numbers]}
     raw = other or value
     return {"raw": raw} if raw else None
