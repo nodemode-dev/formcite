@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.20.1
+Current build version: v0.20.2
 Last updated: 2026-12-25 (US Eastern) · dates the style engine cannot take, saved search operators, one pairing request per ask
 
 ---
