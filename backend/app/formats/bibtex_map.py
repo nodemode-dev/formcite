@@ -167,8 +167,16 @@ def _accessed_field(accessed) -> str | None:
         return None
     parts = accessed.get("date-parts")
     if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
-        return "-".join(f"{int(p):04d}" if i == 0 else f"{int(p):02d}" for i, p in enumerate(parts[0]))
-    return accessed.get("raw")
+        numbers: list[int] = []
+        for part in parts[0]:
+            try:
+                numbers.append(int(part))
+            except (TypeError, ValueError, OverflowError):
+                break
+        if numbers:
+            return "-".join(f"{n:04d}" if i == 0 else f"{n:02d}" for i, n in enumerate(numbers))
+    raw = accessed.get("raw")
+    return str(raw) if raw else None
 
 
 def csl_to_fields(csl: dict) -> tuple[str, dict]:
