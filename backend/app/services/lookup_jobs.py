@@ -50,10 +50,10 @@ def _clean_ids(identifiers: list[str]) -> list[str]:
     return out
 
 
-def _same_waiting(kind: str, ids: list[str], collection_id: str | None, tags: list[str]) -> Job | None:
+def _same_waiting(kind: str, ids: list[str], on_duplicate: str, collection_id: str | None, tags: list[str]) -> Job | None:
     for job in _JOBS.values():
         if job.kind == kind and job.state != "done" and [r["identifier"] for r in job.rows] == ids \
-                and job.collection_id == collection_id and job.tags == tags:
+                and job.on_duplicate == on_duplicate and job.collection_id == collection_id and job.tags == tags:
             return job
     return None
 
@@ -82,7 +82,7 @@ def submit(kind: str, identifiers: list[str], *, on_duplicate: str = "skip", col
     ids = _clean_ids(identifiers)
     wanted_tags = [t.strip() for t in tags or [] if str(t).strip()]
     with _LOCK:
-        held = _same_waiting(kind, ids, collection_id, wanted_tags)
+        held = _same_waiting(kind, ids, on_duplicate, collection_id, wanted_tags)
         if held is not None:
             return held
         _forget_old()
