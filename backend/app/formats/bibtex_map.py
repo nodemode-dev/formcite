@@ -3,7 +3,7 @@ import unicodedata
 
 from .bibtex_lex import MONTHS, Entry
 from .bibtex_names import dump_names, parse_names
-from .bibtex_text import to_latex, to_unicode
+from .bibtex_text import read_marks, to_latex, to_unicode
 
 TYPES_IN = {
     "article": "article-journal",
@@ -62,7 +62,7 @@ ORDER = (
 
 
 def _raw(value: str) -> str:
-    text = re.sub(r"\\([&%$#_{}~])", r"\1", value)
+    text = re.sub(r"\\([&%$#_{}~])", r"\1", read_marks(value))
     return re.sub(r"\s+", " ", text.replace("{", "").replace("}", "")).strip()
 
 

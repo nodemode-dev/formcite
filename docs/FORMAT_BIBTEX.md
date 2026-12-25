@@ -16,7 +16,7 @@ Neither source defines `doi`, `url`, `isbn`, `issn`, `urldate`, `language` or `@
 - Text outside an `@` block is ignored. `@comment` skips one balanced block. `@preamble` is read and dropped. `@string` defines a macro usable in later values; `jan` to `dec` are predefined.
 - A value is a braced group, a quoted string, a bare number or a macro name, joined with `#`.
 - Names: see the rules above. von becomes `non-dropping-particle`, Jr becomes `suffix`, a single fully braced name becomes `literal`.
-- LaTeX to Unicode: accent commands `\' \` \^ \" \~ \= \. \u \v \H \c \k \r \d \b` (braced or bare, also on `\i` and `\j`), the letters `\ss \o \O \ae \AE \oe \OE \aa \AA \l \L \i \j \dh \DH \th \TH \ng \NG`, the escapes `\& \% \$ \# \_ \{ \}`, `--` and `---` to the en and em dash, TeX quotes to curly quotes, `~` to a space, `\emph`, `\textit`, `\textbf` and similar style commands dropped around their text. Protective braces are then removed.
+- LaTeX to Unicode: accent commands `\' \` \^ \" \~ \= \. \u \v \H \c \k \r \d \b` (braced or bare, also on `\i` and `\j`), the letters `\ss \o \O \ae \AE \oe \OE \aa \AA \l \L \i \j \dh \DH \th \TH \ng \NG`, the escapes `\& \% \$ \# \_ \{ \}`, `\textasciitilde` and `\~{}` to a tilde, `\textasciicircum` and `\^{}` to a caret, `--` and `---` to the en and em dash, TeX quotes to curly quotes, `~` to a space, `\emph`, `\textit`, `\textbf` and similar style commands dropped around their text. Protective braces are then removed.
 - `pages` is written to CSL `page` with a single hyphen between numbers.
 
 ## Mapping
@@ -64,7 +64,7 @@ Neither source defines `doi`, `url`, `isbn`, `issn`, `urldate`, `language` or `@
 
 ## Writing
 
-`dump` writes fields in this order: author, editor, title, journal, booktitle, chapter, edition, series, volume, number, pages, publisher, school, institution, address, type, howpublished, year, month, doi, isbn, issn, url, urldate, language, keywords, abstract, note, annote. Every value is braced; month is the bare macro (`jan # "~4"` with a day). Names use the comma form, and a family name with a space is braced. Unicode stays Unicode; only `\ & % $ # _ { }` are escaped. The key is the ASCII-folded first author (or editor) family name, the year and the first title word, lowercase (`knuth1984literate`); when several items share that stem, each gets a letter suffix in list order (`knuth1984literatea`, `knuth1984literateb`). A record that carries its own `citation-key` keeps it instead, when the key is made only of letters, digits and `_ : . + / -` and no other record in the same export has the same one.
+`dump` writes fields in this order: author, editor, title, journal, booktitle, chapter, edition, series, volume, number, pages, publisher, school, institution, address, type, howpublished, year, month, doi, isbn, issn, url, urldate, language, keywords, abstract, note, annote. Every value is braced; month is the bare macro (`jan # "~4"` with a day). Names use the comma form, and a family name with a space is braced. Unicode stays Unicode; only `\ & % $ # _ { } ~ ^` are escaped, the last two as `\textasciitilde{}` and `\textasciicircum{}`; `doi`, `url`, `isbn` and `issn` are written as they are. The key is the ASCII-folded first author (or editor) family name, the year and the first title word, lowercase (`knuth1984literate`); when several items share that stem, each gets a letter suffix in list order (`knuth1984literatea`, `knuth1984literateb`). A record that carries its own `citation-key` keeps it instead, when the key is made only of letters, digits and `_ : . + / -` and no other record in the same export has the same one.
 
 ## What is lossy
 
@@ -74,7 +74,7 @@ Neither source defines `doi`, `url`, `isbn`, `issn`, `urldate`, `language` or `@
 - `crossref` is not resolved and, like every field not in the table (`key`, `eprint` and the rest), is dropped on read.
 - Case protection: braces are removed on read and not written back, so a style may change the case of an acronym.
 - LaTeX commands outside the list above stay as typed; math stays as typed.
-- `~` becomes a plain space (not a no-break space).
+- A bare `~` becomes a plain space (not a no-break space).
 - Types that share a CSL type come back as one: `inbook` and `incollection` are told apart only by a container title; `proceedings` comes back as `book`, `manual` as `techreport`, `conference` as `inproceedings`, `electronic` and `www` as `online`; any CSL type not in the first table is written as `misc`.
 - `organization` beside `publisher` is dropped; `organization` alone becomes `publisher`.
 - CSL variables with no row in the table (for example `translator` or `container-title-short`) are not written, and a `container-title` on a type that is written as `misc`, `online`, `book` or `techreport` comes back in `booktitle`.
