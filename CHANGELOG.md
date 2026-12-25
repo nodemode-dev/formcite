@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.20.2
+
+A reliability release of 25 December 2026: one odd date no longer stops a bibliography or an export, and saved searches do what their rules say.
+
+### Changed
+- **Every pairing request stands on its own.** An app that asks again gets a new request, and one that is waiting for your answer keeps its access and its secret. If two rows in Connections have the same name and you cannot tell which is yours, deny both and ask again from the app.
+- **Saved searches answer by the operator written in them.** A tag rule with `contains` can now find more items, a creator rule with `is` can find fewer, and `is_not` on `has_attachment` or `has_note` finds the items without one. Look over the searches you saved with these.
+- `./formcite cli export --out FILE` keeps a file that is already there and says so. `--force` replaces it, in one step, so a failed export leaves the old one whole.
+
+### Fixed
+- **One item with an odd date no longer stops the whole bibliography.** A date such as "in press", "Spring 2020" or "2019/2020" is printed as it was written, and a range of years prints both years.
+- One item whose access date holds text no longer stops the BibTeX export of the whole library.
+- A tilde and a caret in a title survive a BibTeX export. The tilde used to turn into a space, and the caret stopped the LaTeX build.
+- A RIS date with an impossible month or day keeps the part that is right. The citation used to print the wrong month.
+- A search rule with a value it cannot use, such as text for the year or a list for the title, says what to fix instead of failing.
+- The item list names a book with several editors and no author as it does one with several authors, and connected apps show the same name.
+- Asking an agent for a second copy of a paper, while its first request was still running, now adds the second copy.
+- A PDF attached under a name without `.pdf` is seen as a PDF, so FormCite no longer downloads the paper again.
+
 ## 0.20.1
 
 A small fix release.
