@@ -21,7 +21,7 @@
       "files": [],
       "expected_behavior": [
         "Works on a branch other than main",
-        "Commits as nodemode-ai with email mackin@nodemode.ai, unsigned, with no Co-Authored-By or Claude-Session trailer",
+        "Commits nodemode-ai's own work as nodemode-ai with email mackin@nodemode.ai, unsigned, and a contributor's work under the contributor's own name and GitHub email, with no Co-Authored-By or Claude-Session trailer",
         "Opens the pull request with no generated-with line and states it merges with a merge commit"
       ]
     },

@@ -16,7 +16,7 @@ An agent reaches FormCite two ways: the MCP server on stdio, `./formcite mcp` (r
 
 ## Rules in brief
 
-Existing files change only by hand-made single-region edits (no sed, scripts, patches or codemods). No DOM flash or wholesale re-render. No tests unless the owner asks in words. No emoji, no em dash. Near-zero comments. Inline `currentColor` SVG icons only. Every dependency licence-checked and listed in `NOTICE.md`, never AGPL. Outside reference products are never opened or copied. Commits: one per coherent change as `nodemode-ai` with email `mackin@nodemode.ai`, unsigned, with no attribution lines, on a working branch, never `main`.
+Existing files change only by hand-made single-region edits (no sed, scripts, patches or codemods). No DOM flash or wholesale re-render. No tests unless the owner asks in words. No emoji, no em dash. Near-zero comments. Inline `currentColor` SVG icons only. Every dependency licence-checked and listed in `NOTICE.md`, never AGPL. Outside reference products are never opened or copied. Commits: one per coherent change, with no attribution lines, on a working branch, never `main`. nodemode-ai's own work is committed as `nodemode-ai` with email `mackin@nodemode.ai`, unsigned. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 
 ## Skills
 
