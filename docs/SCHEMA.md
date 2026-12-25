@@ -161,7 +161,7 @@ Searches kept by name. They hold rules, not results, so they always show the cur
 
 Fields: `text`, `title`, `container_title`, `abstract`, `doi`, `url`, `creator`, `tag`, `collection`, `type`, `year`, `added`, `has_attachment`, `has_note`. Ops: `contains`, `is`, `is_not`, `gte`, `lte`.
 
-A `creator` rule with `is` or `is_not` compares the family name, the whole name or an organization's name; with `contains` it looks for the letters anywhere in the name. A `tag` rule compares the tag's name. `collection` takes a collection id, and `has_attachment` and `has_note` take true or false; these three refuse `gte` and `lte`. `year` needs a whole number.
+A `creator` rule with `is` or `is_not` compares the family name, the whole name or an organization's name; with `contains` it looks for the letters anywhere in the name. A `tag` rule compares the tag's name. `collection` takes a collection id, and `has_attachment` and `has_note` take true or false; these three refuse `gte` and `lte`. `year` needs a whole number. A value is one text, number, true or false; only `text` reads the words of a list. These checks apply when rules are given or changed: a search saved before 0.20.2 with `gte` or `lte` on one of the three keeps running, reads them as `is`, and can be renamed or deleted as it is.
 
 ## match_keys
 
