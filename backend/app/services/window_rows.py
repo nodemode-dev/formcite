@@ -16,10 +16,11 @@ SORTS = {
 }
 MAX_LIMIT = 500
 
+LEAD_ROLE = "(SELECT r.role FROM creators r WHERE r.item_id = i.id ORDER BY r.role <> 'author', r.rowid LIMIT 1)"
 COLUMNS = (
     "SELECT i.id, i.type, i.title, i.first_creator, i.year, i.container_title, i.created_at, i.updated_at, "
-    "(SELECT COUNT(*) FROM creators c WHERE c.item_id = i.id AND c.role = 'author') AS n_authors, "
-    "(SELECT COALESCE(c.family, c.literal, '') FROM creators c WHERE c.item_id = i.id AND c.role = 'author' "
+    f"(SELECT COUNT(*) FROM creators c WHERE c.item_id = i.id AND c.role = {LEAD_ROLE}) AS n_authors, "
+    f"(SELECT COALESCE(c.family, c.literal, '') FROM creators c WHERE c.item_id = i.id AND c.role = {LEAD_ROLE} "
     "AND c.position = 1) AS second, "
     "(SELECT COUNT(*) FROM attachments a WHERE a.item_id = i.id) AS n_attachments, "
     "(SELECT json_group_array(t.name) FROM (SELECT t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id "
