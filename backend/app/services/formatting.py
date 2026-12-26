@@ -1,6 +1,8 @@
+import re
 import sqlite3
 from typing import Any
 
+from app.record.fields import DATE_FIELDS, KIND_OF
 from app.record.normalize import normalize, validate
 from app.services import library
 from app.store import items
@@ -9,6 +11,8 @@ from app.style import StyleEngineUnavailable, get_engine
 
 DEFAULT_LOCALE = "en-US"
 MAX_SENT = 2000
+PLAIN_DATE = re.compile(r"\d{4}(-\d{2}(-\d{2})?)?")
+YEAR = re.compile(r"(?<!\d)\d{4}(?!\d)")
 USUAL = {"en": "en-US", "zh": "zh-CN", "zh-hans": "zh-CN", "zh-hant": "zh-TW", "no": "nb-NO", "iw": "he-IL"}
 COMMON = (
     "apa",
@@ -79,11 +83,36 @@ def resolve_locale(locale: str | None) -> str:
     return next((code for code in known if code.lower().startswith(f"{language}-")), asked) if language else asked
 
 
+def _date(value: dict) -> dict | None:
+    parts = value.get("date-parts")
+    if isinstance(parts, list) and parts:
+        return {**value, "date-parts": parts[:1]}
+    said = str(value.get("raw") or value.get("literal") or "").strip()
+    if PLAIN_DATE.fullmatch(said):
+        return {"raw": said}
+    year = YEAR.search(said)
+    return {"date-parts": [[int(year.group())]]} if year else None
+
+
+def _plain(record: dict) -> dict:
+    out = {}
+    for key, value in record.items():
+        if isinstance(value, dict):
+            value = _date(value) if key in DATE_FIELDS else None
+        elif isinstance(value, list) and not all(isinstance(v, dict) for v in value):
+            value = ", ".join(v for v in value if isinstance(v, str)) if key in KIND_OF else None
+        elif isinstance(value, (bool, float)):
+            value = None
+        if value is not None:
+            out[key] = value
+    return out
+
+
 def _render(style: str, records: list[dict], citations: list[dict], locale: str | None) -> dict:
     engine = _ready()
     name = resolve(style)
     try:
-        return engine.render(name, records, citations, resolve_locale(locale))
+        return engine.render(name, [_plain(r) for r in records], citations, resolve_locale(locale))
     except StyleEngineUnavailable as exc:
         raise Invalid(str(exc).rstrip(".")) from exc
     except ValueError as exc:
@@ -247,7 +276,7 @@ def format_with_style(ids: list[str], style_xml: str, locale: str | None = None)
         records = _records(conn, ids)
     order = [r["id"] for r in records]
     try:
-        out = engine.render_with_style(style_xml, records, _group(order, None), resolve_locale(locale))
+        out = engine.render_with_style(style_xml, [_plain(r) for r in records],_group(order, None), resolve_locale(locale))
     except StyleEngineUnavailable as exc:
         raise Invalid(str(exc).rstrip(".")) from exc
     except ValueError as exc:

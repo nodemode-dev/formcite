@@ -1987,3 +1987,5 @@ A PDF is read in a daemon thread, so a very slow one never holds a request past 
 A form.md page can cite from a library on another computer, so it sends its CSL-JSON along. The records pass the same `normalize` and `validate` as a library item. A sent record wins over a library item with its id, since the caller's page shows that one. `/preview` keeps its own reading, because its answers are promised under v1.
 
 A translation's target is often a language alone (`de`), which the style module refuses. `resolve_locale` takes the usual region from `USUAL`, then the region named like the language, then the first of that language in the list. A language it does not have still gets the style module's own refusal.
+
+`_plain` prepares every record for the style module, which refuses a whole call over one `custom` object, one list of words or one date in words, and panics on a date range ("ranges are not supported", an exception Python does not catch as `Exception`). Such fields are left out, a date in words keeps its year, and a range keeps its first date.

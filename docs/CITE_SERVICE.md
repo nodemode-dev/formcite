@@ -206,7 +206,9 @@ What a token cannot do in this phase: delete an item, move it to the trash or re
 
 ### References sent with the call
 
-`/cite`, `/bibliography` and `/document` also take `items`, a list of CSL-JSON records, for a page whose library is on another computer. An id is looked up among the sent `items` first and in the library after that, so both can be in one call. `/cite` and `/bibliography` take all the sent records, in order, when `ids` is left out. A record without an `id` gets `sent-1`, `sent-2` and so on by its place in the list; one without a `type` is a `document`. At most 2,000 records go in one call. Nothing is stored. A record that is not sound is 422 naming its place, and a repeated id is 422 too.
+`/cite`, `/bibliography` and `/document` also take `items`, a list of CSL-JSON records, for a page whose library is on another computer. An id is looked up among the sent `items` first and in the library after that, so both can be in one call. `/cite` and `/bibliography` take all the sent records, in order, when `ids` is left out. A record without an `id` gets `sent-1`, `sent-2` and so on by its place in the list; one without a `type` is a `document`. At most 2,000 records go in one call. Nothing is stored. A record that is not sound is 422 naming its place, and a repeated id is 422 too. Fields the style engine cannot take, such as `custom` and `categories`, are left out, and of a date range only the first date is shown.
+
+The words of a record are not escaped in any `html` answer, whether the record was sent or is in the library: a title that holds markup comes back as markup. An app that shows a reference on a page cleans `html` first, or uses `text`.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
