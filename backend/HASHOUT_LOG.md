@@ -1967,3 +1967,14 @@ On Windows, Python 3.12's `platform` module asks WMI which machine this is, with
 - logged: v0.20.0 · 2026-12-21
 
 `key_views` and `ready` read every provider's key from the system password store to say whether there was one, which on a Mac can ask for a password each time Preferences opens. `keys.json` in the data folder (0600) now lists the providers with a key, its last four characters and which store holds it, never the key, and a key read once is held in memory. A key goes to the store only when it is saved, removed or used. A save is read back, and when the store fails the key is sealed in the file instead of refused; an older sealed copy goes only after that. Keys saved by earlier versions are found once, the first time the list is read, because the store gives no list of names.
+
+### app/lookup/pdf_text.py, app/store/filetext.py, app/services/filetext.py · the text of stored PDFs for other apps
+- refers-to: app/lookup/pdf_text.py :: _lines, _breaks, _join, read; app/store/filetext.py :: SCHEMA, LINKED, forget; app/services/filetext.py :: text, search, _sweep, _trouble; app/services/library.py :: _release_files; app/routers/cite_read.py :: item_text, items_by_file, search
+- kind: feat
+- logged: after v0.20.1 · 2026-12-25
+
+FormPDF and form.md look up reference documents while a person translates. pypdf gives lines and says itself that paragraphs are left open, so `_lines` takes each line's place from its text visitor (text matrix times page matrix) and `_breaks` ends a paragraph at a wider gap, an indent, a change of size or a short last line after a full stop. Old LaTeX bitmap fonts name no characters, and their ligatures come out as the control codes 0x1B to 0x1F; `RAW_LIGATURES` turns them back.
+
+The text is in `filetext.sqlite` beside the library, not in `library.sqlite`: it can be made again, an older FormCite opens the library unchanged, and the change triggers stay quiet. `READER` is its version; raise it when the paragraphs would come out differently and every file is read again. A damaged store is deleted and made anew. Text is kept by the file's SHA-256, joined to the library's attachments at search time, so the trash hides it at once, and `_release_files` forgets it when the last attachment of that file goes.
+
+A PDF is read in a daemon thread, so a very slow one never holds a request past its wait or the engine's exit. The library sweep runs one at a time and sleeps 5 ms between pages, as pypdf is Python and would otherwise slow the window. A linked file is hashed first: one that changed is refused, because its new text is not the text of the recorded hash. That refusal is in memory only, by path, time and size, so a file put back is read. Reasons kept or answered never hold a folder.

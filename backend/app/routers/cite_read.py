@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.service.auth import Caller, require
 from app.services import cite_view as view
-from app.services import formatting
+from app.services import filetext, formatting
 from app.services import library as svc
 from app.store import files, libraries
 from app.store.errors import Invalid, NotFound
@@ -13,6 +13,8 @@ GROUP = "cite_read"
 router = APIRouter(prefix="/cite/v1", tags=[GROUP])
 reader = require("read")
 AS_PATTERN = "^formtxt$"
+IN_PATTERN = "^(library|files)$"
+MAX_OFFSET = 2**53
 
 
 def _run(fn: Callable, *args, **kwargs) -> Any:
@@ -22,6 +24,8 @@ def _run(fn: Callable, *args, **kwargs) -> Any:
         raise HTTPException(404, str(exc) or "not found") from exc
     except (Invalid, files.FileStoreError, libraries.LibraryError) as exc:
         raise HTTPException(422, str(exc)) from exc
+    except filetext.StillReading as exc:
+        raise HTTPException(503, str(exc), headers={"Retry-After": "2"}) from exc
 
 
 @router.get("/status")
@@ -33,10 +37,11 @@ def status(caller: Caller = Depends(reader)) -> dict:
 def search(
     q: str = Query(..., min_length=1),
     limit: int = Query(25, ge=1),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
+    in_: str = Query("library", alias="in", pattern=IN_PATTERN),
     caller: Caller = Depends(reader),
 ) -> dict:
-    return _run(view.search, q, limit, offset)
+    return _run(view.search_files if in_ == "files" else view.search, q, limit, offset)
 
 
 @router.get("/items")
@@ -51,6 +56,22 @@ def item_list(
     caller: Caller = Depends(reader),
 ) -> dict:
     return _run(view.item_list, collection, tag, sort, desc, limit, offset, as_)
+
+
+@router.get("/items/by-file")
+def items_by_file(sha256: str = Query(..., min_length=1), caller: Caller = Depends(reader)) -> dict:
+    return _run(view.items_by_file, sha256)
+
+
+@router.get("/items/{item_id}/text")
+def item_text(
+    item_id: str,
+    from_: int = Query(0, alias="from", ge=0, le=MAX_OFFSET),
+    count: int = Query(50, ge=1),
+    attachment: str | None = None,
+    caller: Caller = Depends(reader),
+) -> dict:
+    return _run(view.item_text, item_id, from_, count, attachment)
 
 
 @router.get("/items/{item_id}")

@@ -15,6 +15,23 @@ Other apps and AI agents reach a FormCite library through two doors, both closed
 | `setup/agents.py` | `./formcite agents install`, `check` |
 | `.claude/skills/formcite/`, `.claude/skills/formcite-harness/` | The skill for using FormCite, and the map for changing it |
 
+## The apps that call the cite service
+
+| App | Host id | What it uses |
+|---|---|---|
+| FormPDF | `formpdf` | Search, the item of the open PDF, the text of reference PDFs, citations and bibliographies in the document's or the translation's language |
+| form.md | `formmd` | The same, and it can send the references along when the library is on another computer |
+| FormAT, FormTxt and the others | `format`, `formtxt`, ... | Search, items, citations, bibliographies, adding by identifier |
+
+| Route (`docs/CITE_SERVICE.md` has each in full) | Answer |
+|---|---|
+| `GET /items/{id}/text?from=&count=` | The text of the item's PDF in paragraphs, each with its page |
+| `GET /search?q=&in=files` | Passages from the PDFs, with the item, the page and the paragraph |
+| `GET /items/by-file?sha256=` | The item that holds a file |
+| `POST /cite`, `/bibliography`, `/document` with `items` | The same formatting for references the caller sends as CSL-JSON |
+
+`backend/app/lookup/pdf_text.py` finds the paragraphs, `backend/app/services/filetext.py` reads each PDF once, and `backend/app/store/filetext.py` keeps the text in `filetext.sqlite` beside the library. `/status` lists what an engine has in `features`.
+
 ## How each agent connects
 
 | Agent | `./formcite agents install` | In the dock |

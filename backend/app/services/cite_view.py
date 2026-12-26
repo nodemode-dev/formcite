@@ -1,10 +1,11 @@
 from app.core import config
 from app.record import formtxt
-from app.services import formatting
+from app.services import filetext, formatting
 from app.services import library as svc
 from app.store import items
 
 API = 1
+FEATURES = ["file-text", "file-search", "by-file", "sent-items", "short-locales"]
 MAX_LIMIT = 100
 
 
@@ -18,6 +19,7 @@ def status(host: str, scope: str) -> dict:
         "library": {"name": current["name"], "counts": current["counts"]},
         "style_engine": {"available": engine["available"], "name": engine["engine"], "version": engine["version"]},
         "caller": {"host": host, "scope": scope},
+        "features": list(FEATURES),
     }
 
 
@@ -56,6 +58,28 @@ def search(q: str, limit: int, offset: int) -> dict:
     found = svc.search_text(q, cap(limit), offset)
     hits = [{**summary(item), "snippet": item.get("snippet", "")} for item in found["items"]]
     return {"query": found["query"], "total": found["total"], "limit": cap(limit), "offset": offset, "items": hits}
+
+
+def search_files(q: str, limit: int, offset: int) -> dict:
+    found = filetext.search(q, cap(limit), offset)
+    passages = []
+    for hit in found["hits"]:
+        item = found["items"].get(hit["item_id"])
+        if item is None:
+            continue
+        head = summary(item)
+        passages.append({**hit, "title": head["title"], "creators": head["creators"], "year": head["year"]})
+    return {"query": q, "in": "files", "total": found["total"], "limit": cap(limit), "offset": offset,
+            "passages": passages, "files": found["files"]}
+
+
+def item_text(item_id: str, start: int, count: int, attachment_id: str | None) -> dict:
+    return filetext.text(item_id, start, cap(count), attachment_id)
+
+
+def items_by_file(sha256: str) -> dict:
+    found = filetext.by_file(sha256, MAX_LIMIT)
+    return {**found, "items": [{**summary(item), "attachment_id": attachment_id} for item, attachment_id in found["items"]]}
 
 
 def _formtxt(found: list[dict]) -> list[dict]:

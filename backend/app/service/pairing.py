@@ -35,7 +35,7 @@ def public(req: dict[str, Any]) -> dict[str, Any]:
 
 def ask(host: Any, name: Any, scope: Any = "read") -> dict[str, Any]:
     host = store.label(host, "host")
-    name = store.label(name or host, "name")
+    name = store.name_of(name, host)
     scope = store.scope_of(scope)
     secret = secrets.token_urlsafe(32)
     now = int(time.time())
