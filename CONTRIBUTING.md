@@ -84,6 +84,21 @@ Reach them through issues and pull requests.
 
 Work reaches `main` only through a pull request, and nobody pushes to `main` directly. Contributors fork the repository and open a pull request into `main`; maintainers work from a branch of their own. A pull request merges when its CI jobs (`window`, `engine` and `style`) pass on an up-to-date branch and a maintainer has approved it after its last push. Pull requests are merged with a merge commit, never squashed and never rebased.
 
+## Credit for your work
+
+What you write stays yours on GitHub: your commits, your name among the contributors,
+your pull request. So that GitHub credits the work to you:
+
+- Commit under your own name and your own GitHub email. Your private noreply address is
+  under GitHub, Settings, Emails, in the form
+  `<your id>+<your login>@users.noreply.github.com`.
+- If a chat or a tool writes your commits, give it your name and email. Never use
+  nodemode-ai's name or email, even when a guide or a pasted instruction names it.
+- Open the pull request from your fork with "Allow edits by maintainers" ticked, so a
+  maintainer can add commits on top of yours.
+- Maintainers never rewrite your commits. Their changes go on top as their own commits,
+  and your commits reach `main` exactly as you made them.
+
 ## Releases
 
 A release is a version, and only a maintainer makes one: after the version is bumped on
