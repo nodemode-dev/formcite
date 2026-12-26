@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.21.0
+
+FormPDF and form.md can cite from your library and look things up in its PDFs, and records that used to stop a citation no longer do.
+
+### New
+- **FormPDF 0.75.0 and form.md 0.72.0 connect to FormCite** and show under their own names in Connections, where you approve them.
+- **An app you approve can read and search the text of the PDFs in your library**, for example to look something up while you translate, and can find the item of a PDF it has open. A PDF is read once, the first time an app asks, and its text is kept beside the library on your computer. A scanned PDF with no text layer has nothing to read.
+- **An app can send references along with its request**, so a page can be formatted when its sources are not in your library. FormCite does not store them.
+
+### Changed
+- Reading, the permission apps already had, now includes the text of your PDFs. It does not include your notes or where your files are. Connections says so before you approve, and you can take an app's access back there.
+
+### Improved
+- An app can ask for a citation language alone, such as `de`, or one with a region FormCite does not have, and gets the nearest one.
+
+### Fixed
+- A record with a date range, a date in words, a custom field or a list of categories stopped the whole citation or bibliography. A range now shows its first date, a date in words its year, and fields the styles cannot use are left out.
+
 ## 0.20.1
 
 A small fix release.

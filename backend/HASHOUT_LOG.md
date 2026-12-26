@@ -2,7 +2,7 @@
 
 Living log of all comment content, explainers, rationale, TODOs, & removed (hashed-out) code for this side of the repo. Source files stay comment-free per dev-rules `sub-skills/hashout-log/SUB-SKILL.md`; everything they would have said lives here, indexed. This file is also the compressed contextual map of this side: read it first, then edit code surgically.
 
-Current build version: v0.20.1
+Current build version: v0.21.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
 
 ---
@@ -1971,7 +1971,7 @@ On Windows, Python 3.12's `platform` module asks WMI which machine this is, with
 ### app/lookup/pdf_text.py, app/store/filetext.py, app/services/filetext.py · the text of stored PDFs for other apps
 - refers-to: app/lookup/pdf_text.py :: _lines, _breaks, _join, read; app/store/filetext.py :: SCHEMA, LINKED, forget; app/services/filetext.py :: text, search, _sweep, _trouble; app/services/library.py :: _release_files; app/routers/cite_read.py :: item_text, items_by_file, search
 - kind: feat
-- logged: after v0.20.1 · 2026-12-25
+- logged: v0.21.0 · 2026-12-25
 
 FormPDF and form.md look up reference documents while a person translates. pypdf gives lines and says itself that paragraphs are left open, so `_lines` takes each line's place from its text visitor (text matrix times page matrix) and `_breaks` ends a paragraph at a wider gap, an indent, a change of size or a short last line after a full stop. Old LaTeX bitmap fonts name no characters, and their ligatures come out as the control codes 0x1B to 0x1F; `RAW_LIGATURES` turns them back.
 
@@ -1982,7 +1982,7 @@ A PDF is read in a daemon thread, so a very slow one never holds a request past 
 ### app/services/formatting.py :: _sent, _records, resolve_locale · references sent with the call, and a language as locale
 - refers-to: app/services/formatting.py :: _sent, _records, resolve_locale; app/routers/cite_write.py :: CiteBody, BibliographyBody, DocumentBody
 - kind: feat
-- logged: after v0.20.1 · 2026-12-25
+- logged: v0.21.0 · 2026-12-25
 
 A form.md page can cite from a library on another computer, so it sends its CSL-JSON along. The records pass the same `normalize` and `validate` as a library item. A sent record wins over a library item with its id, since the caller's page shows that one. `/preview` keeps its own reading, because its answers are promised under v1.
 
