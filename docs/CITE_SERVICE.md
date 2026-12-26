@@ -2,6 +2,15 @@
 
 The cite service is FormCite's local HTTP API for other programs on the same computer: the Form family apps (FormTxt first, then FormCel, form.md, FormSubstrate, FormPDF, and FormAT from its 0.41.0, which pairs as host `format` and uses search, items, cite, bibliography, add by identifier and the two collection routes a write token may call) and a person's own agents. It lets them search the library, read items, collections, tags and attachments, and list citation styles, without the FormCite window.
 
+Two of these apps also translate documents, and use the routes that read the text of a stored PDF:
+
+| Host | Shown in Connections as | Uses |
+|---|---|---|
+| `formpdf` | FormPDF | search, in the library and in the PDFs, the item of an open PDF, `/document` and `/bibliography`, add by identifier |
+| `formmd` | form.md | the same, with `items` sent along for a page whose library is on another computer |
+
+These two hosts get that name when they send none. Any other host that sends no name is shown by its host.
+
 Nothing is answered without a service token a person approved. The engine listens on this computer only (`127.0.0.1`), and that does not change.
 
 ## Base address and token
@@ -25,6 +34,16 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8330/api/cite/v1/sea
 
 A caller should ignore fields it does not know.
 
+`/status` lists the later additions this engine has in `features`. A FormCite of 0.20.1 or older sends no `features`; it ignores a parameter it does not know, so `in=files` there searches the library as usual. Look at `features` first.
+
+| Feature | What it adds |
+|---|---|
+| `file-text` | `GET /items/{id}/text` |
+| `file-search` | `GET /search?in=files` |
+| `by-file` | `GET /items/by-file` |
+| `sent-items` | `items` on `/cite`, `/bibliography` and `/document` |
+| `short-locales` | `locale` as a language alone, such as `de` |
+
 ## Errors
 
 Every answer, errors included, is JSON. An error has a `detail`.
@@ -32,11 +51,12 @@ Every answer, errors included, is JSON. An error has a `detail`.
 | Status | When | `detail` |
 |---|---|---|
 | 403 | no token, an unknown or revoked token, or a token without the scope | a plain sentence, such as `This needs a FormCite service token, and none was sent.` |
-| 404 | an unknown item id | a plain sentence naming the id, such as `item nope` |
+| 404 | an unknown item id, or an item with no PDF to read | a plain sentence naming the id, such as `item nope` |
 | 422 | a bad parameter: an empty `q`, a `limit` below 1, a negative `offset`, an unknown `sort`, an `as` other than `formtxt` | a sentence, or the list of the parameters that failed with where and why |
 | 503 | `/styles` or `/locales` while the style engine is not available | the engine's own reason |
+| 503 | `/items/{id}/text` while a long PDF is still being read, with a `Retry-After` in seconds | `FormCite is still reading this PDF; ask again in a moment.` |
 
-`limit` is capped at 100: a larger value is not refused, it answers 100 rows and says `"limit": 100`. Without a `limit` a page is 25 rows.
+`limit` is capped at 100: a larger value is not refused, it answers 100 rows and says `"limit": 100`. Without a `limit` a page is 25 rows. `count` on `/items/{id}/text` is capped the same way, and is 50 when not given.
 
 ## Routes
 
@@ -48,10 +68,11 @@ The service, the current library and the caller. Only the current library's name
 {"api": 1, "app": "FormCite", "version": "0.5.0",
  "library": {"name": "Library", "counts": {"active": 5, "trashed": 0}},
  "style_engine": {"available": true, "name": "hayagriva", "version": "hayagriva 0.10.1"},
- "caller": {"host": "formtxt", "scope": "read"}}
+ "caller": {"host": "formtxt", "scope": "read"},
+ "features": ["file-text", "file-search", "by-file", "sent-items", "short-locales"]}
 ```
 
-### GET /search?q=&limit=&offset=
+### GET /search?q=&limit=&offset=&in=
 
 The library's full-text search over titles, creators, container titles, abstracts, notes and tags. `q` is required. Each hit is the short item shape plus the matching `snippet` (matches in square brackets). `creators` is a display string: one or two family names, or the first with `et al.` from three on.
 
@@ -62,6 +83,18 @@ The library's full-text search over titles, creators, container titles, abstract
             "container_title": "Handbook of Reasoning", "doi": null,
             "snippet": "[Graphs] of thought"}]}
 ```
+
+`in` is `library` (the default, as above) or `files`. With `in=files` the search looks through the text of the PDFs attached to items that are not in the trash, and the answer carries `passages` in place of `items`, best match first. `page` counts from 1. `paragraph` is the number `/items/{id}/text` takes as `from`. A PDF attached to two items answers once for each.
+
+```
+{"query": "dredged twice", "in": "files", "total": 10, "limit": 1, "offset": 0,
+ "passages": [{"item_id": "zabhnddpr6", "attachment_id": "4kkqgj6ivm", "page": 1, "paragraph": 2,
+               "snippet": " ... The harbour at Vellmoor was [dredged] [twice] before the council ... ",
+               "title": "Tides of Vellmoor", "creators": "Lind", "year": 2020}],
+ "files": {"total": 2, "read": 2, "unreadable": 0, "missing": 0, "waiting": 0}}
+```
+
+FormCite reads a PDF once, the first time it is asked for, and keeps its text beside the library. The first search of a large library starts that work, waits up to three seconds and answers from what is read so far. `files` counts the different PDFs: `read`, `unreadable` (encrypted, damaged, or changed since it was attached), `missing` from the disk, and `waiting`. While `waiting` is above 0 the answer is not complete, so ask again later. A word matches from its start; Chinese and Japanese, written without spaces, match only from the start of a run of characters.
 
 ### GET /items?collection=&tag=&sort=&desc=&limit=&offset=&as=
 
@@ -104,6 +137,33 @@ The item's files: `id`, `name`, `type` (the MIME type), `size` in bytes, `sha256
 
 A `write` token also gets `path`, the file's absolute path. A `read` token does not, bc a path tells a caller where the person keeps their files and lets it open them outside FormCite; reading the library through the service should not grant that. A program the person trusted to change the library is trusted with the path too.
 
+### GET /items/{id}/text?from=&count=&attachment=
+
+The text of the item's PDF in paragraphs, for looking something up in a reference document. `from` is the number of the first paragraph (0 when not given) and `count` how many. `next` is the `from` of the next call, or null at the end. An item with several PDFs answers its first one that can be opened, unless `attachment` names another by id.
+
+```
+{"item_id": "zabhnddpr6",
+ "attachment": {"id": "4kkqgj6ivm", "name": "spaced.pdf", "sha256": "03e0e2c2..."},
+ "pages": 2, "truncated": false, "total": 12, "from": 1, "count": 2, "next": 3,
+ "paragraphs": [{"n": 1, "page": 1, "text": "1 Introduction"},
+                {"n": 2, "page": 1, "text": "Paragraph 1 opens here. The harbour at Vellmoor ..."}]}
+```
+
+A PDF holds placed letters, not paragraphs, so FormCite works them out from the spacing, the indents and the line lengths. A word broken at a line end is joined again. A paragraph that runs over a page comes as two, page headers and numbers are kept as text, and tables come line by line. A paragraph holds at most 4,000 characters and a longer one is cut in two. Only the first 2,000 pages and 50,000 paragraphs of a file are read, and `truncated` is true when that left something out. A scanned PDF with no text layer answers `"total": 0`.
+
+No PDF, or one that is not on disk now, is 404. An encrypted or damaged one, or a linked file that has changed since it was attached, is 422 with a sentence. A PDF that takes longer than 15 seconds to read is 503; the reading goes on, so ask again.
+
+### GET /items/by-file?sha256=
+
+The items, not in the trash, that hold a file with this SHA-256 (64 hexadecimal digits), for finding the item of a PDF that is open in another app. Each is the short item shape plus `attachment_id`. When no item holds the file, `total` is 0 and the status is still 200. At most 100 are listed.
+
+```
+{"sha256": "dcbe6fb9...", "total": 1,
+ "items": [{"id": "rdzbpyzgsw", "type": "article-journal", "title": "Pilots and depth",
+            "creators": "Okafor", "year": 2021, "container_title": "Journal of Harbours",
+            "doi": null, "attachment_id": "jmzxzwjpnc"}]}
+```
+
 ### GET /collections?tree=
 
 The collections as a flat list (`id`, `parent_id`, `name`, `position`, `created_at`, `item_count`), or with `tree=true` nested, each with `children`.
@@ -140,13 +200,25 @@ The locales the style engine bundles and the default.
 
 ## Formatting and writes
 
-These routes take a JSON body (`Content-Type: application/json`) and live in `backend/app/routers/cite_write.py`. The four formatting routes and `/document` change nothing and need a `read` token. The four write routes need a `write` token; a `read` token gets 403. Formatting goes through `backend/app/services/formatting.py` only, so the answers are the same as the window's `/api/format` routes (see `FORMATTING.md`). `style` is any name `/styles` lists, or one of FormTxt's short names (`apa`, `mla`, `chicago`, `ieee`); `locale` defaults to `en-US`. When the style engine is not available, a formatting route answers 422 with the engine's reason.
+These routes take a JSON body (`Content-Type: application/json`) and live in `backend/app/routers/cite_write.py`. The four formatting routes and `/document` change nothing and need a `read` token. The four write routes need a `write` token; a `read` token gets 403. Formatting goes through `backend/app/services/formatting.py` only, so the answers are the same as the window's `/api/format` routes (see `FORMATTING.md`). `style` is any name `/styles` lists, or one of FormTxt's short names (`apa`, `mla`, `chicago`, `ieee`); `locale` defaults to `en-US`; it may be a code `/locales` lists, or a language alone or with another region (`de`, `pt_BR`, `de-LU`), which takes the nearest one listed, and the answer's `locale` says which was used. A language FormCite has no locale for is 422. When the style engine is not available, a formatting route answers 422 with the engine's reason.
 
 What a token cannot do in this phase: delete an item, move it to the trash or restore it, edit an item's fields, remove a tag, or attach a file. Those stay with the window and the command line.
 
+### References sent with the call
+
+`/cite`, `/bibliography` and `/document` also take `items`, a list of CSL-JSON records, for a page whose library is on another computer. An id is looked up among the sent `items` first and in the library after that, so both can be in one call. `/cite` and `/bibliography` take all the sent records, in order, when `ids` is left out. A record without an `id` gets `sent-1`, `sent-2` and so on by its place in the list; one without a `type` is a `document`. At most 2,000 records go in one call. Nothing is stored. A record that is not sound is 422 naming its place, and a repeated id is 422 too. Fields the style engine cannot take, such as `custom` and `categories`, are left out, and of a date range only the first date is shown.
+
+The words of a record are not escaped in any `html` answer, whether the record was sent or is in the library: a title that holds markup comes back as markup. An app that shows a reference on a page cleans `html` first, or uses `text`.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"style":"apa","locale":"de","items":[{"id":"far1","type":"article-journal","title":"Elsewhere","author":[{"family":"Mbeki","given":"T"},{"family":"Ruiz","given":"C"}],"issued":{"date-parts":[[2019]]},"container-title":"Far Journal"}]}' \
+  http://127.0.0.1:8330/api/cite/v1/cite
+```
+
 ### POST /cite · read
 
-`{ids, style, locale?, locators?}`: one in-text citation of the given items. `locators` maps an item id to a locator string (a page) or to `{locator, label}`.
+`{ids, style, locale?, locators?, items?}`: one in-text citation of the given items. `locators` maps an item id to a locator string (a page) or to `{locator, label}`.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -160,7 +232,7 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 
 ### POST /bibliography · read
 
-`{ids, style, locale?}`: a bibliography of the given items, each entry as text and html, plus the whole list as `text` and `html`.
+`{ids, style, locale?, items?}`: a bibliography of the given items, each entry as text and html, plus the whole list as `text` and `html`.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -202,7 +274,7 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 
 ### POST /document · read
 
-`{citations: [{ids, locators?}], style, locale?}`: the call a writing app needs most. It answers every in-text citation of a document, in the order sent, plus one bibliography of everything cited, all from one render. Because the whole document is rendered at once, a numeric style numbers sources in order of first citation and a repeated source keeps its number, and an author-date style disambiguates across the whole document. Formatting the citations one by one with `/cite` would restart both.
+`{citations: [{ids, locators?}], style, locale?, items?}`: the call a writing app needs most. It answers every in-text citation of a document, in the order sent, plus one bibliography of everything cited, all from one render. Because the whole document is rendered at once, a numeric style numbers sources in order of first citation and a repeated source keeps its number, and an author-date style disambiguates across the whole document. Formatting the citations one by one with `/cite` would restart both.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \

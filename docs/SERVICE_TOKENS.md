@@ -7,7 +7,7 @@ One exception since 0.16.0: a token that may write may also make and fill collec
 ## The model
 
 - A token is `fc_` followed by 32 random bytes in URL-safe text, sent as `Authorization: Bearer fc_...`.
-- A token has a scope: `read` or `write`. A write token may also read.
+- A token has a scope: `read` or `write`. A write token may also read. Reading includes the text of the library's PDFs, but not the text of notes, and a read token never gets a file's path.
 - A token is shown once, when it is made. FormCite keeps only its SHA-256 hash, with an id (`tok_...`), the host and name that asked, the scope, the time it was made, the time it was last used (updated at most once a minute) and a revoked flag. Hashes are compared in constant time.
 - Tokens live in `service.json` in the FormCite data folder, beside `network.json`, not inside any one library, so a token keeps working when the person switches library. The file is written atomically (a temporary file, then a rename) under a lock file, `service.lock`, so the engine and the terminal can both change it. It is readable by its owner only.
 - A refusal answers 403 with one plain sentence in `detail`:

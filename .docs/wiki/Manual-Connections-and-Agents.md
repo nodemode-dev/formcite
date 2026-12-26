@@ -12,7 +12,9 @@ Other Form apps (FormAT, FormTxt and the rest) and your AI agents can use your l
 | **Approved, waiting for the app to collect** | How long the app has left to collect its token; **Withdraw approval** takes it back |
 | **Connected apps** | Every app with a token; **Remove access** at any time |
 
-To connect FormAT, for example: in FormAT open Settings, FormCite and pair; then approve its request here.
+To connect FormAT, for example: in FormAT open Settings, FormCite and pair; then approve its request here. FormPDF and form.md connect the same way and are listed as **FormPDF** (`formpdf`) and **form.md** (`formmd`).
+
+An app you approve can search and cite, and it can read the text of the PDFs in your library, for example to look something up while you translate. It does not see your notes. With reading only it does not learn where your files are.
 
 ## The agent dock
 

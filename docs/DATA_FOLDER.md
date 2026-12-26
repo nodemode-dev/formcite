@@ -5,7 +5,7 @@ FormCite keeps everything it writes in one data folder: `~/FormCite` by default,
 ## What is inside
 
 - `libraries.json` · the list of libraries and which one is current
-- `Library/` · the default library: `library.sqlite` and a `files/` folder for stored attachments
+- `Library/` · the default library: `library.sqlite` and a `files/` folder for stored attachments, and `filetext.sqlite`, the text of its PDFs once another app has asked for it (made from the PDFs, so it can be deleted while FormCite is closed and is made again when needed)
 - `engine.json` · where the running engine listens (rewritten at each start)
 - `window-look.json`, `network.json` · window look and network switches
 - `Logs/` and the engine error log
