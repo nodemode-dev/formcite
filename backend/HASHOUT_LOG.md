@@ -1978,3 +1978,12 @@ FormPDF and form.md look up reference documents while a person translates. pypdf
 The text is in `filetext.sqlite` beside the library, not in `library.sqlite`: it can be made again, an older FormCite opens the library unchanged, and the change triggers stay quiet. `READER` is its version; raise it when the paragraphs would come out differently and every file is read again. A damaged store is deleted and made anew. Text is kept by the file's SHA-256, joined to the library's attachments at search time, so the trash hides it at once, and `_release_files` forgets it when the last attachment of that file goes.
 
 A PDF is read in a daemon thread, so a very slow one never holds a request past its wait or the engine's exit. The library sweep runs one at a time and sleeps 5 ms between pages, as pypdf is Python and would otherwise slow the window. A linked file is hashed first: one that changed is refused, because its new text is not the text of the recorded hash. That refusal is in memory only, by path, time and size, so a file put back is read. Reasons kept or answered never hold a folder.
+
+### app/services/formatting.py :: _sent, _records, resolve_locale · references sent with the call, and a language as locale
+- refers-to: app/services/formatting.py :: _sent, _records, resolve_locale; app/routers/cite_write.py :: CiteBody, BibliographyBody, DocumentBody
+- kind: feat
+- logged: after v0.20.1 · 2026-12-25
+
+A form.md page can cite from a library on another computer, so it sends its CSL-JSON along. The records pass the same `normalize` and `validate` as a library item. A sent record wins over a library item with its id, since the caller's page shows that one. `/preview` keeps its own reading, because its answers are promised under v1.
+
+A translation's target is often a language alone (`de`), which the style module refuses. `resolve_locale` takes the usual region from `USUAL`, then the region named like the language, then the first of that language in the list. A language it does not have still gets the style module's own refusal.

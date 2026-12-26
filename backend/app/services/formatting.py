@@ -1,12 +1,15 @@
 import sqlite3
 from typing import Any
 
+from app.record.normalize import normalize, validate
 from app.services import library
 from app.store import items
 from app.store.errors import Invalid, NotFound
 from app.style import StyleEngineUnavailable, get_engine
 
 DEFAULT_LOCALE = "en-US"
+MAX_SENT = 2000
+USUAL = {"en": "en-US", "zh": "zh-CN", "zh-hans": "zh-CN", "zh-hant": "zh-TW", "no": "nb-NO", "iw": "he-IL"}
 COMMON = (
     "apa",
     "modern-language-association",
@@ -64,11 +67,23 @@ def resolve(style: str) -> str:
     raise Invalid(f"unknown style {name!r}; ./formcite cli styles --all lists the {len(known)} names")
 
 
+def resolve_locale(locale: str | None) -> str:
+    asked = (locale or DEFAULT_LOCALE).strip().replace("_", "-")
+    known = sorted(_ready().locales())
+    lower = {code.lower(): code for code in known}
+    key = asked.lower()
+    language = key.partition("-")[0]
+    for code in (key, USUAL.get(key, "").lower(), USUAL.get(language, "").lower(), f"{language}-{language}", language):
+        if code in lower:
+            return lower[code]
+    return next((code for code in known if code.lower().startswith(f"{language}-")), asked) if language else asked
+
+
 def _render(style: str, records: list[dict], citations: list[dict], locale: str | None) -> dict:
     engine = _ready()
     name = resolve(style)
     try:
-        return engine.render(name, records, citations, locale or DEFAULT_LOCALE)
+        return engine.render(name, records, citations, resolve_locale(locale))
     except StyleEngineUnavailable as exc:
         raise Invalid(str(exc).rstrip(".")) from exc
     except ValueError as exc:
@@ -82,13 +97,33 @@ def _ids(ids: list[str]) -> list[str]:
     return out
 
 
-def _records(conn: sqlite3.Connection, ids: list[str]) -> list[dict]:
-    wanted = _ids(ids)
-    found = items.get_many(conn, wanted)
-    missing = [i for i in wanted if i not in {f["id"] for f in found}]
+def _sent(raw: list[dict] | None) -> dict[str, dict]:
+    if raw is not None and not isinstance(raw, list):
+        raise Invalid("items must be a list of CSL-JSON items")
+    if len(raw or []) > MAX_SENT:
+        raise Invalid(f"at most {MAX_SENT} items can be sent with one call")
+    out: dict[str, dict] = {}
+    for n, one in enumerate(raw or [], 1):
+        try:
+            record = normalize(one)
+            validate(record)
+        except Invalid as exc:
+            raise Invalid(f"sent item {n}: {exc}") from exc
+        record_id = str(one.get("id") or "").strip() or f"sent-{n}"
+        if record_id in out:
+            raise Invalid(f"sent items repeat the id {record_id!r}")
+        out[record_id] = {"type": "document", **record, "id": record_id}
+    return out
+
+
+def _records(conn: sqlite3.Connection, ids: list[str], sent: dict[str, dict] | None = None) -> list[dict]:
+    sent = sent or {}
+    wanted = _ids(ids or list(sent))
+    held = {f["id"]: items.to_csl(f) for f in items.get_many(conn, [i for i in wanted if i not in sent])}
+    missing = [i for i in wanted if i not in sent and i not in held]
     if missing:
         raise NotFound(f"item {', '.join(missing)}")
-    return [items.to_csl(f) for f in found]
+    return [sent[i] if i in sent else held[i] for i in wanted]
 
 
 def _cite_entry(item_id: str, locator: Any) -> dict:
@@ -124,16 +159,18 @@ def _bib(entries: list[dict]) -> dict:
     }
 
 
-def cite(conn: sqlite3.Connection, ids: list[str], style: str, locale: str = DEFAULT_LOCALE, *, locators: dict | None = None) -> dict:
-    records = _records(conn, ids)
+def cite(conn: sqlite3.Connection, ids: list[str] | None, style: str, locale: str = DEFAULT_LOCALE, *,
+         locators: dict | None = None, sent: list[dict] | None = None) -> dict:
+    records = _records(conn, ids, _sent(sent))
     order = [r["id"] for r in records]
     out = _render(style, records, _group(order, locators), locale)
     first = (out.get("citations") or [{"text": "", "html": ""}])[0]
     return {**_head(out), "ids": order, "text": first["text"], "html": first["html"]}
 
 
-def bibliography(conn: sqlite3.Connection, ids: list[str], style: str, locale: str = DEFAULT_LOCALE) -> dict:
-    out = _render(style, _records(conn, ids), [], locale)
+def bibliography(conn: sqlite3.Connection, ids: list[str] | None, style: str, locale: str = DEFAULT_LOCALE, *,
+                 sent: list[dict] | None = None) -> dict:
+    out = _render(style, _records(conn, ids, _sent(sent)), [], locale)
     return {**_head(out), **_bib(out.get("bibliography") or [])}
 
 
@@ -153,14 +190,15 @@ def preview(csl_list: list[dict], style: str, locale: str = DEFAULT_LOCALE) -> d
     return {**_head(out), "citation": {"text": first["text"], "html": first["html"]}, **_bib(out.get("bibliography") or [])}
 
 
-def format_cite(ids: list[str], style: str, locale: str | None = None, locators: dict | None = None) -> dict:
+def format_cite(ids: list[str] | None, style: str, locale: str | None = None, locators: dict | None = None,
+                sent: list[dict] | None = None) -> dict:
     with library.session() as (_, conn):
-        return cite(conn, ids, style, locale or DEFAULT_LOCALE, locators=locators)
+        return cite(conn, ids, style, locale or DEFAULT_LOCALE, locators=locators, sent=sent)
 
 
-def format_bibliography(ids: list[str], style: str, locale: str | None = None) -> dict:
+def format_bibliography(ids: list[str] | None, style: str, locale: str | None = None, sent: list[dict] | None = None) -> dict:
     with library.session() as (_, conn):
-        return bibliography(conn, ids, style, locale or DEFAULT_LOCALE)
+        return bibliography(conn, ids, style, locale or DEFAULT_LOCALE, sent=sent)
 
 
 def format_both(ids: list[str], style: str, locale: str | None = None) -> dict:
@@ -169,7 +207,8 @@ def format_both(ids: list[str], style: str, locale: str | None = None) -> dict:
         return {"citation": cite(conn, ids, style, loc), "bibliography": bibliography(conn, ids, style, loc)}
 
 
-def document(conn: sqlite3.Connection, citations: list[dict], style: str, locale: str = DEFAULT_LOCALE) -> dict:
+def document(conn: sqlite3.Connection, citations: list[dict], style: str, locale: str = DEFAULT_LOCALE, *,
+             sent: list[dict] | None = None) -> dict:
     if not isinstance(citations, list) or not citations:
         raise Invalid("a document needs a non-empty list of citations")
     groups: list[dict] = []
@@ -185,7 +224,7 @@ def document(conn: sqlite3.Connection, citations: list[dict], style: str, locale
         except Invalid as exc:
             raise Invalid(f"citation {n}: {exc}") from exc
         cited.extend(i for i in ids if i not in cited)
-    records = _records(conn, cited)
+    records = _records(conn, cited, _sent(sent))
     out = _render(style, records, groups, locale)
     rendered = out.get("citations") or []
     answers = [
@@ -195,9 +234,9 @@ def document(conn: sqlite3.Connection, citations: list[dict], style: str, locale
     return {**_head(out), "citations": answers, "bibliography": _bib(out.get("bibliography") or [])}
 
 
-def format_document(citations: list[dict], style: str, locale: str | None = None) -> dict:
+def format_document(citations: list[dict], style: str, locale: str | None = None, sent: list[dict] | None = None) -> dict:
     with library.session() as (_, conn):
-        return document(conn, citations, style, locale or DEFAULT_LOCALE)
+        return document(conn, citations, style, locale or DEFAULT_LOCALE, sent=sent)
 
 
 def format_with_style(ids: list[str], style_xml: str, locale: str | None = None) -> dict:
@@ -208,7 +247,7 @@ def format_with_style(ids: list[str], style_xml: str, locale: str | None = None)
         records = _records(conn, ids)
     order = [r["id"] for r in records]
     try:
-        out = engine.render_with_style(style_xml, records, _group(order, None), locale or DEFAULT_LOCALE)
+        out = engine.render_with_style(style_xml, records, _group(order, None), resolve_locale(locale))
     except StyleEngineUnavailable as exc:
         raise Invalid(str(exc).rstrip(".")) from exc
     except ValueError as exc:

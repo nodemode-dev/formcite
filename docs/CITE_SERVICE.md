@@ -200,13 +200,23 @@ The locales the style engine bundles and the default.
 
 ## Formatting and writes
 
-These routes take a JSON body (`Content-Type: application/json`) and live in `backend/app/routers/cite_write.py`. The four formatting routes and `/document` change nothing and need a `read` token. The four write routes need a `write` token; a `read` token gets 403. Formatting goes through `backend/app/services/formatting.py` only, so the answers are the same as the window's `/api/format` routes (see `FORMATTING.md`). `style` is any name `/styles` lists, or one of FormTxt's short names (`apa`, `mla`, `chicago`, `ieee`); `locale` defaults to `en-US`. When the style engine is not available, a formatting route answers 422 with the engine's reason.
+These routes take a JSON body (`Content-Type: application/json`) and live in `backend/app/routers/cite_write.py`. The four formatting routes and `/document` change nothing and need a `read` token. The four write routes need a `write` token; a `read` token gets 403. Formatting goes through `backend/app/services/formatting.py` only, so the answers are the same as the window's `/api/format` routes (see `FORMATTING.md`). `style` is any name `/styles` lists, or one of FormTxt's short names (`apa`, `mla`, `chicago`, `ieee`); `locale` defaults to `en-US`; it may be a code `/locales` lists, or a language alone or with another region (`de`, `pt_BR`, `de-LU`), which takes the nearest one listed, and the answer's `locale` says which was used. A language FormCite has no locale for is 422. When the style engine is not available, a formatting route answers 422 with the engine's reason.
 
 What a token cannot do in this phase: delete an item, move it to the trash or restore it, edit an item's fields, remove a tag, or attach a file. Those stay with the window and the command line.
 
+### References sent with the call
+
+`/cite`, `/bibliography` and `/document` also take `items`, a list of CSL-JSON records, for a page whose library is on another computer. An id is looked up among the sent `items` first and in the library after that, so both can be in one call. `/cite` and `/bibliography` take all the sent records, in order, when `ids` is left out. A record without an `id` gets `sent-1`, `sent-2` and so on by its place in the list; one without a `type` is a `document`. At most 2,000 records go in one call. Nothing is stored. A record that is not sound is 422 naming its place, and a repeated id is 422 too.
+
+```
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"style":"apa","locale":"de","items":[{"id":"far1","type":"article-journal","title":"Elsewhere","author":[{"family":"Mbeki","given":"T"},{"family":"Ruiz","given":"C"}],"issued":{"date-parts":[[2019]]},"container-title":"Far Journal"}]}' \
+  http://127.0.0.1:8330/api/cite/v1/cite
+```
+
 ### POST /cite · read
 
-`{ids, style, locale?, locators?}`: one in-text citation of the given items. `locators` maps an item id to a locator string (a page) or to `{locator, label}`.
+`{ids, style, locale?, locators?, items?}`: one in-text citation of the given items. `locators` maps an item id to a locator string (a page) or to `{locator, label}`.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -220,7 +230,7 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 
 ### POST /bibliography · read
 
-`{ids, style, locale?}`: a bibliography of the given items, each entry as text and html, plus the whole list as `text` and `html`.
+`{ids, style, locale?, items?}`: a bibliography of the given items, each entry as text and html, plus the whole list as `text` and `html`.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
@@ -262,7 +272,7 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 
 ### POST /document · read
 
-`{citations: [{ids, locators?}], style, locale?}`: the call a writing app needs most. It answers every in-text citation of a document, in the order sent, plus one bibliography of everything cited, all from one render. Because the whole document is rendered at once, a numeric style numbers sources in order of first citation and a repeated source keeps its number, and an author-date style disambiguates across the whole document. Formatting the citations one by one with `/cite` would restart both.
+`{citations: [{ids, locators?}], style, locale?, items?}`: the call a writing app needs most. It answers every in-text citation of a document, in the order sent, plus one bibliography of everything cited, all from one render. Because the whole document is rendered at once, a numeric style numbers sources in order of first citation and a repeated source keeps its number, and an author-date style disambiguates across the whole document. Formatting the citations one by one with `/cite` would restart both.
 
 ```
 curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \

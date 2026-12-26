@@ -24,26 +24,28 @@ def _run(fn: Callable, *args, **kwargs) -> Any:
 
 
 class CiteBody(BaseModel):
-    ids: list[str]
+    ids: list[str] | None = None
+    items: list[dict[str, Any]] | None = None
     style: str
     locale: str | None = None
     locators: dict[str, Any] | None = None
 
 
 class BibliographyBody(BaseModel):
-    ids: list[str]
+    ids: list[str] | None = None
+    items: list[dict[str, Any]] | None = None
     style: str
     locale: str | None = None
 
 
 @router.post("/cite")
 def cite(body: CiteBody, caller: Caller = Depends(reader)) -> dict:
-    return _run(formatting.format_cite, body.ids, body.style, body.locale, body.locators)
+    return _run(formatting.format_cite, body.ids, body.style, body.locale, body.locators, body.items)
 
 
 @router.post("/bibliography")
 def bibliography(body: BibliographyBody, caller: Caller = Depends(reader)) -> dict:
-    return _run(formatting.format_bibliography, body.ids, body.style, body.locale)
+    return _run(formatting.format_bibliography, body.ids, body.style, body.locale, body.items)
 
 
 class PreviewBody(BaseModel):
@@ -75,6 +77,7 @@ class Citation(BaseModel):
 
 class DocumentBody(BaseModel):
     citations: list[Citation]
+    items: list[dict[str, Any]] | None = None
     style: str
     locale: str | None = None
 
@@ -82,7 +85,7 @@ class DocumentBody(BaseModel):
 @router.post("/document")
 def document(body: DocumentBody, caller: Caller = Depends(reader)) -> dict:
     citations = [c.model_dump() for c in body.citations]
-    return _run(formatting.format_document, citations, body.style, body.locale)
+    return _run(formatting.format_document, citations, body.style, body.locale, body.items)
 
 
 def writer(request: Request) -> Caller:
