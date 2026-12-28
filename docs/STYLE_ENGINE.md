@@ -49,6 +49,7 @@ Input: `items` is a list of CSL-JSON items (each with an `id`). `citations` is a
 - Dependent styles given as a file: only independent styles render; a dependent file is refused with the sentence above.
 - A locale not bundled in the crate: there is no way to pass a locale file in; an unknown code is refused.
 - Note numbers: citations are rendered without note numbers, so `near-note` tests in note styles are always false. Later cites of the same work do take the style's short form (see `expected/chicago-notes.json`); `ibid.` does not appear in the recorded output.
+- A date that is not one plain date: Hayagriva takes a year, month and day, or a season, and nothing else. `backend/app/style/dates.py` fits each date first, so one item cannot stop the others. Text such as `in press`, `Spring 2020` or `2019/2020` is printed as written, in the year's place; a list by date puts it after the plain dates of the year it names, or last. A range prints both years (`2019–2020`), or, inside one year, the part both ends share. A part that is no number or out of range is left out with what follows it, and a date with nothing usable counts as no date. The library keeps the date as it was given. Where a person's own style prints a date's year with two digits, the text cannot be shown and counts as no date.
 
 Output:
 

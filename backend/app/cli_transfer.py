@@ -1,10 +1,13 @@
 import os
+import secrets
+import shutil
 import sys
 from pathlib import Path
 
 from app.services import library
 from app.services import transfer as svc
 from app.services.transfer import ON_DUPLICATE
+from app.store.errors import Invalid
 
 CALLER_ENV = "FORMCITE_CALLER_DIR"
 
@@ -33,11 +36,35 @@ def _from_keywords_said(result: dict, args) -> str:
     return f"Checked {result['items_checked']} items: {_tag_counts(result)}."
 
 
+def _write_out(target: Path, text: str) -> None:
+    try:
+        if target.exists() and not target.is_file():
+            target.write_text(text, encoding="utf-8")
+            return
+        real = Path(os.path.realpath(target))
+        staged = real.parent / f".formcite-{secrets.token_hex(8)}.tmp"
+        try:
+            with open(staged, "x", encoding="utf-8") as handle:
+                handle.write(text)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if real.exists():
+                shutil.copymode(real, staged)
+            os.replace(staged, real)
+        except BaseException:
+            staged.unlink(missing_ok=True)
+            raise
+    except OSError as exc:
+        raise Invalid(f"could not write {target}: {exc.strerror or exc}") from exc
+
+
 def _export(args) -> dict:
+    target = Path(_from_caller(args.out)) if args.out else None
+    if target is not None and target.is_file() and not args.force:
+        raise Invalid(f"{target} already exists; give --force to replace it")
     text = svc.run_export(args.ids or None, args.format, args.collection, args.tag)
-    if args.out:
-        target = Path(_from_caller(args.out))
-        target.write_text(text, encoding="utf-8")
+    if target is not None:
+        _write_out(target, text)
         return {"path": str(target), "format": args.format, "bytes": len(text.encode("utf-8"))}
     sys.stdout.write(text if text.endswith("\n") or not text else text + "\n")
     sys.stdout.flush()
@@ -73,7 +100,8 @@ def register(sub) -> None:
     exp.add_argument("--ids", nargs="+", metavar="ID")
     exp.add_argument("--collection", metavar="ID")
     exp.add_argument("--tag", metavar="NAME")
-    exp.add_argument("--out", metavar="FILE", help="write to a file instead of stdout")
+    exp.add_argument("--out", metavar="FILE", help="write to a file instead of stdout; a file already there is kept")
+    exp.add_argument("--force", action="store_true", help="with --out, replace a file that is already there")
     exp.set_defaults(run=_export, say=lambda r, a: f"Exported as {r['format']} to {r['path']} ({r['bytes']} bytes).")
     sub.add_parser("formats", help="list import and export formats").set_defaults(
         run=lambda a: svc.format_list(), say=_formats_said)

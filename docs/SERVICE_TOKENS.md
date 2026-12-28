@@ -57,7 +57,7 @@ The engine port is in `engine.json` in the data folder; 8330 below is the defaul
 
 Other answers to a poll: `"denied"` (the person said no), `"expired"` (nobody answered within fifteen minutes, or an approved token was not collected within fifteen minutes of the approval; ask again). A wrong or missing secret is 403; an unknown request id is 404.
 
-Limits on asking: at most ten requests wait at once, and the eleventh is refused with 429 until some are answered or expire. When the same host and name ask again while their request still waits, they get the same request back with a new secret, and the old secret stops working; the scope of the newest ask is the one shown to the person. Answered requests are forgotten after a day.
+Limits on asking: at most ten requests wait at once, and the eleventh is refused with 429 until some are answered or expire. Every ask makes a new request with its own id, secret and scope, and never changes one that is already waiting, even from the same host and name. An app that lost the answer can simply ask again and poll the new request; the earlier one stays listed until it is answered or expires. If two rows carry the same name and you cannot tell which is yours, deny both and ask again from your app. Answered requests are forgotten after a day.
 
 ## What a person sees and decides
 

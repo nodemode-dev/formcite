@@ -34,7 +34,7 @@ def _name(creator: dict) -> str:
 def creators_short(creators: list[dict]) -> str:
     if not creators:
         return ""
-    role = "author" if any(c.get("role") == "author" for c in creators) else creators[0].get("role")
+    role = min((c["role"] for c in creators), key=items.NAME_ROLES.index)
     authors = [c for c in creators if c.get("role") == role]
     names = [n for n in (_name(c) for c in authors) if n]
     if len(names) > 2:

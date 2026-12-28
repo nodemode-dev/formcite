@@ -20,7 +20,13 @@ _SYMBOL_ACCENT = re.compile(r"\\(['`^\"~=.])\s*(?:\{\s*([^{}\\])\s*\}|([A-Za-z\u
 _LETTER_ACCENT = re.compile(r"\\([uvHckrdb])(?:\s*\{\s*([^{}\\])\s*\}|\s+([A-Za-z\u0131\u0237]))")
 _ESCAPE = re.compile(r"\\([&%$#_{}])")
 _STYLE = re.compile(r"\\(?:" + "|".join(STYLE_COMMANDS) + r")\s*(?=\{)")
-_UNESCAPE = {"\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_", "{": "\\{", "}": "\\}"}
+_ASCII_MARK = re.compile(r"\\(?:textascii(tilde|circum)(?![A-Za-z])(?:\{\}|\s*)|([~^])\{\})")
+_UNESCAPE = {"\\": "\\textbackslash{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_", "{": "\\{", "}": "\\}",
+             "~": "\\textasciitilde{}", "^": "\\textasciicircum{}"}
+
+
+def read_marks(value: str, tilde: str = "~") -> str:
+    return _ASCII_MARK.sub(lambda m: tilde if (m.group(1) or m.group(2)) in ("tilde", "~") else "^", value)
 
 
 def _accent(match: re.Match) -> str:
@@ -30,7 +36,7 @@ def _accent(match: re.Match) -> str:
 
 
 def to_unicode(value: str) -> str:
-    text = _ESCAPE.sub(lambda m: ESCAPES[m.group(1)], value)
+    text = _ESCAPE.sub(lambda m: ESCAPES[m.group(1)], read_marks(value, "\ue002"))
     text = _STYLE.sub("", text)
     text = _SPECIAL.sub(lambda m: SPECIALS[m.group(1)], text)
     text = _SYMBOL_ACCENT.sub(_accent, text)
@@ -39,7 +45,7 @@ def to_unicode(value: str) -> str:
     text = text.replace("``", "\u201c").replace("''", "\u201d")
     text = text.replace("~", " ")
     text = text.replace("{", "").replace("}", "")
-    text = text.replace("\ue000", "{").replace("\ue001", "}")
+    text = text.replace("\ue000", "{").replace("\ue001", "}").replace("\ue002", "~")
     return re.sub(r"\s+", " ", text).strip()
 
 

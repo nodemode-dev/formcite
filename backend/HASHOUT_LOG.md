@@ -4,6 +4,7 @@ Living log of all comment content, explainers, rationale, TODOs, & removed (hash
 
 Current build version: v0.21.0
 Last updated: 2026-12-08 (US Eastern) · trusted certificates on every Linux, and system programs started without the bundle's library path
+Last updated: 2026-12-25 (US Eastern) · dates the style engine cannot take, saved search operators, one pairing request per ask
 
 ---
 
@@ -111,6 +112,7 @@ backend/
     │   └── transfer.py        import batches, duplicate skip, export through the format registry
     ├── style/
     │   ├── __init__.py        get_engine(), the one shared style engine
+    │   ├── dates.py           fits odd dates to the style engine and puts their words back
     │   ├── engine.py          StyleEngine protocol, StyleEngineUnavailable
     │   ├── hayagriva_engine.py  backend over the formcite_style Rust module, lazy import
     │   └── regression/
@@ -365,7 +367,7 @@ Top-level `add IDENTIFIER [--duplicates skip|add]` is the plan's `./formcite cli
 - kind: explainer
 - logged: v0.4.0 · 2026-11-27
 
-Hooked into `cli.py` by one `__import__("app.cli_transfer", ...).register(sub)` line in `parser`. File paths resolve against `FORMCITE_CALLER_DIR` (set by the `./formcite` launcher) like `item attach`. `import` prints the service answer as JSON. `export` without `--out` cannot go through `cli.main`, which JSON-dumps every result: it writes the raw text to stdout, the sentence to stderr, closes the library connections and leaves with `SystemExit(0)`. With `--out` it writes the file and returns `{path, format, bytes}` like any other verb.
+Hooked into `cli.py` by one `__import__("app.cli_transfer", ...).register(sub)` line in `parser`. File paths resolve against `FORMCITE_CALLER_DIR` (set by the `./formcite` launcher) like `item attach`. `import` prints the service answer as JSON. `export` without `--out` cannot go through `cli.main`, which JSON-dumps every result: it writes the raw text to stdout, the sentence to stderr, closes the library connections and leaves with `SystemExit(0)`. With `--out` it writes the file and returns `{path, format, bytes}` like any other verb. Since 0.20.2 a file already there is kept unless `--force` is given, and the text goes to a file beside it that takes its place in one step. A link is followed to its real file first, so the link stays; a device or a pipe cannot be replaced and is written straight.
 
 ---
 
@@ -505,7 +507,7 @@ Written from btxdoc (BibTeXing, CTAN). Text outside an `@` block is skipped, as 
 - kind: rationale
 - logged: v0.4.0 · 2026-11-27
 
-The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase; ß, æ, ø and ł are spelled out first because NFKD does not decompose them.
+The type and field table is in `docs/FORMAT_BIBTEX.md`. Reading: `journal` or `booktitle` become `container-title`; `publisher`, then `school`, `institution`, `organization` become `publisher`; `number` is `issue` on an article and `number` elsewhere; DOI, URL, ISBN, ISSN only lose braces and escapes, never LaTeX conversion, so `~` and `--` in a URL survive; keywords split on commas or semicolons and join with ", " like the RIS reader; thesis types get a default `genre` so the writer can tell PhD from master's. The bib key is kept as CSL `citation-key`. Writing: chapter with a container is `incollection`, without is `inbook`; the publisher goes to `school` for theses and `institution` for reports; month is written as the bare macro; `urldate` keeps the leading parts of the access date that are numbers, else its raw text, else is left out, bc an import checks no date part and one item must not stop an export (0.20.2); fields follow `ORDER`. `base_key` is the ASCII-folded family name (or first word of a literal) plus year plus first title word, lowercase; ß, æ, ø and ł are spelled out first because NFKD does not decompose them.
 
 ### app/formats/bibtex_map.py · _month
 - refers-to: app/formats/bibtex_map.py :: _month, _date_fields
@@ -530,7 +532,7 @@ Follows btxdoc's name rules: names split on `and` at brace level 0; forms "First
 - kind: explainer
 - logged: v0.4.0 · 2026-11-27
 
-`to_unicode` order matters: escaped `\{ \}` become private-use placeholders first so the final brace strip (protective braces, as btxdoc describes for case protection) keeps them; style commands such as `\emph` lose their name and keep their argument; `\ss`, `\o`, `\i` and friends become letters; accent commands (symbol and letter forms, braced or bare) become a base letter plus a combining mark, NFC-composed, with `\i` and `\j` turned back into i and j first. `--` and `---` become the en and em dash, TeX quotes become curly quotes, `~` a space. Other commands and math stay as typed. `to_latex` escapes only `\ & % $ # _ { }` and keeps every other Unicode character as is.
+`to_unicode` order matters: escaped `\{ \}` become private-use placeholders first so the final brace strip (protective braces, as btxdoc describes for case protection) keeps them; style commands such as `\emph` lose their name and keep their argument; `\ss`, `\o`, `\i` and friends become letters; accent commands (symbol and letter forms, braced or bare) become a base letter plus a combining mark, NFC-composed, with `\i` and `\j` turned back into i and j first. `--` and `---` become the en and em dash, TeX quotes become curly quotes, `~` a space. Other commands and math stay as typed. `to_latex` escapes only `\ & % $ # _ { } ~ ^` and keeps every other Unicode character as is. A tilde and a caret are written as `\textasciitilde{}` and `\textasciicircum{}` (0.20.2), bc bare they are a space and an error in LaTeX; `read_marks` runs before the accents and parks the tilde on a private-use character, so the bare `~` of other programs still becomes a space and `\~n` still reads as a letter.
 
 ---
 
@@ -564,7 +566,7 @@ The first value of a single-valued tag wins; later repeats are dropped. `DA` fil
 - kind: explainer
 - logged: v0.4.0 · 2026-11-27
 
-RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`; a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
+RIS dates are `YYYY/MM/DD/other`. Numeric leading parts become `date-parts`, up to the first month or day out of range (0.20.2; one range for both let month 13 to 31 through); a date with no usable year keeps its text as `raw`. The writer always emits the slashes, `2001///` or `2001/02/03/`, and a raw date as `///text`, so it reads back the same.
 
 ## app/lookup/__init__.py {#app-lookup-init}
 
@@ -1105,7 +1107,7 @@ Connection setup follows formDAM `db.py` `connect` (WAL, foreign keys, busy time
 - kind: explainer
 - logged: v0.3.0 · 2026-11-26
 
-Logic taken from formDAM `services/libraryfs.py` (`sha256_of`, `import_one` copy/move/reference, `consolidate`, `abs_path`); classification, media info, metadata, sidecars, batches and filing by date were left out. Copy and move stream the source into `files/.staging/` while hashing it, then place it at `files/<sha[:2]>/<sha>/<safe name>`; `rel_path` is relative to the library root and starts with `files/`. One file per hash folder: storing content that is already there reuses the existing file (its name stays the first one stored) and only `name` in the returned dict carries the new file name. Placement uses `os.link` (fails rather than overwrite), falling back to a rename only when the target does not exist. Move deletes the source only after placement succeeds. Link mode hashes the file and records its resolved absolute path; nothing is copied. Sources that are folders, missing, non-regular, or already inside the library's `files/` are refused. `store` takes an optional `name` so `consolidate` keeps the attachment's recorded name.
+Logic taken from formDAM `services/libraryfs.py` (`sha256_of`, `import_one` copy/move/reference, `consolidate`, `abs_path`); classification, media info, metadata, sidecars, batches and filing by date were left out. Copy and move stream the source into `files/.staging/` while hashing it, then place it at `files/<sha[:2]>/<sha>/<safe name>`; `rel_path` is relative to the library root and starts with `files/`. One file per hash folder: storing content that is already there reuses the existing file (its name stays the first one stored) and only `name` in the returned dict carries the new file name. Placement uses `os.link` (fails rather than overwrite), falling back to a rename only when the target does not exist. Move deletes the source only after placement succeeds. Link mode hashes the file and records its resolved absolute path; nothing is copied. Sources that are folders, missing, non-regular, or already inside the library's `files/` are refused. `store` takes an optional `name` so `consolidate` keeps the attachment's recorded name. The type comes from the name; when the name says nothing (an arXiv file saved as `2401.00001`), the first bytes decide between a PDF and an unknown file, bc `fulltext` and the opener both ask for the type (0.20.2).
 
 ### app/store/files.py · abs_path, remove, consolidate
 - refers-to: app/store/files.py :: abs_path, remove, consolidate
@@ -1234,6 +1236,8 @@ Directed: `cites` reads from cites to. `related` is stored one way too; `for_ite
 
 Pattern from formDAM smart albums (`rules_json` parsed by `services/query.parse_spec`): rules are stored as JSON and compiled to SQL at run time. Shape `{"match": "all"|"any", "rules": [{"field", "op", "value"}]}`. `text` uses FTS; `creator` matches family, given or literal; `tag` and `collection` take a name and an id; `year` and `added` compare with `is`, `gte`, `lte`; `has_attachment` and `has_note` take a true or false value; `is_not` negates. Values go in as parameters, never into the SQL text. Trashed items are left out by `list_items`.
 
+Since 0.20.2 every field reads its operator. `creator` with `is` compares the family name, the whole name in either order, or an organization's name; `tag` follows all five. `is_not` compares with `is` inside the subquery and `_negate` puts the NOT around it, so an item with two tags is not matched by the other one. `parse_rules` and `compile_rules` take `stored`: rules given or changed are refused when they cannot mean anything (`gte` and `lte` on `collection`, `has_attachment` and `has_note`; a list or an object as a value, except for `text`, which reads its words), while a search already in the library runs without those refusals, bc the versions before saved them and answered something. What SQLite cannot bind is refused for both, which never ran before either. A rename does not check rules nobody changed.
+
 ---
 
 ## app/store/tags.py {#app-store-tags}
@@ -1267,6 +1271,13 @@ Tag names are unique without regard to case (`COLLATE NOCASE`); the first spelli
 - logged: v0.4.0 · 2026-11-27
 
 Added to the protocol, nothing renamed. `locales()` is empty when the module is not built, like `styles()`. `render_with_style` raises `StyleEngineUnavailable` when unbuilt and the module's `ValueError` for a bad style file, unknown locale or refused item key.
+
+### app/style/dates.py, app/style/hayagriva_engine.py :: _call · dates the engine cannot take
+- refers-to: app/style/dates.py :: fit, put_back, _fit_one, _plain, _order; app/style/hayagriva_engine.py :: _call
+- kind: warning-context
+- logged: v0.20.2 · 2026-12-25
+
+The module reads the whole list of items as one JSON text, so one date it cannot read refused every item, and a range of dates makes Hayagriva 0.10.1 panic ("ranges are not supported"). `fit` works on copies: a date the engine printed before passes with the same meaning, anything else is cut to what it can take. Hayagriva has no text date (`literal` is read and never printed), so the text rides through as a year of five digits that occurs nowhere in the items, the style or the citations, and `put_back` puts the words in its place, escaped in the HTML. The engine sorts years as text, so a number that starts with the year named in the words sorts right after that year, and 30000 and up sorts last. The same words share one number, so the style still adds its a and b; after a letter they get a hyphen ("in press-a"). A style file that prints a date's year with two digits would show two digits of the stand-in, so that date is left out for that style. `PanicException` is a `BaseException`, so nothing caught it and the request ended with no answer; `_call` turns it into the `ValueError` the callers already handle. When the pinned engine learns ranges or text dates, this file is what to drop.
 
 ## app/style/regression/run.py {#app-style-regression-run}
 
@@ -1483,7 +1494,7 @@ Mounted at `/api/cite/v1` (prefix `/cite/v1` under the registry's `/api`). Every
 - kind: explainer
 - logged: v0.6.0 · 2026-11-27
 
-`cap` clamps a `limit` to `MAX_LIMIT` (100) instead of refusing it, so a caller asking for 1000 gets 100 and reads the `limit` the answer carries; a limit below 1 is still a 422 from the route. `creators_short` is the display string a picker shows: the authors (or, with none, the first role present), family name or literal, `A`, `A and B`, or `A et al.` from three on. `summary` is the one short item shape shared by search hits and item lists. `search` runs the library's full-text search unchanged and adds the store's snippet to each hit.
+`cap` clamps a `limit` to `MAX_LIMIT` (100) instead of refusing it, so a caller asking for 1000 gets 100 and reads the `limit` the answer carries; a limit below 1 is still a 422 from the route. `creators_short` is the display string a picker shows: the authors (or, with none, the first role in the order of `items.NAME_ROLES`, as in the window's item list; the creators arrive sorted by role name, so their own order says nothing), family name or literal, `A`, `A and B`, or `A et al.` from three on. `summary` is the one short item shape shared by search hits and item lists. `search` runs the library's full-text search unchanged and adds the store's snippet to each hit.
 
 ### app/services/cite_view.py · items, item, csl, attachments
 - refers-to: app/services/cite_view.py :: _formtxt, item_list, attachment, attachment_list, item_show, item_csl
@@ -1578,7 +1589,7 @@ The seam other slices import. The first commit refused everything so imports wor
 - kind: rationale
 - logged: v0.6.0 · 2026-11-27
 
-Requests live in the same file as tokens, under the same lock. The per-request secret is kept only as a SHA-256 hash. A repeat ask from the same host and name returns the waiting request with a fresh secret (the old one stops working) and the newest scope: the secret cannot be shown again, and any local process could open its own request anyway, so this gives no extra power. The token is not made at approval but at the first poll after it, inside the lock, so no token ever sits in clear in the file; a later poll answers `delivered`. Approval restarts the fifteen-minute clock for collection. `_expire` marks pending or approved requests past `expires` as `expired` and drops any request older than a day. No environment switch shortens the expiry; the verification edited the stored time in a throwaway script instead.
+Requests live in the same file as tokens, under the same lock. The per-request secret is kept only as a SHA-256 hash. Until 0.20.1 a repeat ask from the same host and name reused the waiting request with a fresh secret and the newest scope. Since 0.20.2 every ask makes its own request, and nothing changes one that waits: the host and name are only what a caller says about itself, so they cannot stand for owning a request. An app that lost its answer asks again and the older row waits out its fifteen minutes; `MAX_PENDING` is still the limit. The token is not made at approval but at the first poll after it, inside the lock, so no token ever sits in clear in the file; a later poll answers `delivered`. Approval restarts the fifteen-minute clock for collection. `_expire` marks pending or approved requests past `expires` as `expired` and drops any request older than a day. No environment switch shortens the expiry; the verification edited the stored time in a throwaway script instead.
 
 ### app/core/window_key.py · token_checked
 - refers-to: app/core/window_key.py :: SERVICE_PREFIX, MCP_PATH, token_checked, WindowKeyGuard.__call__
@@ -1650,7 +1661,7 @@ Unknown name raises `UnknownTool` for the protocol to answer -32602. A write too
 - kind: explainer
 - logged: v0.7.0 · 2026-11-27
 
-The item list's lean rows: one SQL statement per page, never `items.get` per row. `creator` is built from `items.first_creator` plus a count of `author` creators and the family (or literal) of the author at position 1: one name, "A and B", or "A et al.". `tags` comes from `json_group_array` over an ordered subquery, so a tag name holding a comma survives. Every sort ends with `i.id` in the same direction, so pages never overlap or skip when keys tie. Year sorts `i.year IS NULL` first so items without a year come last in both directions. `q` runs through `search.fts_query` and the `items_fts` table; a query that cleans to nothing matches nothing. `row` does not filter out trashed items, so the detail pane can still show an item it has just trashed. Timing with 2,000 imported BibTeX items (best of five, in process): any sort 2.4 to 2.8 ms for 200 rows, offset 1800 descending 6.4 ms, 500 rows 5.4 ms, `q=bayesian` 4.4 ms (570 hits), unfiled 3.4 ms; over HTTP about 10 ms for 200 rows after the first call. The plan uses `idx_items_trashed` and a temporary sort B-tree; at this size that is cheaper than an index per sort column, so no migration was added.
+The item list's lean rows: one SQL statement per page, never `items.get` per row. `creator` is built from `items.first_creator` plus a count of the creators in the same role and the family (or literal) of the one at position 1: one name, "A and B", or "A et al.". The role is `author`, else the first one written (`LEAD_ROLE`, by rowid, which follows `items.NAME_ROLES`), bc `first_creator` comes from there too. `tags` comes from `json_group_array` over an ordered subquery, so a tag name holding a comma survives. Every sort ends with `i.id` in the same direction, so pages never overlap or skip when keys tie. Year sorts `i.year IS NULL` first so items without a year come last in both directions. `q` runs through `search.fts_query` and the `items_fts` table; a query that cleans to nothing matches nothing. `row` does not filter out trashed items, so the detail pane can still show an item it has just trashed. Timing with 2,000 imported BibTeX items (best of five, in process): any sort 2.4 to 2.8 ms for 200 rows, offset 1800 descending 6.4 ms, 500 rows 5.4 ms, `q=bayesian` 4.4 ms (570 hits), unfiled 3.4 ms; over HTTP about 10 ms for 200 rows after the first call. The plan uses `idx_items_trashed` and a temporary sort B-tree; at this size that is cheaper than an index per sort column, so no migration was added.
 
 ### app/services/opener.py · open_attachment
 - refers-to: app/services/opener.py :: formpdf_install, stored_path, system_argv, open_system, open_attachment
@@ -1810,7 +1821,7 @@ New in v0.16.0 (2026-12-02 EST, agent `fc-agent`). Evidence: the owner's Claude 
 
 **delete_collection.** FormCite's consent for agents is the pairing scope (`dock.py` clause 15: the dock gives no per-call consent), and the cite service gives tokens no delete. The MCP tool is the one way an agent deletes a collection: `destructiveHint: true` (`_describe` now reads `destructive` from the tool, which fc-parity's tools use too), so Claude Code and other clients ask the person; `confirm` must equal the collection's exact name; a collection with sub-collections is refused because the store's `ON DELETE CASCADE` would take them too; items are never touched. `create_collection` answers the existing collection when one with the same name sits under the same parent, so a retried call makes nothing new. Collections are named by id or exact name (case-folded); two with the same name answer an error listing their ids.
 
-**The lookup queue.** `services/lookup_jobs.py`: one worker thread for records, one for arXiv PDFs, a job of 1 to 50 identifiers. The record worker first guesses each identifier and asks arXiv for all of the job's arXiv ids in one `id_list` query (`arxiv.fetch_many`, chunks of 50; one id arXiv rejects spoils the whole query, so a failed batch just falls back to one call per id); results go into the one-hour cache in `lookup.resolve` (500 records, keyed by kind and cleaned value), then each identifier runs `lookup.add(..., fetch_pdf=False)`. PDFs wait on the second worker so ten queued records are not held behind ten downloads. `lookup.add` now does the duplicate check and the create under `_ADDING`, so the window's Add, the cite service and the queue can race and still make one item. Unfinished jobs with the same identifiers, collection and tags are joined, not repeated. Jobs live in memory and are forgotten at restart, oldest finished first past 200; a lost job only loses its status, never an item.
+**The lookup queue.** `services/lookup_jobs.py`: one worker thread for records, one for arXiv PDFs, a job of 1 to 50 identifiers. The record worker first guesses each identifier and asks arXiv for all of the job's arXiv ids in one `id_list` query (`arxiv.fetch_many`, chunks of 50; one id arXiv rejects spoils the whole query, so a failed batch just falls back to one call per id); results go into the one-hour cache in `lookup.resolve` (500 records, keyed by kind and cleaned value), then each identifier runs `lookup.add(..., fetch_pdf=False)`. PDFs wait on the second worker so ten queued records are not held behind ten downloads. `lookup.add` now does the duplicate check and the create under `_ADDING`, so the window's Add, the cite service and the queue can race and still make one item. Unfinished jobs with the same identifiers, `on_duplicate` (0.20.2), collection and tags are joined, not repeated. Jobs live in memory and are forgotten at restart, oldest finished first past 200; a lost job only loses its status, never an item.
 
 **Answering inside 30 s.** `/mcp` now runs calls on its own 64-thread pool, and the limit counts from arrival. The arrival time goes into the call through a `ContextVar` (`run_in_executor` does not copy context, so the router runs `context.run`), and `http.budget` lets a tool wait at most until 22 s after arrival. Measured with 14 parallel `add_by_identifier` calls against live arXiv: answers between 1.1 s and 22.5 s, none timed out; the unfinished ones answered "Not finished yet" with a `job_id` and completed in the background. Over stdio there is no budget and `wait_seconds` (default 20) applies.
 

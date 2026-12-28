@@ -16,6 +16,8 @@ To connect FormAT, for example: in FormAT open Settings, FormCite and pair; then
 
 An app you approve can search and cite, and it can read the text of the PDFs in your library, for example to look something up while you translate. It does not see your notes. With reading only it does not learn where your files are.
 
+An app that asks again gets a row of its own, and the earlier row stays until it is answered or fifteen minutes pass. If two rows have the same name and you cannot tell which is yours, deny both and ask again from the app.
+
 ## The agent dock
 
 **View, Agent Dock** (Mod+J) opens the dock along the foot of the window: shell tabs on this computer, and a tab for Claude Code, Codex, OpenCode, Grok Build, Cursor, Antigravity or Ollama when that program is installed. Each agent tab gets its own token, which is revoked when the tab closes. **View, Install Agent Program** has **Install Claude Code**, **Install Codex**, **Install OpenCode**, **Install Grok Build**, **Install Cursor**, **Install Antigravity** and **Install Ollama**: each runs the maker's own installer in a dock tab, with the command shown. Preferences, Agents, **Show the agent dock** keeps it shown.

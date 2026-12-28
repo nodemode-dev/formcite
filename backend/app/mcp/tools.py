@@ -460,7 +460,7 @@ WRITE_TOOLS: list[dict] = [
         "name": "add_by_identifier",
         "title": "Add an item by identifier",
         "description": "Look up one DOI, arXiv id, ISBN or PubMed ID and add the record to the library unless it is already there; "
-                       "a repeated call answers the item already added and never makes a second one. For more than one paper use add_by_identifiers. "
+                       "a repeated call answers the item already added and makes no second one, unless on_duplicate is add. For more than one paper use add_by_identifiers. "
                        "Answers within wait_seconds; if the lookup is still queued it answers a job_id for lookup_status. Reaches the network under the person's network switches.",
         "input_schema": _schema({"identifier": IDENTIFIER, "on_duplicate": ON_DUPLICATE, "wait_seconds": WAIT, **SHAPE}, ("identifier",)),
         "read_only": False,
@@ -474,7 +474,7 @@ WRITE_TOOLS: list[dict] = [
         "description": "Add up to 50 papers in one call from DOIs, arXiv ids, ISBNs or PubMed IDs, optionally straight into a collection and with tags. "
                        "arXiv ids are fetched together in one request, and every lookup goes through FormCite's polite rate limit, so use this instead of many parallel single calls. "
                        "Answers within wait_seconds with each identifier's status; whatever is unfinished goes on in the background under the returned job_id (poll lookup_status). "
-                       "Items already in the library are reported as existing, never added twice. arXiv PDFs are attached afterwards in the background.",
+                       "Items already in the library are reported as existing and not added twice, unless on_duplicate is add. arXiv PDFs are attached afterwards in the background.",
         "input_schema": _schema({
             "identifiers": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": lookup_jobs.MOST_IDS, "description": "The identifiers, such as [\"arXiv:2407.01489\", \"10.1000/xyz\"]."},
             "collection": {"type": "string", "description": "A collection id or exact name to put every added or existing item in (make it first with create_collection)."},

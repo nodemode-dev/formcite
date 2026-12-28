@@ -91,7 +91,7 @@ Written in this order, one record per item, records separated by a blank line.
 
 Names: `Family, Given` and `Family, Given, Suffix` become `family`, `given`, `suffix`; a name with no comma becomes `literal` (an organization). On write, particles are joined to the family or given name.
 
-Dates: `YYYY/MM/DD/other` becomes `date-parts` with as many parts as are numbers; a value with no usable year keeps its text as `raw`. On write a date is always `YYYY///`, `YYYY/MM//` or `YYYY/MM/DD/`, and a raw or literal date is written as `///text`.
+Dates: `YYYY/MM/DD/other` becomes `date-parts` with as many parts as are numbers in range (month 1 to 12, day 1 to 31), so `2020/13/05` and `2020/00/00` keep the year alone; a value with no usable year keeps its text as `raw`. On write a date is always `YYYY///`, `YYYY/MM//` or `YYYY/MM/DD/`, and a raw or literal date is written as `///text`.
 
 ## What is lossy
 
@@ -99,7 +99,7 @@ Dates: `YYYY/MM/DD/other` becomes `date-parts` with as many parts as are numbers
 - An item with both `ISBN` and `ISSN` writes two `SN` lines; on read each goes by its length, and a value of another length goes by type.
 - On read, tags not in the table are dropped: `Y2`, `U1` to `U5`, `M1` to `M3`, `L1` to `L4`, `AD`, `AV`, `RP` and others. Repeats of single-valued tags after the first are dropped, so only the first `UR` survives.
 - Several RIS types share one CSL type (ADVS, MPCT and VIDEO all read as `motion_picture`; SER reads as `book`), so the original type is not restored on write.
-- Date `otherinfo` after a numeric date is dropped; `season` and `circa` are not written.
+- Date `otherinfo` after a numeric date is dropped, and so is a month or day out of range; `season` and `circa` are not written.
 - A keyword containing ", " splits into two keywords on the next write. Line breaks inside a value become spaces.
 - A name with a particle (`van`, `de`) or a `comma-suffix` is flattened into the family or given text.
 - Character encoding is not declared by RIS. FormCite reads and writes UTF-8.
