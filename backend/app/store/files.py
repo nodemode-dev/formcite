@@ -13,6 +13,7 @@ HASH_CHUNK = 1 << 20
 MODES = ("copy", "move", "link")
 STAGING = ".staging"
 MAX_NAME_BYTES = 200
+PDF_MAGIC = b"%PDF-"
 UNSAFE = set('/\\:*?"<>|')
 
 
@@ -127,11 +128,19 @@ def _place(staged: Path, slot: Path, name: str, sha: str) -> Path:
     return dest
 
 
-def _result(sha: str, name: str, size: int, mode: str, rel: str | None, linked: str | None) -> dict[str, Any]:
+def _mime(name: str, src: Path) -> str:
+    known = mimetypes.guess_type(name)[0]
+    if known:
+        return known
+    with open(src, "rb") as handle:
+        return "application/pdf" if handle.read(len(PDF_MAGIC)) == PDF_MAGIC else "application/octet-stream"
+
+
+def _result(sha: str, name: str, mime: str, size: int, mode: str, rel: str | None, linked: str | None) -> dict[str, Any]:
     return {
         "sha256": sha,
         "name": name,
-        "mime": mimetypes.guess_type(name)[0] or "application/octet-stream",
+        "mime": mime,
         "size": size,
         "mode": mode,
         "rel_path": rel,
@@ -145,8 +154,9 @@ def store(library: Library, source: str | os.PathLike[str], mode: str, name: str
     src = _source(source, library)
     label = safe_name(name or src.name)
     size = src.stat().st_size
+    mime = _mime(label, src)
     if mode == "link":
-        return _result(sha256_of(src), label, size, mode, None, str(src))
+        return _result(sha256_of(src), label, mime, size, mode, None, str(src))
     staging = library.files_dir / STAGING
     staging.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".in-", dir=staging)
@@ -160,7 +170,7 @@ def store(library: Library, source: str | os.PathLike[str], mode: str, name: str
     if mode == "move":
         src.unlink()
     rel = dest.relative_to(library.root).as_posix()
-    return _result(sha, label, size, mode, rel, None)
+    return _result(sha, label, mime, size, mode, rel, None)
 
 
 def _field(row: Mapping[str, Any], key: str) -> Any:

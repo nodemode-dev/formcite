@@ -9,7 +9,7 @@ How changes are made in FormCite. The branch model and tag format are in `.docs/
 - **No DOM flash** and no wholesale re-render; inline `currentColor` SVG icons only; z-index from the tokens file.
 - **Tests** only when the owner asks in words.
 - **Versions** are `vX.Y.Z` with dots.
-- **Commits** have one author and committer, `nodemode-ai <mackin@nodemode.ai>`, and no attribution trailers; subjects follow `type(area): summary`.
+- **Commits** of nodemode-ai's own work have one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits. No attribution trailers; subjects follow `type(area): summary`.
 - **Text rules.** No emoji, no em dash.
 - **Licences.** Every dependency is licence-checked and listed.
 - **The network.** Every outbound call goes through `backend/app/net` with a switch and a log line (`docs/NETWORK.md`).

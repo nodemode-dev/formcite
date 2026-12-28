@@ -123,7 +123,7 @@ From formtxt. `server.host` and `preview.host` are `false` (loopback only), `str
 - kind: rationale
 - logged: v0.1.0 · 2026-11-26
 
-Zero runtime dependencies. Dev only: typescript 7.0.2 (Apache-2.0), vite 8.3.5 (MIT), the donors' pins. The donor shell's `@fontsource/inter` and `@fontsource/jetbrains-mono` were not kept: the default profile's font stack leads with system fonts, and dropping them removes a font flash source and a runtime dependency. `check` is `tsc --noEmit`.
+Zero runtime dependencies. Dev only: typescript 7.0.2 (Apache-2.0), vite 8.3.8 (MIT; 8.3.5 until 2026-12-28, inside the range of GHSA-p4f5-76q4-ffq7, a development server open to the network; this one never was, `server.host` is false), the donors' pins. The donor shell's `@fontsource/inter` and `@fontsource/jetbrains-mono` were not kept: the default profile's font stack leads with system fonts, and dropping them removes a font flash source and a runtime dependency. `check` is `tsc --noEmit`.
 
 ---
 

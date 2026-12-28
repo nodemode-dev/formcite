@@ -1,7 +1,7 @@
 {
   "name": "formcite",
   "private": true,
-  "version": "0.20.1",
+  "version": "0.21.0",
   "description": "FormCite: a local-first personal research library from the Form family",
   "license": "GPL-3.0-only",
   "type": "module",
@@ -23,6 +23,6 @@
   "devDependencies": {
     "@tauri-apps/cli": "2.12.5",
     "typescript": "7.0.2",
-    "vite": "8.3.5"
+    "vite": "8.3.8"
   }
 }

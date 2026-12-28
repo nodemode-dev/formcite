@@ -31,6 +31,7 @@ EXPIRY_SECONDS = 15 * 60
 KEEP_SECONDS = 24 * 60 * 60
 MAX_PENDING = 10
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}")
+HOST_NAMES = {"formpdf": "FormPDF", "formmd": "form.md"}
 EASTERN = ZoneInfo("America/New_York")
 
 _LOCK = threading.Lock()
@@ -101,6 +102,10 @@ def label(value: Any, what: str) -> str:
     return text
 
 
+def name_of(name: Any, host: str) -> str:
+    return label(name or HOST_NAMES.get(host, host), "name")
+
+
 def scope_of(value: Any) -> str:
     text = str(value or "read").strip().lower()
     if text not in SCOPES:
@@ -138,7 +143,7 @@ def _new_token(data: dict[str, Any], host: str, name: str, scope: str) -> tuple[
 
 def issue(host: str, name: str | None = None, scope: str = "read") -> dict[str, Any]:
     host = label(host, "host")
-    name = label(name or host, "name")
+    name = name_of(name, host)
     scope = scope_of(scope)
     with _locked():
         data = _read()

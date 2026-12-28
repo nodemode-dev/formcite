@@ -12,7 +12,7 @@ export const CONNECTIONS_PANE = `
 <section class="fc-pane fc-conn" aria-label="Connections">
   <h2 class="fc-pane-head">${icon('link', 14)}<span>Connections</span></h2>
   <div class="fc-pane-body fc-conn-body">
-    <p class="fc-conn-intro">Apps on this computer, such as other Form apps or your own agents, can ask to use your library. If you approve one, it can search and cite from your library, or also add to it when you allow that. Nothing leaves this computer, and you can take the access back here at any time.</p>
+    <p class="fc-conn-intro">Apps on this computer, such as other Form apps or your own agents, can ask to use your library. If you approve one, it can search and cite from your library, read the text of its PDFs, or also add to it when you allow that. Nothing leaves this computer, and you can take the access back here at any time.</p>
     <p class="fc-conn-error" role="status" aria-live="polite"></p>
     <div class="fc-conn-cols">
       <section class="fc-conn-group" aria-labelledby="fc-conn-pending-head">

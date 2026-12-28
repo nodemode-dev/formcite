@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from app.store import attachments, collections, db, files, items, libraries, notes, relations, search, searches, tags
+from app.store import attachments, collections, db, files, filetext, items, libraries, notes, relations, search, searches, tags
 from app.store.errors import Invalid
 
 NAME_SPLIT = ";"
@@ -132,6 +132,7 @@ def _release_files(lib: libraries.Library, conn: sqlite3.Connection, rows: list[
         sharing = [r for r in attachments.by_sha256(conn, found["sha256"]) if r["mode"] != "link"]
         if not sharing and files.remove(lib, found):
             removed.append(found["rel_path"])
+    filetext.forget(lib, [h for h in {r["sha256"] for r in rows} if not attachments.by_sha256(conn, h)])
     return removed
 
 

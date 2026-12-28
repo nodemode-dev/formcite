@@ -35,7 +35,7 @@ def public(req: dict[str, Any]) -> dict[str, Any]:
 
 def ask(host: Any, name: Any, scope: Any = "read") -> dict[str, Any]:
     host = store.label(host, "host")
-    name = store.label(name or host, "name")
+    name = store.name_of(name, host)
     scope = store.scope_of(scope)
     secret = secrets.token_urlsafe(32)
     now = int(time.time())
@@ -43,15 +43,11 @@ def ask(host: Any, name: Any, scope: Any = "read") -> dict[str, Any]:
         data = store._read()
         _expire(data, now)
         pending = [r for r in data["requests"] if r["status"] == "pending"]
-        req = next((r for r in pending if r["host"] == host and r["name"] == name), None)
-        if req is None:
-            if len(pending) >= store.MAX_PENDING:
-                store._write(data)
-                raise store.TooMany(f"FormCite already holds {store.MAX_PENDING} pairing requests waiting for a person; try again after some are answered or expire.")
-            req = {"id": "req_" + secrets.token_hex(6), "host": host, "name": name, "created": now, "expires": now + store.EXPIRY_SECONDS, "status": "pending"}
-            data["requests"].append(req)
-        req["scope"] = scope
-        req["secret_hash"] = store.digest(secret)
+        if len(pending) >= store.MAX_PENDING:
+            store._write(data)
+            raise store.TooMany(f"FormCite already holds {store.MAX_PENDING} pairing requests waiting for a person; try again after some are answered or expire.")
+        req = {"id": "req_" + secrets.token_hex(6), "host": host, "name": name, "scope": scope, "created": now, "expires": now + store.EXPIRY_SECONDS, "status": "pending", "secret_hash": store.digest(secret)}
+        data["requests"].append(req)
         store._write(data)
     return {"request_id": req["id"], "secret": secret, "status": "pending", "expires_at": store.stamp(req["expires"])}
 

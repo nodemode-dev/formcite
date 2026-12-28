@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.21.0
+
+FormPDF and form.md can cite from your library and look things up in its PDFs, and records that used to stop a citation no longer do.
+
+### New
+- **FormPDF 0.75.0 and form.md 0.72.0 connect to FormCite** and show under their own names in Connections, where you approve them.
+- **An app you approve can read and search the text of the PDFs in your library**, for example to look something up while you translate, and can find the item of a PDF it has open. A PDF is read once, the first time an app asks, and its text is kept beside the library on your computer. A scanned PDF with no text layer has nothing to read.
+- **An app can send references along with its request**, so a page can be formatted when its sources are not in your library. FormCite does not store them.
+
+### Changed
+- Reading, the permission apps already had, now includes the text of your PDFs. It does not include your notes or where your files are. Connections says so before you approve, and you can take an app's access back there.
+
+### Improved
+- An app can ask for a citation language alone, such as `de`, or one with a region FormCite does not have, and gets the nearest one.
+
+### Fixed
+- A record with a date range, a date in words, a custom field or a list of categories stopped the whole citation or bibliography. A range now shows its first date, a date in words its year, and fields the styles cannot use are left out.
+
+## 0.20.2
+
+A reliability release of 25 December 2026: one odd date no longer stops a bibliography or an export, and saved searches do what their rules say.
+
+### Changed
+- **Every pairing request stands on its own.** An app that asks again gets a new request, and one that is waiting for your answer keeps its access and its secret. If two rows in Connections have the same name and you cannot tell which is yours, deny both and ask again from the app.
+- **Saved searches answer by the operator written in them.** A tag rule with `contains` can now find more items, a creator rule with `is` can find fewer, and `is_not` on `has_attachment` or `has_note` finds the items without one. Look over the searches you saved with these.
+- `./formcite cli export --out FILE` keeps a file that is already there and says so. `--force` replaces it, in one step, so a failed export leaves the old one whole.
+
+### Fixed
+- **One item with an odd date no longer stops the whole bibliography.** A date such as "in press", "Spring 2020" or "2019/2020" is printed as it was written, and a range of years prints both years.
+- One item whose access date holds text no longer stops the BibTeX export of the whole library.
+- A tilde and a caret in a title survive a BibTeX export. The tilde used to turn into a space, and the caret stopped the LaTeX build.
+- A RIS date with an impossible month or day keeps the part that is right. The citation used to print the wrong month.
+- A search rule with a value it cannot use, such as text for the year or a list for the title, says what to fix instead of failing.
+- The item list names a book with several editors and no author as it does one with several authors, and connected apps show the same name.
+- Asking an agent for a second copy of a paper, while its first request was still running, now adds the second copy.
+- A PDF attached under a name without `.pdf` is seen as a PDF, so FormCite no longer downloads the paper again.
+
 ## 0.20.1
 
 A small fix release.

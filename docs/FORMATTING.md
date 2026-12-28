@@ -29,7 +29,9 @@ Every failure a person can cause is a plain store error, never a traceback:
 | an id not in the library | `NotFound`: `item <id>` | 404 | `Not found: item <id>.`, exit 1 |
 | engine not built | `Invalid` with the engine's sentence: `The citation style engine is not installed: run ./formcite install (setup/build_style --from-source builds it with Rust)` | 422 | exit 1 |
 
-An unknown locale is refused with `Unknown locale: [code].` (422, exit 1). The code must match one of the locales the engine bundles exactly, for example `en-US` or `de-DE`.
+An unknown locale is refused with `Unknown locale: [code].` (422, exit 1). The code is one of the locales the engine bundles, for example `en-US` or `de-DE`. A language alone, or with a region the engine does not have, takes the nearest one (`de` and `de-LU` give `de-DE`), and `locale` in the answer says which.
+
+`cite`, `bibliography` and `document` take `sent`, CSL-JSON records that need not be in the library; an id is looked up there first. Only the cite service offers it (`items` in `CITE_SERVICE.md`).
 
 ## HTTP
 

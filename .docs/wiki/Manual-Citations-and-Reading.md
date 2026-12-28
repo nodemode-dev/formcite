@@ -14,6 +14,8 @@ The window uses the first common style the engine lists (APA when it is installe
 
 `./formcite cli --help` lists the formatting verbs; the styles come from the citation engine and from the bundled style files in `templates/styles/` (`docs/FORMATTING.md`). If the citation engine is not installed, copying says so and names the fix (`./formcite install`).
 
+A date that is not a plain one, such as "in press" or "Spring 2020", is printed as it is written in the item, and a range of years prints both.
+
 ## Read a paper
 
 **Library, View Paper** (Mod+O), double-click a row, or **View paper** in the details pane opens a stored PDF in FormCite's own reader:

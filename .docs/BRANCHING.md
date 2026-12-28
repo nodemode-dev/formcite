@@ -21,7 +21,7 @@ main ────●──────────●─────────
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/<area>-<slug>`.
-2. Commit in small steps: `type(area): summary`, one author and committer, `nodemode-ai <mackin@nodemode.ai>`, no trailers, no emoji.
+2. Commit in small steps: `type(area): summary`, no trailers, no emoji. nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 3. Push and open a pull request into main.
 4. Merge with a **merge commit**. Do not squash or rebase.
 5. Delete the branch.

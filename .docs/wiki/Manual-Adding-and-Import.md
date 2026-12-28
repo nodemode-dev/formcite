@@ -36,6 +36,8 @@ Choose a format (BibTeX, RIS or CSL-JSON) and **Export** the items you are looki
 ./formcite cli identify paper.pdf
 ```
 
+An export keeps a file that is already there and says so; add `--force` to replace it.
+
 What each format keeps and loses on a round trip is in `docs/IMPORT_EXPORT.md` and the `docs/FORMAT_*.md` pages.
 
 Related: [[User-Manual]] · [[Manual-Items-and-Library]]
