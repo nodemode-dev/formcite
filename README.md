@@ -167,6 +167,21 @@ See [`AGENTS.md`](AGENTS.md).
 - **Window:** vanilla TypeScript and Vite, with a DOM-free command registry and an inline-SVG icon set and no UI framework.
 - **Desktop:** a Tauri 2 shell around the same window, with the engine frozen as a sidecar.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formcite/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formcite/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formcite/score.svg" alt="FormCite's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormCite compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formcite](https://formai.tools/benchmarks/formcite/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 From 0.15.0 FormCite is built for macOS, Windows and Linux by [FormCompiler](https://github.com/nodemode-dev/formcompiler) and released on [FormCite's releases page](https://github.com/nodemode-dev/formcite/releases). Earlier versions have no download; you run them from source. In the file names, `X.Y.Z` is the version, for example `0.15.0`.
